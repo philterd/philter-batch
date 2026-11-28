@@ -241,7 +241,7 @@ class CoordinatorTest {
     }
 
     @Test
-    void stallsAreCountedOnlyWhenTheCursorDidNotMove() {
+    void stallsAreCountedWhenTheCursorDidNotMoveOrADeathWasExact() {
         inventory(1);
         final Coordinator a = coordinator(1);
         HeldShard held = claimed(a.claim("w1"));
@@ -252,15 +252,49 @@ class CoordinatorTest {
         assertEquals(1, held.claim().stalledAttempts());
         final Coordinator c2 = coordinator(2);
         final Progress p = c2.fence(held);
-        // w2 moves the cursor, then dies.
+        // w2, saving after every entry since it had a stall behind it, moves the cursor, then dies: it died on
+        // the entry at the cursor, the first stall there.
         c2.saveProgress(held, new Progress(Formats.FORMAT, held.id(), "w2", 2, p.revision() + 1, 1, List.of(), List.of()));
         storeClock.advance(Duration.ofSeconds(200));
         held = claimed(coordinator(3).claim("w3"));
-        assertEquals(0, held.claim().stalledAttempts());
+        assertEquals(1, held.claim().stalledAttempts());
         assertEquals(1, held.claim().cursorAtAcquire());
         assertEquals(3, held.claim().attempt());
         assertEquals(240, held.claim().leaseSeconds());
-        coordinator(3).resetStall(held, 1);
+        // w3 dies on the same entry: the second stall there.
+        coordinator(3).fence(held);
+        storeClock.advance(Duration.ofSeconds(400));
+        held = claimed(coordinator(4).claim("w4"));
+        assertEquals(2, held.claim().stalledAttempts());
+        coordinator(4).resetStall(held, 1);
+    }
+
+    @Test
+    void aHolderWithoutStallsThatMovedTheCursorResetsTheCount() {
+        inventory(1);
+        final Coordinator a = coordinator(1);
+        HeldShard held = claimed(a.claim("w1"));
+        final Progress p = a.fence(held);
+        // w1, not saving after every entry, moves the cursor, then dies somewhere after its last progress write.
+        a.saveProgress(held, new Progress(Formats.FORMAT, held.id(), "w1", 1, p.revision() + 1, 1, List.of(), List.of()));
+        storeClock.advance(Duration.ofSeconds(70));
+        held = claimed(coordinator(2).claim("w2"));
+        assertEquals(0, held.claim().stalledAttempts());
+        assertEquals(1, held.claim().cursorAtAcquire());
+    }
+
+    @Test
+    void renewingAReleasedShardDoesNotTakeItBack() {
+        inventory(1);
+        final Coordinator a = coordinator(1);
+        final HeldShard held = claimed(a.claim("a"));
+        a.fence(held);
+        a.release(held);
+        // The renewer can still see the shard its thread has just released.
+        a.renew(held);
+        assertTrue(claimObject("000000").released());
+        final HeldShard taken = claimed(coordinator(2).claim("b"));
+        assertEquals(1, taken.claim().attempt(), "taken as released, not as expired");
     }
 
     @Test

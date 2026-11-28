@@ -15,6 +15,7 @@ public final class HeldShard {
     private String claimEtag;
     private String progressEtag;
     private volatile boolean lost;
+    private boolean released;
 
     HeldShard(final Shard shard, final String holder, final Claim claim, final String claimEtag) {
         this.shard = shard;
@@ -54,6 +55,15 @@ public final class HeldShard {
 
     synchronized void progressWritten(final String etag) {
         this.progressEtag = etag;
+    }
+
+    /** Whether this holder released the claim; renewing it after that would take it back. */
+    synchronized boolean released() {
+        return released;
+    }
+
+    synchronized void markReleased() {
+        released = true;
     }
 
     public boolean lost() {

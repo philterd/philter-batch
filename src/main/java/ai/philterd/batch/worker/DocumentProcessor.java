@@ -16,12 +16,12 @@ import ai.philterd.batch.run.Json;
 import ai.philterd.batch.run.RunLayout;
 import ai.philterd.batch.store.ObjectNotFoundException;
 import ai.philterd.batch.store.ObjectStore;
+import ai.philterd.batch.store.ObjectStoreException;
 import ai.philterd.batch.store.PreconditionFailedException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -36,8 +36,6 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
@@ -64,7 +62,7 @@ public final class DocumentProcessor implements EntryProcessor {
     private final TextRedactor redactor;
     private final String policySha256;
     private final String worker;
-    private final ExecutorService redactions;
+    private final Redactions redactions;
     private final Charset charset;
     private final boolean recordReplacements;
     private final Classifier classifier;
@@ -92,6 +90,16 @@ public final class DocumentProcessor implements EntryProcessor {
     public DocumentProcessor(final ObjectStore store, final RunConfig config, final RunLayout layout,
                              final TextRedactor redactor, final String policySha256, final String worker,
                              final ExecutorService redactions, final boolean recordReplacements) {
+        this(store, config, layout, redactor, policySha256, worker, Redactions.unlimited(redactions),
+                recordReplacements);
+    }
+
+    /**
+     * @param redactions Runs each redaction within the file timeout, and stops the worker when too many are stuck.
+     */
+    public DocumentProcessor(final ObjectStore store, final RunConfig config, final RunLayout layout,
+                             final TextRedactor redactor, final String policySha256, final String worker,
+                             final Redactions redactions, final boolean recordReplacements) {
         this.recordReplacements = recordReplacements;
         this.store = store;
         this.config = config;
@@ -127,7 +135,8 @@ public final class DocumentProcessor implements EntryProcessor {
         } catch (final LineTooLongException e) {
             return quarantine(index, entry, ReasonCode.LINE_TOO_LONG);
         } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+            // Reading the input failed mid-stream, as a dropped connection does: the store's failure, not the entry's.
+            throw new ObjectStoreException("Reading an input failed: " + e.getClass().getSimpleName(), null);
         }
         if (bytes.length == 0) {
             return new Outcome(result(index, entry, DocumentResult.EMPTY, null, Map.of(), null, null, false, null), null);
@@ -162,21 +171,15 @@ public final class DocumentProcessor implements EntryProcessor {
         }
 
         final TextRedactor.Redaction redaction;
-        final Future<TextRedactor.Redaction> future = redactions.submit(() -> redactor.redact(text));
         try {
-            redaction = future.get(config.worker().fileTimeoutSeconds(), TimeUnit.SECONDS);
+            redaction = await(() -> redactor.redact(text));
         } catch (final TimeoutException e) {
-            future.cancel(true);
             return quarantine(index, entry, ReasonCode.TIMEOUT);
         } catch (final ExecutionException e) {
             // The class only: a Phileas exception message could quote the text.
             LOGGER.warn("Redaction of document {} segment {} failed: {}", entry.documentId(), entry.segment(),
                     e.getCause() == null ? "unknown" : e.getCause().getClass().getName());
             return quarantine(index, entry, ReasonCode.REDACTION_FAILED);
-        } catch (final InterruptedException e) {
-            future.cancel(true);
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while redacting.", e);
         }
 
         if (!redaction.leftoverCounts().isEmpty()) {
@@ -345,17 +348,7 @@ public final class DocumentProcessor implements EntryProcessor {
 
     /** Runs a redaction on the redaction pool, within the file timeout. */
     private <T> T await(final Callable<T> redaction) throws TimeoutException, ExecutionException {
-        final Future<T> future = redactions.submit(redaction);
-        try {
-            return future.get(config.worker().fileTimeoutSeconds(), TimeUnit.SECONDS);
-        } catch (final TimeoutException e) {
-            future.cancel(true);
-            throw e;
-        } catch (final InterruptedException e) {
-            future.cancel(true);
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while redacting.", e);
-        }
+        return redactions.run(redaction, java.time.Duration.ofSeconds(config.worker().fileTimeoutSeconds()));
     }
 
     private Outcome typedQuarantine(final int index, final ShardEntry entry, final ReasonCode reason,

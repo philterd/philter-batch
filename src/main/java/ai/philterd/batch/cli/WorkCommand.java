@@ -16,7 +16,8 @@ import java.util.concurrent.Callable;
 @Command(name = "work", mixinStandardHelpOptions = true,
         description = {"Claim and redact shards until none is left to claim.",
                 "Refuses to start until the sample is approved, when the run has a sample.",
-                "Exit codes: 0 no work left, 1 error, 3 stopped by a signal, 4 every remaining shard is claimed."})
+                "Exit codes: 0 no work left, 1 error, 3 stopped by a signal, 4 every remaining shard is claimed,",
+                "7 the store kept failing (retry)."})
 public class WorkCommand implements Callable<Integer> {
 
     @Mixin

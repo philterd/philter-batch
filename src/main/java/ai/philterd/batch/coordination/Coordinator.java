@@ -190,7 +190,7 @@ public final class Coordinator {
             stalled = old.stalledAttempts();
         } else {
             attempt = old.attempt() + 1;
-            stalled = cursor == old.cursorAtAcquire() ? old.stalledAttempts() + 1 : 0;
+            stalled = stalledAfterExpiry(old, cursor);
         }
         final Instant now = clock.now();
         final long seconds = leaseSeconds(attempt);
@@ -205,6 +205,20 @@ public final class Coordinator {
         } catch (final PreconditionFailedException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The stall count after a holder's lease expired with the progress cursor at {@code cursor}. A holder that
+     * found the cursor where it left it died without committing anything: one more stall at that entry. A holder
+     * with stalls behind it saved progress after every entry, so the cursor it left is exactly the entry it died on,
+     * even when it moved first: the first stall at that entry. Any other holder that moved the cursor died somewhere
+     * after its last flush, which says nothing about one entry.
+     */
+    static int stalledAfterExpiry(final Claim old, final int cursor) {
+        if (cursor == old.cursorAtAcquire()) {
+            return old.stalledAttempts() + 1;
+        }
+        return old.stalledAttempts() > 0 ? 1 : 0;
     }
 
     private int currentCursor(final String id) {
@@ -241,6 +255,11 @@ public final class Coordinator {
             if (held.lost()) {
                 throw new LeaseLostException("Shard " + held.id() + " was lost.");
             }
+            if (held.released()) {
+                // The renewer can still see a shard its thread has just released: renewing would take the claim
+                // back, so the next worker would wait for the lease to expire, and count it as an expiry.
+                return;
+            }
             final Claim old = held.claim();
             final Instant now = clock.now();
             final Claim next = new Claim(Formats.FORMAT, old.shard(), old.holder(), old.attempt(), old.revision() + 1,
@@ -251,6 +270,9 @@ public final class Coordinator {
                         held.claimEtag());
                 clock.observe(put.serverTime());
                 held.claimWritten(next, put.etag());
+                if (release) {
+                    held.markReleased();
+                }
             } catch (final PreconditionFailedException e) {
                 held.markLost();
                 throw new LeaseLostException("The claim on shard " + held.id() + " was changed by another worker.");

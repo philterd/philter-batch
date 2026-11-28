@@ -137,6 +137,9 @@ public final class ShardProcessor {
             return;
         }
         if (buffer.size() > 0) {
+            // A holder that knows it lost the shard writes no part: one written after finalize removed the parts no
+            // done marker names would stay in the output as duplicate records.
+            coordinator.checkHeld(held);
             // Named by this worker and its count of committed parts, so it never replaces a committed part.
             final String key = layout.part(held.id(), worker, state.parts.size());
             store.put(layout.bucket(), key, buffer.toByteArray(), "application/x-ndjson");

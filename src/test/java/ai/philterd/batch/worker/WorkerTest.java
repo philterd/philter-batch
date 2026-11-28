@@ -248,6 +248,69 @@ class WorkerTest {
         assertEquals(1, report.documentsWithheld());
     }
 
+    @Test
+    void finalizeCanBeRerunAfterCrashingWhileDeletingStagedSegments() {
+        final StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 200; i++) {
+            sb.append("line ").append(i).append(" secret-v").append(i).append('\n');
+        }
+        Fixtures.put(store, "in/big.log", sb.toString());
+        final RunConfig config = Fixtures.config("""
+                output: {bucket: output-bucket, prefix: out/, mode: document}
+                inventory: {shard_target_bytes: 400, segment_bytes: 200, max_line_bytes: 100}
+                """);
+        new Inventory(store, config, clock).run(POLICY);
+        assertEquals(ExitCodes.OK, worker(config, new StopSignal()).run(false));
+        final RunLayout layout = new RunLayout(config);
+        assertTrue(store.list(layout.bucket(), layout.stagingPrefix()).size() > 2);
+
+        // Finalize dies after deleting one of the document's staged segments.
+        final java.util.concurrent.atomic.AtomicInteger deletes = new java.util.concurrent.atomic.AtomicInteger();
+        store.setFault((op, key) -> op.equals("delete") && key.contains("/staging/") && deletes.incrementAndGet() == 2);
+        assertThrows(ObjectStoreException.class, () -> new Finalizer(store, config, clock).run());
+        store.setFault(null);
+
+        assertEquals(ExitCodes.OK, new Finalizer(store, config, clock).run());
+        final String id = manifest(layout).getFirst().documentId();
+        assertEquals(sb.toString().replaceAll("secret-v\\d+", "[REDACTED]"), text(layout.document(id, "log")));
+        assertTrue(store.list(layout.bucket(), layout.stagingPrefix()).isEmpty());
+    }
+
+    @Test
+    void aStoreOutageExitsWithStoreUnavailable() {
+        Fixtures.put(store, "in/a.txt", "secret-a\n");
+        final RunConfig config = Fixtures.config("");
+        new Inventory(store, config, clock).run(POLICY);
+        store.setFault((op, key) -> key.contains("/claims/"));
+        assertEquals(ExitCodes.STORE_UNAVAILABLE,
+                worker(config, new StopSignal()).withBackoff(Duration.ofMillis(1)).run(false));
+        store.setFault(null);
+        assertEquals(ExitCodes.OK, worker(config, new StopSignal()).run(false));
+    }
+
+    @Test
+    void backoffDoublesAfterEachFailure() {
+        assertEquals(Duration.ofSeconds(2), Worker.backoff(Worker.FIRST_BACKOFF, 1));
+        assertEquals(Duration.ofSeconds(16), Worker.backoff(Worker.FIRST_BACKOFF, 4));
+    }
+
+    @Test
+    void aHolderThatLostItsLeaseWritesNoPart() {
+        final Harness h = new Harness(Fixtures.config(""), 3);
+        final Coordinator a = h.coordinator(1);
+        final HeldShard held = assertInstanceOf(ClaimResult.Claimed.class, a.claim("a")).shard();
+        final DocumentProcessor documents = h.documents("a");
+        // The first entry takes longer than the lease, with no renewal: the flush after it finds the lease over.
+        final EntryProcessor slow = (index, entry) -> {
+            final DocumentProcessor.Outcome outcome = documents.process(index, entry);
+            clock.advance(Duration.ofSeconds(70));
+            return outcome;
+        };
+        assertThrows(ai.philterd.batch.coordination.LeaseLostException.class,
+                () -> h.processor("a", a, slow, new StopSignal()).process(held));
+        assertTrue(store.list(h.layout.bucket(), h.layout.partsPrefix()).isEmpty());
+    }
+
     // --- Crash and takeover scenarios, driving the shard processor directly. ---
 
     private final class Harness {

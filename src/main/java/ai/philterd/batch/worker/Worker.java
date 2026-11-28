@@ -46,13 +46,19 @@ public final class Worker {
 
     private static final Logger LOGGER = LogManager.getLogger(Worker.class);
 
-    /** Consecutive unexpected failures after which a thread gives up. */
-    static final int MAX_CONSECUTIVE_ERRORS = 3;
+    /**
+     * Consecutive unexpected failures after which a thread gives up. With the backoff between them, a thread rides
+     * out about half a minute of store failures (on top of the SDK's own retries) before it does.
+     */
+    static final int MAX_CONSECUTIVE_ERRORS = 5;
+
+    /** The first pause after a failure, doubled after each further one in a row. */
+    static final Duration FIRST_BACKOFF = Duration.ofSeconds(2);
 
     /** The longest sleep while waiting for leases to expire, so a stop is noticed promptly. */
     static final Duration MAX_WAIT = Duration.ofSeconds(2);
 
-    private enum ThreadResult { NO_WORK, ALL_LEASED, STOPPED, ERROR }
+    private enum ThreadResult { NO_WORK, ALL_LEASED, STOPPED, ERROR, STORE_UNAVAILABLE }
 
     private final ObjectStore store;
     private final RunConfig config;
@@ -64,6 +70,7 @@ public final class Worker {
     private final List<Formats.ModelInfo> models;
     private final Set<HeldShard> held = ConcurrentHashMap.newKeySet();
     private Set<String> only;
+    private Duration firstBackoff = FIRST_BACKOFF;
 
     /**
      * @param models The models the redactor runs, recorded in each done marker.
@@ -87,6 +94,12 @@ public final class Worker {
      */
     public Worker onlyShards(final Set<String> shards) {
         this.only = Set.copyOf(shards);
+        return this;
+    }
+
+    /** Sets the first pause after a failure, for tests. */
+    Worker withBackoff(final Duration first) {
+        this.firstBackoff = first;
         return this;
     }
 
@@ -136,6 +149,14 @@ public final class Worker {
             t.setDaemon(true);
             return t;
         });
+        // As many stuck redactions as threads would take as much CPU again as the work: restart instead.
+        final Redactions stuck = new Redactions(redactions, threads, () -> {
+            if (!stop.stopped()) {
+                LOGGER.warn("{} timed-out redactions are still running; stopping, so a restart frees their CPUs.",
+                        threads);
+                stop.stop();
+            }
+        });
         final ScheduledExecutorService renewer = Executors.newSingleThreadScheduledExecutor(r -> {
             final Thread t = new Thread(r, "lease-renewer");
             t.setDaemon(true);
@@ -148,7 +169,7 @@ public final class Worker {
         for (int i = 0; i < threads; i++) {
             final String name = processId + "-t" + i;
             final DocumentProcessor documents = new DocumentProcessor(store, config, layout, redactor,
-                    settings.policySha256(), name, redactions, only != null);
+                    settings.policySha256(), name, stuck, only != null);
             final ShardProcessor shards = new ShardProcessor(store, config, layout, coordinator, documents, stop, name,
                     settings.policySha256(), models, localClock);
             futures.add(pool.submit(() -> loop(name, coordinator, shards, clock, waitForLeases)));
@@ -176,6 +197,9 @@ public final class Worker {
         if (results.contains(ThreadResult.ERROR)) {
             return ExitCodes.ERROR;
         }
+        if (results.contains(ThreadResult.STORE_UNAVAILABLE)) {
+            return ExitCodes.STORE_UNAVAILABLE;
+        }
         // A thread that found only its siblings' shards left reports them as leased; whether work remains is
         // decided by the done markers once every thread has finished.
         if (results.contains(ThreadResult.ALL_LEASED)
@@ -199,8 +223,9 @@ public final class Worker {
             } catch (final RuntimeException e) {
                 LOGGER.warn("Looking for a shard failed: {}", describe(e));
                 if (++errors >= MAX_CONSECUTIVE_ERRORS) {
-                    return ThreadResult.ERROR;
+                    return giveUp(e);
                 }
+                backOff(errors);
                 continue;
             }
             switch (result) {
@@ -208,6 +233,8 @@ public final class Worker {
                     return ThreadResult.NO_WORK;
                 }
                 case ClaimResult.AllLeased leased -> {
+                    // The store answered: failures before this were not in a row.
+                    errors = 0;
                     if (!waitForLeases) {
                         LOGGER.info("{} shards remain, all claimed by other workers.", leased.remaining());
                         return ThreadResult.ALL_LEASED;
@@ -229,10 +256,13 @@ public final class Worker {
                         return ThreadResult.ERROR;
                     } catch (final RuntimeException e) {
                         // A store outage or similar: leave the claim to expire, so another lease retries the shard.
+                        // Not released: a failure that repeats on one entry (access to one object denied) must
+                        // count as a stall, so the entry is quarantined as POISON instead of retried for ever.
                         LOGGER.warn("Processing shard {} failed: {}", shard.id(), describe(e));
                         if (++errors >= MAX_CONSECUTIVE_ERRORS) {
-                            return ThreadResult.ERROR;
+                            return giveUp(e);
                         }
+                        backOff(errors);
                     } finally {
                         held.remove(shard);
                     }
@@ -240,6 +270,30 @@ public final class Worker {
             }
         }
         return ThreadResult.STOPPED;
+    }
+
+    /** How a thread that gave up ends: the store being down is retried by Argo, anything else is not. */
+    private static ThreadResult giveUp(final RuntimeException last) {
+        if (ExitCodes.storeUnavailable(last)) {
+            LOGGER.error("Giving up after {} failures in a row; the store looks unavailable.", MAX_CONSECUTIVE_ERRORS);
+            return ThreadResult.STORE_UNAVAILABLE;
+        }
+        LOGGER.error("Giving up after {} failures in a row.", MAX_CONSECUTIVE_ERRORS);
+        return ThreadResult.ERROR;
+    }
+
+    /** Pauses after the {@code errors}-th failure in a row, so a store outage is not hammered. Wakes on a stop. */
+    private void backOff(final int errors) {
+        try {
+            stop.await(backoff(firstBackoff, errors));
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            stop.stop();
+        }
+    }
+
+    static Duration backoff(final Duration first, final int errors) {
+        return first.multipliedBy(1L << Math.min(Math.max(0, errors - 1), 10));
     }
 
     private void sleepUntil(final StoreClock clock, final Instant expiry) {

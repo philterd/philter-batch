@@ -200,18 +200,18 @@ affinity:
 {{- end }}
 {{- end -}}
 
-{{/* Retries for check-store, inventory, and finalize: pod errors and kills only, never an exit code of theirs. */}}
+{{/* Retries for check-store, inventory, and finalize: pod errors, kills, and exit 7 (the store kept failing). */}}
 {{- define "philter-batch.stepRetry" -}}
 limit: {{ .Values.steps.retryLimit | quote }}
 retryPolicy: Always
-expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) in [137, 143]'
+expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) in [7, 137, 143]'
 {{- end -}}
 
-{{/* Retries for the sample and gate steps: also exit 3, stopped by SIGTERM with nothing lost. */}}
+{{/* Retries for the sample and gate steps: also exit 3, stopped with nothing lost. */}}
 {{- define "philter-batch.stoppableRetry" -}}
 limit: {{ .Values.steps.retryLimit | quote }}
 retryPolicy: Always
-expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) in [3, 137, 143]'
+expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) in [3, 7, 137, 143]'
 {{- end -}}
 
 {{/*

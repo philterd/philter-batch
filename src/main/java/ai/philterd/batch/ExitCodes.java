@@ -12,7 +12,7 @@ public final class ExitCodes {
 
     /** Done: no work left (worker), or the step completed (inventory, finalize). */
     public static final int OK = 0;
-    /** An error: bad configuration, a store failure, or a settings mismatch with the run. */
+    /** An error: bad configuration, a store failure that would repeat, or a settings mismatch with the run. */
     public static final int ERROR = 1;
     /** A command-line usage error (picocli's code). */
     public static final int USAGE = 2;
@@ -27,6 +27,16 @@ public final class ExitCodes {
      * release gate holds it for a person's decision.
      */
     public static final int QUARANTINE_LIMIT = 6;
+    /**
+     * The store kept failing in a way a later attempt may not (an outage, throttling, dropped connections). Nothing
+     * is lost: a retry resumes from the saved progress once the store is back.
+     */
+    public static final int STORE_UNAVAILABLE = 7;
+
+    /** Whether a failure is the store's and may pass: {@link #STORE_UNAVAILABLE} rather than {@link #ERROR}. */
+    public static boolean storeUnavailable(final Throwable e) {
+        return e instanceof ai.philterd.batch.store.ObjectStoreException s && s.transientFailure();
+    }
 
     private ExitCodes() {
     }

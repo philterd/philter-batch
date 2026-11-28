@@ -18,6 +18,27 @@ class S3ObjectStoreTest {
     private static final long MIB = 1024 * 1024;
 
     @Test
+    void onlyServerErrorsThrottlingAndTimeoutsAreTransient() {
+        org.junit.jupiter.api.Assertions.assertTrue(S3ObjectStore.transientStatus(500));
+        org.junit.jupiter.api.Assertions.assertTrue(S3ObjectStore.transientStatus(503));
+        org.junit.jupiter.api.Assertions.assertTrue(S3ObjectStore.transientStatus(429));
+        org.junit.jupiter.api.Assertions.assertTrue(S3ObjectStore.transientStatus(408));
+        org.junit.jupiter.api.Assertions.assertFalse(S3ObjectStore.transientStatus(403));
+        org.junit.jupiter.api.Assertions.assertFalse(S3ObjectStore.transientStatus(400));
+    }
+
+    @Test
+    void onlyNetworkFailuresWithoutAResponseAreTransient() {
+        org.junit.jupiter.api.Assertions.assertTrue(S3ObjectStore.transientClientFailure(
+                software.amazon.awssdk.core.exception.SdkClientException.create("reset",
+                        new java.net.SocketException("Connection reset"))));
+        org.junit.jupiter.api.Assertions.assertTrue(S3ObjectStore.transientClientFailure(
+                software.amazon.awssdk.core.exception.ApiCallAttemptTimeoutException.create(1000)));
+        org.junit.jupiter.api.Assertions.assertFalse(S3ObjectStore.transientClientFailure(
+                software.amazon.awssdk.core.exception.SdkClientException.create("Unable to load credentials")));
+    }
+
+    @Test
     void parsesTheDateHeader() {
         assertEquals(Instant.parse("2026-11-26T00:51:22Z"), S3ObjectStore.parseDate("Thu, 26 Nov 2026 00:51:22 GMT"));
         assertNull(S3ObjectStore.parseDate("yesterday"));

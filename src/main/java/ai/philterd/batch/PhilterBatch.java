@@ -56,7 +56,7 @@ public final class PhilterBatch {
                         // The class only: a message from a library could quote document text.
                         LOGGER.error("Failed: {}", e.getClass().getName());
                     }
-                    return ExitCodes.ERROR;
+                    return ExitCodes.storeUnavailable(e) ? ExitCodes.STORE_UNAVAILABLE : ExitCodes.ERROR;
                 })
                 .execute(args);
     }

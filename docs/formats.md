@@ -152,7 +152,7 @@ A worker reads an entry only if the input's ETag still matches `etag`; otherwise
 - `lease_seconds`: `lease.initial_seconds` doubled once per expired attempt, capped at `lease.max_seconds`.
 - `expires`: by the store's clock (below).
 - `cursor_at_acquire`: the progress cursor when this holder took the shard.
-- `stalled_attempts`: how many holders in a row ended by expiry with the cursor where they found it.
+- `stalled_attempts`: how many holders in a row ended by expiry on the entry at the cursor (see Claim, below).
 - `released`: the holder stopped cleanly (on SIGTERM) after saving progress.
 
 ## progress/NNNNNN
@@ -300,11 +300,14 @@ differs from the store's by more than `lease.max_clock_skew_seconds` refuses to 
 starting at a random one. It first tries shards with no claim, creating the claim if absent; on 412 another
 worker won and it moves on. Then it tries existing claims: a claim that is `released`, or whose `expires` plus
 `lease.expiry_grace_seconds` has passed, is replaced with `If-Match` on its ETag. Taking an expired claim adds
-one to `attempt` (doubling the lease) and to `stalled_attempts` if the progress cursor equals
-`cursor_at_acquire`, or resets `stalled_attempts` to 0 if it moved. Taking a released claim changes neither.
+one to `attempt` (doubling the lease). It adds one to `stalled_attempts` if the progress cursor equals
+`cursor_at_acquire`. If the cursor moved, it sets `stalled_attempts` to 1 when it was above 0 (that holder saved
+progress after every entry, so it died on the entry at the cursor), and to 0 otherwise (the holder died somewhere
+after its last progress write). Taking a released claim changes neither.
 
 **Renew.** The holder rewrites its claim with a new `expires` every `lease.renew_seconds`, with `If-Match`. A
-412 means another worker took the shard: the holder stops writing for it.
+412 means another worker took the shard: the holder stops writing for it. A holder never renews a claim it has
+released.
 
 **Fence.** After claiming, the holder rewrites `progress/NNNNNN` with its own name, conditioned on the ETag it
 just read (or creates it if absent). From then on it writes progress only with `If-Match` on the ETag of its
@@ -313,8 +316,8 @@ holder writes between the read and the write, the fence reads again and keeps th
 
 **Process.** From the cursor, each entry is read, decoded and redacted, or quarantined.
 Records are buffered; every `worker.flush_bytes` or `worker.flush_seconds`, the buffer is uploaded as a new part
-and progress is written with the new cursor, the results, and the part's key. Before each entry and each write,
-the holder checks that its lease has not run out by the store's clock.
+and progress is written with the new cursor, the results, and the part's key. Before each entry, each part upload,
+and each progress write, the holder checks that its lease has not run out by the store's clock.
 
 **Poison entries.** If `stalled_attempts` is above 0, the holder writes progress after every entry, so the
 cursor stops exactly at an entry that kills workers. When `stalled_attempts` reaches `lease.poison_attempts`,
@@ -327,12 +330,16 @@ the done marker. If two workers both finished a shard, only one done marker exis
 other's parts.
 
 **Stop.** On SIGTERM a worker finishes the entry in hand, writes progress, and releases its claim
-(`released: true`, `expires` now), so another worker can take the shard at once. It exits with code 3.
+(`released: true`, `expires` now), so another worker can take the shard at once. It exits with code 3. It stops
+the same way when as many redactions as it has threads are still running after the file timeout (their entries
+are quarantined as `TIMEOUT`, but a redaction does not stop when cancelled), so that its restart frees their
+CPUs.
 
 **Finalize.** Once every shard has a done marker: deletes parts no done marker names; for each document in
 document mode whose entries were all redacted or empty, copies its staged pieces, in segment order, to
 `documents/<document_id>.<ext>` (server-side where the store allows); deletes `staging/`; writes the manifest,
-`report.json`, and `_SUCCESS`. It can be run again after a crash. `<ext>` is the input's extension, except that an
+`report.json`, and `_SUCCESS`. It can be run again after a crash: a document already in `documents/` is kept, whatever is left of its staged
+pieces. `<ext>` is the input's extension, except that an
 email is `eml` and a document whose content is another type than its extension names takes that type's extension.
 Each line of `manifest/documents-NNNNNN.jsonl` has the entry's key, status, reason, and document, and its `type`
 and `type_mismatch` as in its result.
@@ -342,9 +349,10 @@ and `type_mismatch` as in its result.
 | Code | Meaning |
 | --- | --- |
 | 0 | `work`: no work left. `await-gate`: decided, either way (the decision is on standard output). Other commands: done. |
-| 1 | Error: configuration, policy, store, clock difference, a settings mismatch with the run, or `work` before the sample is approved. |
+| 1 | Error: configuration, policy, a store failure that would repeat (such as access denied), clock difference, a settings mismatch with the run, or `work` before the sample is approved. |
 | 2 | Command-line usage error. |
-| 3 | Stopped by SIGTERM or SIGINT, with progress saved. Work remains. |
+| 3 | Stopped by SIGTERM or SIGINT, or by redactions stuck past the file timeout, with progress saved. Work remains. |
 | 4 | `work`: work remains, but every remaining shard is claimed by another worker. |
 | 5 | `finalize`: not every shard has a done marker yet. `sample`: not every sample shard has one. |
 | 6 | `finalize` and `run`: finalized, but the quarantined entries are above `quarantine.max_percent`, and no release gate holds the output for a person (`run` never waits at it; `finalize` when `release_gate.enabled` is false). Again on every rerun. |
+| 7 | The store kept failing in a way that may pass (server errors, throttling, timeouts, dropped connections), after `work`'s threads backed off and retried for about half a minute. Nothing is lost; run it again. |

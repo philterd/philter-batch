@@ -86,8 +86,9 @@ workers:
   nodeSelector: {}
   tolerations: []
   affinity: {}
-  # Retries of a worker pod after exit 3 (stopped by a signal), 4 (all remaining work claimed by other pods),
-  # 137 or 143 (killed), or a pod error such as a lost node. Exit 1 and 2 are never retried.
+  # Retries of a worker pod after exit 3 (stopped by a signal or by stuck redactions), 4 (all remaining work
+  # claimed by other pods), 7 (the store kept failing), 137 or 143 (killed), or a pod error such as a lost node.
+  # Exit 1 and 2 are never retried.
   retry:
     limit: 100
     backoff:

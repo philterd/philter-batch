@@ -168,13 +168,14 @@ spec:
               count: {{ int .Values.workers.count | quote }}
 
     - name: work
-      # Retried: 3 (stopped by SIGTERM, progress saved and the claim released), 4 (work remains but other pods hold
-      # it; a retry takes over a claim once its lease expires), 137 and 143 (killed), and pod errors such as a lost
-      # node. Not retried: 1 (error) and 2 (usage), which a retry would repeat.
+      # Retried: 3 (stopped by SIGTERM, or by redactions stuck past the file timeout; progress saved and the claim
+      # released), 4 (work remains but other pods hold it; a retry takes over a claim once its lease expires), 7 (the
+      # store kept failing, as in an outage; a retry resumes from the saved progress), 137 and 143 (killed), and pod
+      # errors such as a lost node. Not retried: 1 (error) and 2 (usage), which a retry would repeat.
       retryStrategy:
         limit: {{ .Values.workers.retry.limit | quote }}
         retryPolicy: Always
-        expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) in [3, 4, 137, 143]'
+        expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) in [3, 4, 7, 137, 143]'
         backoff:
           duration: {{ .Values.workers.retry.backoff.duration | quote }}
           factor: {{ .Values.workers.retry.backoff.factor }}

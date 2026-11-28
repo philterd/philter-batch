@@ -197,13 +197,13 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
 
 | Step | What it does | Retried on |
 | --- | --- | --- |
-| `preflight` | `check-store`: conditional writes and the clock difference. | pod error, exit 137 or 143 |
-| `inventory` | Lists the input, chooses the sample, and writes the shards. Does nothing if the inventory exists. | pod error, exit 137 or 143 |
-| `sample` | Redacts the sample and writes `sample/`, in one pod shaped like a worker. Does nothing for a run without a sample or once its report exists. | pod error, exit 3, 137, or 143 |
-| `sample-gate` | Waits for `gates/sample-approved.json` or `-rejected.json`. Approved at once for a run without a sample. | pod error, exit 3, 137, or 143 |
-| `workers` | Only when the sample is approved: `workers.count` pods (Argo `parallelism`), each running `work` until no shard is left. | pod error, exit 3, 4, 137, or 143, with backoff |
-| `finalize` | Cleans up and writes the manifest, report, and `_SUCCESS`. Exits 6 when the quarantines are above `quarantine.max_percent` and `release_gate.enabled` is false. | pod error, exit 137 or 143 |
-| `release-gate` | Waits for `gates/release-approved.json` or `-rejected.json`. Approved at once when `release_gate.enabled` is false. | pod error, exit 3, 137, or 143 |
+| `preflight` | `check-store`: conditional writes and the clock difference. | pod error, exit 7, 137, or 143 |
+| `inventory` | Lists the input, chooses the sample, and writes the shards. Does nothing if the inventory exists. | pod error, exit 7, 137, or 143 |
+| `sample` | Redacts the sample and writes `sample/`, in one pod shaped like a worker. Does nothing for a run without a sample or once its report exists. | pod error, exit 3, 7, 137, or 143 |
+| `sample-gate` | Waits for `gates/sample-approved.json` or `-rejected.json`. Approved at once for a run without a sample. | pod error, exit 3, 7, 137, or 143 |
+| `workers` | Only when the sample is approved: `workers.count` pods (Argo `parallelism`), each running `work` until no shard is left. | pod error, exit 3, 4, 7, 137, or 143, with backoff |
+| `finalize` | Cleans up and writes the manifest, report, and `_SUCCESS`. Exits 6 when the quarantines are above `quarantine.max_percent` and `release_gate.enabled` is false. | pod error, exit 7, 137, or 143 |
+| `release-gate` | Waits for `gates/release-approved.json` or `-rejected.json`. Approved at once when `release_gate.enabled` is false. | pod error, exit 3, 7, 137, or 143 |
 | `sample-rejected`, `release-rejected` | On a rejection, log it. | |
 | `exit-handler` | Logs the run's status and failed steps. Touches neither input nor output. | |
 
@@ -211,7 +211,10 @@ Exit 1 (error) and 2 (usage) are never retried, nor are finalize's 5 (a shard ha
 quarantine limit, with no release gate). A worker
 exiting 4 (the remaining shards are claimed by other pods) is retried with backoff (30 s, doubling, capped at
 5 minutes, up to `workers.retry.limit` times) so that it takes over the claim of a pod that died once the
-claim's lease expires. Exit codes are listed in [formats](formats.md#exit-codes).
+claim's lease expires. Exit 7 (the store kept failing, as in an outage or heavy throttling, after each thread has
+backed off and retried for about half a minute) is retried the same way, and resumes from the saved progress. A
+store failure that would repeat, such as access denied, exits 1. Exit codes are listed in
+[formats](formats.md#exit-codes).
 
 The gates are enforced by the application too: `work` refuses to start while the sample waits or was rejected.
 

@@ -30,7 +30,6 @@ import software.amazon.awssdk.services.s3.model.UploadPartRequest;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -246,7 +245,9 @@ public final class S3ObjectStore implements ObjectStore {
                 e.addSuppressed(abort);
             }
             if (e instanceof IOException io) {
-                throw new UncheckedIOException(io);
+                // Reading a source failed mid-stream, as a dropped connection does.
+                throw new ObjectStoreException("Compose failed reading a source: " + io.getClass().getSimpleName(),
+                        null);
             }
             throw (RuntimeException) e;
         }
@@ -300,7 +301,8 @@ public final class S3ObjectStore implements ObjectStore {
         try {
             final Instant date = date(s3.headBucket(HeadBucketRequest.builder().bucket(bucket).build()));
             if (date == null) {
-                throw new ObjectStoreException("The store sent no Date header, so it cannot be the lease clock.", null);
+                throw new ObjectStoreException("The store sent no Date header, so it cannot be the lease clock.", null,
+                        false);
             }
             return date;
         } catch (final SdkException e) {
@@ -331,6 +333,11 @@ public final class S3ObjectStore implements ObjectStore {
                 : e.awsErrorDetails().errorCode();
     }
 
+    /** Server errors, throttling, and timeouts may pass; any other client error would repeat. */
+    static boolean transientStatus(final int status) {
+        return status >= 500 || status == 429 || status == 408;
+    }
+
     /** Maps an SDK failure to this package's exceptions, keeping only the status and error code. */
     private static RuntimeException translate(final String operation, final SdkException e) {
         if (e instanceof AwsServiceException s) {
@@ -340,9 +347,29 @@ public final class S3ObjectStore implements ObjectStore {
             if (s.statusCode() == 404) {
                 return new ObjectNotFoundException(operation + ": 404 " + errorCode(s));
             }
-            return new ObjectStoreException(operation + " failed: " + s.statusCode() + " " + errorCode(s), null);
+            return new ObjectStoreException(operation + " failed: " + s.statusCode() + " " + errorCode(s), null,
+                    transientStatus(s.statusCode()));
         }
-        return new ObjectStoreException(operation + " failed: " + e.getClass().getSimpleName(), null);
+        return new ObjectStoreException(operation + " failed: " + e.getClass().getSimpleName(), null,
+                transientClientFailure(e));
+    }
+
+    /**
+     * A failure with no response may pass when it is the network's: a timeout, a dropped or refused connection, or a
+     * name lookup that failed (a mistyped endpoint fails the preflight's check-store before any worker runs). Missing
+     * credentials or another client-side failure would fail the same way again.
+     */
+    static boolean transientClientFailure(final Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof software.amazon.awssdk.core.exception.ApiCallTimeoutException
+                    || t instanceof software.amazon.awssdk.core.exception.ApiCallAttemptTimeoutException) {
+                return true;
+            }
+            if (t instanceof java.io.IOException) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

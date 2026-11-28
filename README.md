@@ -109,8 +109,8 @@ On AWS, the Terraform in `deploy/terraform/aws` creates a temporary environment 
 cluster with an on-demand and a Spot node group, the VPC endpoints, the IAM roles, Argo Workflows, and the chart) and
 destroys it afterwards without touching the data. See [AWS](docs/aws.md).
 
-`work` exits 0 when no work is left, 4 when work remains but every shard is claimed by another worker, and 3
-when stopped by SIGTERM after saving progress. The [formats](docs/formats.md) page lists every exit code.
+`work` exits 0 when no work is left, 4 when work remains but every shard is claimed by another worker, 3
+when stopped by SIGTERM after saving progress, and 7 when the store kept failing, as in an outage. The [formats](docs/formats.md) page lists every exit code.
 
 ## Output
 

@@ -171,7 +171,9 @@ public final class Finalizer {
                                 Boolean.TRUE.equals(pieces.getFirst().result().typeMismatch())));
                 final String contentType = type.contentType(config.plainText().charsetValue());
                 documentKeys.put(e.getKey(), target);
-                if (existing.contains(target) && sources.stream().noneMatch(staging::contains)) {
+                // Put in place by an earlier finalize, which then crashed: composing is atomic, so the target is
+                // whole, however much of the staging area that finalize deleted before it stopped.
+                if (existing.contains(target)) {
                     continue;
                 }
                 if (!staging.containsAll(sources)) {
