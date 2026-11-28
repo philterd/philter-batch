@@ -112,6 +112,23 @@ public final class RunKeys {
             return forPin(config, pinned.get());
         }
         final String arn = config.pseudonymization().secretArn();
+        // A retry keyed from its source run's secret version gives each value the replacement the source gave it,
+        // so the two runs' output agrees. Another secret, or a source without keys, gives the current version.
+        if (config.retryOf() != null) {
+            final RunLayout source = new RunLayout(config.output().bucket(), config.output().prefix(),
+                    config.retryOf().runId());
+            final Optional<KeyPin> sourcePin = store.get(source.bucket(), source.settings())
+                    .map(o -> Json.read(o.data(), RunSettings.class).key());
+            if (sourcePin.isPresent() && sourcePin.get().secretArn().equals(arn)) {
+                try {
+                    return forPin(config, sourcePin.get());
+                } catch (final ConfigException e) {
+                    throw new ConfigException("A retry is keyed from the secret version its source run "
+                            + config.retryOf().runId() + " was keyed from (" + sourcePin.get().versionId()
+                            + "), and it cannot be used: " + e.getMessage(), e);
+                }
+            }
+        }
         return derive(arn, Secrets.get(config.pseudonymization(), arn, null));
     }
 

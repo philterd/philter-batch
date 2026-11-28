@@ -35,7 +35,8 @@ public record RunConfig(
         Sample sample,
         ReleaseGate releaseGate,
         Quarantine quarantine,
-        Pseudonymization pseudonymization) {
+        Pseudonymization pseudonymization,
+        RetryOf retryOf) {
 
     public RunConfig {
         store = store == null ? new Store(null, null, null, null) : store;
@@ -62,13 +63,26 @@ public record RunConfig(
     /** This configuration with the worker's settings replaced, for the per-pod settings a deployment sets. */
     public RunConfig withWorker(final Worker replacement) {
         return new RunConfig(runId, store, input, output, policy, modelsDirectory, policyFilesDirectories, plainText,
-                inputTypes, inventory, lease, replacement, sample, releaseGate, quarantine, pseudonymization);
+                inputTypes, inventory, lease, replacement, sample, releaseGate, quarantine, pseudonymization, retryOf);
     }
 
     /** This configuration with the store and output location replaced. */
     public RunConfig withLocation(final Store newStore, final Output newOutput) {
         return new RunConfig(runId, newStore, input, newOutput, policy, modelsDirectory, policyFilesDirectories,
-                plainText, inputTypes, inventory, lease, worker, sample, releaseGate, quarantine, pseudonymization);
+                plainText, inputTypes, inventory, lease, worker, sample, releaseGate, quarantine, pseudonymization,
+                retryOf);
+    }
+
+    /**
+     * Makes this run a retry of a finished run: its inventory is that run's quarantined entries instead of a listing
+     * of the input. Absent for an ordinary run.
+     * @param runId The finished run, in the same output location.
+     * @param reasons Only entries quarantined for these reason codes; empty for every reason.
+     */
+    public record RetryOf(String runId, List<String> reasons) {
+        public RetryOf {
+            reasons = reasons == null ? List.of() : List.copyOf(new java.util.TreeSet<>(reasons));
+        }
     }
 
     /**

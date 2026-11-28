@@ -193,6 +193,21 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
    `status` shows `finished`. Whether the release gate stays, now that the sample gate exists, is an open decision;
    it is on by default and is turned off with `release_gate.enabled: false` in the run's configuration.
 
+6. **Retry the quarantined entries (optional).** Once a run is finalized, a new run can take only its quarantined
+   entries, for example its timeouts, with a longer `worker.file_timeout_seconds` or a changed policy. Configure it
+   like any run, with `retry_of`, and start it with `submit`. It goes through the same steps, sample and gates
+   included, over just those entries. It keeps their document IDs, so its output combines with the first run's
+   ([retrying quarantined entries](configuration.md#retrying-quarantined-entries)). The first run can be released
+   before or after.
+
+   ```sh
+   # retry.yaml: run_id: pilot-2026-11-retry1, the same input, and
+   #   retry_of: {run_id: pilot-2026-11, reasons: [TIMEOUT]}
+   $CI philter-batch configure --stdin < retry.yaml
+   $CI philter-batch set-policy pilot-2026-11-retry1 --stdin < policy.json
+   $C philter-batch submit pilot-2026-11-retry1
+   ```
+
 ## The workflow
 
 | Step | What it does | Retried on |

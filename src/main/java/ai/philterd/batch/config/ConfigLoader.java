@@ -234,6 +234,29 @@ public final class ConfigLoader {
             throw new ConfigException("sample.currency must be 1 to 10 letters, such as USD.");
         }
         validatePseudonymization("pseudonymization", c.pseudonymization());
+        validateRetryOf(c);
+    }
+
+    private static void validateRetryOf(final RunConfig c) {
+        final RunConfig.RetryOf retry = c.retryOf();
+        if (retry == null) {
+            return;
+        }
+        if (retry.runId() == null || !RUN_ID.matcher(retry.runId()).matches()) {
+            throw new ConfigException("retry_of.run_id must name the run to retry: letters, digits, '.', '_', and '-'.");
+        }
+        if (retry.runId().equals(c.runId())) {
+            throw new ConfigException("retry_of.run_id must name another run than run_id: a retry is a new run.");
+        }
+        for (final String reason : retry.reasons()) {
+            final boolean known = java.util.Arrays.stream(ai.philterd.batch.worker.ReasonCode.values())
+                    .anyMatch(r -> r.name().equals(reason));
+            // SEGMENT_QUARANTINED is only in a manifest, never an entry's result: it cannot select anything.
+            if (!known || reason.equals(ai.philterd.batch.worker.ReasonCode.SEGMENT_QUARANTINED.name())) {
+                throw new ConfigException("retry_of.reasons: '" + reason + "' is not a reason an entry is "
+                        + "quarantined for, such as TIMEOUT or REDACTION_FAILED.");
+            }
+        }
     }
 
     /** A Secrets Manager secret's ARN, as AWS gives it: the name ends in a hyphen and six random characters. */

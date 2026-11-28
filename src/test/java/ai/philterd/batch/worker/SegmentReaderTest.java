@@ -74,7 +74,7 @@ class SegmentReaderTest {
 
     @Test
     void sliceWithNoLineStartIsEmpty() throws Exception {
-        final ShardEntry middle = new ShardEntry("d", "k", "e", 30, "txt", 1, 3, 10, 20);
+        final ShardEntry middle = new ShardEntry("d", "k", "e", 30, "txt", 1, 3, 10, 20, null);
         final byte[] data = "x".repeat(30).getBytes(StandardCharsets.UTF_8);
         assertArrayEquals(new byte[0], SegmentReader.slice(java.util.Arrays.copyOfRange(data, 9, 30), 9, middle, true));
     }

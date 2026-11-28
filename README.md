@@ -26,6 +26,10 @@ Workflows, the Helm chart in `deploy/helm/philter-batch`, and its console pod ([
 4. **Finalize** removes output from workers that lost their shards, assembles redacted documents, and writes a
    manifest, a report, and `_SUCCESS`. On Kubernetes the run then waits at a release gate.
 
+A finished run's quarantined entries can be redacted again by a new run with `retry_of`, which takes only those
+entries, optionally for some reason codes, and keeps their document IDs so the two runs' output combines
+([retrying quarantined entries](docs/configuration.md#retrying-quarantined-entries)).
+
 Output never carries input keys or file names: records use an opaque ID, and the mapping back to keys is only in
 the run's manifest. Logs carry IDs, counts, and reason codes, never text or detected values.
 

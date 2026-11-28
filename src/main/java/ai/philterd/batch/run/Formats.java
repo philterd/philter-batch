@@ -31,9 +31,17 @@ public final class Formats {
      * @param segments The number of segments of the file.
      * @param start The segment's first byte. The segment is the lines that start in {@code [start, end)}.
      * @param end The byte after the segment's nominal end.
+     * @param sourceReason In a retry run, the reason its source run quarantined the entry. Absent in an ordinary run,
+     *                     and for an entry retried only because another segment of its document was quarantined
+     *                     (document output, which needs every segment).
      */
     public record ShardEntry(String documentId, String key, String etag, long size, String extension, int segment,
-                             int segments, long start, long end) {
+                             int segments, long start, long end, String sourceReason) {
+
+        /** This entry, retried for the reason its source run quarantined it (null: for its document's sake). */
+        public ShardEntry retriedFor(final String reason) {
+            return new ShardEntry(documentId, key, etag, size, extension, segment, segments, start, end, reason);
+        }
 
         public boolean whole() {
             return segments == 1;
@@ -152,10 +160,19 @@ public final class Formats {
      * The settings a run was inventoried with. Every worker checks its own configuration against them.
      * @param types The handled types and their extensions. Absent when the run handles plain text only.
      * @param key The pseudonymization secret's version the run's keys come from. Absent when the policy needs no key.
+     * @param retryOf The finished run this run retries the quarantined entries of. Absent for an ordinary run.
      */
     public record RunSettings(int format, String runId, String outputMode, String charset,
                               List<String> extensions, String policySha256, Map<String, List<String>> types,
-                              KeyPin key) {
+                              KeyPin key, RetrySource retryOf) {
+    }
+
+    /**
+     * The run a retry run takes its entries from.
+     * @param runId The source run.
+     * @param reasons The reason codes whose entries are retried; empty for every reason.
+     */
+    public record RetrySource(String runId, List<String> reasons) {
     }
 
     /**
@@ -192,7 +209,8 @@ public final class Formats {
 
     /** One line of {@code manifest/documents-NNNNNN.jsonl}: the only place an output ID meets its key. */
     public record ManifestEntry(String documentId, String key, String etag, long size, int segment, int segments,
-                                String status, String reason, String document, String type, Boolean typeMismatch) {
+                                String status, String reason, String document, String type, Boolean typeMismatch,
+                                String sourceReason) {
     }
 
     /**
@@ -205,6 +223,7 @@ public final class Formats {
      * @param typeMismatches Entries whose content's type differed from their extension's. Absent likewise.
      * @param sectionsWithoutText Sections Phileas found no text in, which were not redacted. Absent likewise.
      * @param entriesWithSectionsWithoutText Entries with at least one such section. Absent likewise.
+     * @param retryOf For a retry run, the source run and what became of the entries it retried. Absent otherwise.
      */
     public record Report(int format, String runId, Instant completed, String outputMode, int shards,
                          long documents, long entries, Map<String, Long> entriesByStatus,
@@ -213,7 +232,20 @@ public final class Formats {
                          long documentsWithheld, long partsDeleted, long stagedDeleted, Double quarantinedPercent,
                          Double quarantineMaxPercent, Boolean quarantineLimitExceeded,
                          Map<String, Long> entriesByType, Long typeMismatches, Long sectionsWithoutText,
-                         Long entriesWithSectionsWithoutText) {
+                         Long entriesWithSectionsWithoutText, RetryReport retryOf) {
+    }
+
+    /**
+     * What a retry run did with its source run's quarantined entries.
+     * @param runId The source run.
+     * @param reasons The reason codes retried; empty for every reason.
+     * @param entriesBySourceReason For each reason the source run quarantined entries for, this run's entries by
+     *                              status, such as {@code {"TIMEOUT": {"redacted": 9, "quarantined": 1}}}.
+     * @param companionEntries Entries retried only because another segment of their document was (document
+     *                         output), by status. Empty when there were none.
+     */
+    public record RetryReport(String runId, List<String> reasons, Map<String, Map<String, Long>> entriesBySourceReason,
+                              Map<String, Long> companionEntries) {
     }
 
     /** {@code _SUCCESS}: what produced the output. */

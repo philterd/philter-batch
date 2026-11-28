@@ -71,6 +71,12 @@ release_gate:
 quarantine:
   max_percent: 5
 
+# Makes this run a retry of a finished run's quarantined entries instead of a run over the whole input, optionally
+# only some reason codes. None by default. See docs/configuration.md#retrying-quarantined-entries.
+# retry_of:
+#   run_id: pilot-2026-11
+#   reasons: [TIMEOUT, REDACTION_FAILED]
+
 # The Secrets Manager secret that keys FPE_ENCRYPT_REPLACE and CRYPTO_REPLACE. None by default: a policy using them
 # is refused. See docs/configuration.md#pseudonymization-secret.
 # pseudonymization:

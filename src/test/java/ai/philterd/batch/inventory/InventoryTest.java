@@ -183,7 +183,7 @@ class InventoryTest {
     void plannerRespectsTargetAndEntryLimit() {
         final List<ShardEntry> entries = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
-            entries.add(new ShardEntry("id" + i, "k" + i, "\"e\"", 30, "txt", 0, 1, 0, 30));
+            entries.add(new ShardEntry("id" + i, "k" + i, "\"e\"", 30, "txt", 0, 1, 0, 30, null));
         }
         assertEquals(4, ShardPlanner.plan(entries, 90, 100).size());
         assertEquals(5, ShardPlanner.plan(entries, 1000, 2).size());

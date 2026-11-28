@@ -56,6 +56,11 @@ What is not in a record:
 - No record for a quarantined or empty input. Its status and reason code are in the done markers, the manifest,
   and `report.json`.
 
+A [retry run](configuration.md#retrying-quarantined-entries) writes records with its source run's `id` and
+`document_id` values, and its own `run_id` and `policy`. Combined with the source run's records by `id`, the
+retry's record replaces the source's when both have one
+([combining the output](configuration.md#combining-the-output)).
+
 Whether a value gets the same replacement each time depends on the policy's strategies. `RANDOM_REPLACE` and a
 random `SHIFT` are consistent within one record, with either `replacementScope`, and not across records or segments.
 `FPE_ENCRYPT_REPLACE` is consistent across records and runs keyed from the same secret version. See

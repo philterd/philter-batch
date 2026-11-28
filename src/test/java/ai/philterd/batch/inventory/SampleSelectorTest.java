@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SampleSelectorTest {
 
     private static ShardEntry entry(final int i, final String extension, final long bytes) {
-        return new ShardEntry("doc" + i, "in/" + i + "." + extension, "\"e\"", bytes, extension, 0, 1, 0, bytes);
+        return new ShardEntry("doc" + i, "in/" + i + "." + extension, "\"e\"", bytes, extension, 0, 1, 0, bytes, null);
     }
 
     /** 3 extensions by 4 size bands, 100 entries each, in listing order (grouped, as a real listing often is). */

@@ -6,7 +6,8 @@ Helm chart), the console's `configure` stores it in the bucket and every pod rea
 ignored. `examples/run.yaml` lists every setting with its default.
 
 Workers check their configuration against the settings the run was inventoried with (`run.json`, see
-[formats](formats.md)) and refuse to start if the output mode, charset, handled types, or extensions differ. The policy is read from the run, not from each worker's file.
+[formats](formats.md)) and refuse to start if the output mode, charset, handled types, extensions, or
+`retry_of` differ. The policy is read from the run, not from each worker's file.
 
 ## Required
 
@@ -267,6 +268,77 @@ large file split into segments is withheld from `documents/` when any one of its
 that segment counts toward the limit; `documents_withheld` in `report.json` counts the withheld files. The limit is read from the run's
 configuration, which is fixed once the run starts. A release marker written by hand (for example with `aws s3 cp`)
 is a decision without this check.
+
+## Retrying quarantined entries
+
+A run can retry a finished run's quarantined entries instead of the whole input, for example after timeouts on a
+busy node, or with a changed policy or configuration that should succeed where the first run failed:
+
+```yaml
+run_id: pilot-2026-11-retry1
+input: {bucket: example-input-bucket, prefix: in/}
+output: {bucket: example-output-bucket, prefix: philter-batch/}
+retry_of:
+  run_id: pilot-2026-11
+  reasons: [TIMEOUT, REDACTION_FAILED]   # optional: every reason when left out
+worker: {file_timeout_seconds: 1800}
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `retry_of.run_id` | (none) | The run to retry, in the same output location. It must be finalized (have `_SUCCESS`). |
+| `retry_of.reasons` | every reason | Only entries quarantined for these [reason codes](formats.md#progressnnnnnn). `SEGMENT_QUARANTINED` is not one: it is only in a manifest. |
+
+It is a run like any other, with its own run ID, prefix, policy, configuration, sample, and gates, and it is
+started the same way: `inventory` (or `run`) locally, or `configure`, `set-policy`, and `submit` in a deployment.
+Only its inventory differs. Instead of listing the input, it takes the source run's quarantined entries from its
+shards and done markers:
+
+- **Unchanged source.** The source run's objects are only read, never changed.
+- **Same input and IDs.** Each entry keeps its input key, ETag, and document ID. An input changed since the source
+  run is quarantined `CHANGED_SINCE_INVENTORY` again. The retry must name the source run's `input.bucket`, and it
+  is refused otherwise.
+- **Same segments.** A large plain-text file keeps the source run's segments, so `inventory.segment_bytes` does
+  not apply. A retry whose `plain_text.charset` cannot read split files (such as UTF-16) is refused when there are
+  segments to retry.
+- **Document output needs the whole file.** In `document` and `both` modes, every segment of an affected file is
+  retried, since a file is only written whole. A segment the source run did not quarantine is a "companion" in the
+  report. One it quarantined for a reason not in `reasons` is retried too, and counted under that reason. In
+  `text` mode only the chosen segments are retried.
+- **Current settings decide what is included.** A file whose extension this configuration does not handle, or that
+  is over its size limits, is skipped (`UNSUPPORTED_TYPE`, `TOO_LARGE`) and listed in the retry's skipped objects.
+- **The same pseudonymization key.** A retry keyed from the same secret as its source pins the source run's secret
+  version, so `FPE_ENCRYPT_REPLACE` gives each value the replacement the source run gave it, even after a
+  rotation. With another secret, or a source without keys, the current version is pinned as usual.
+
+A retry is refused, before anything is written, when the source run does not exist or has not finished, or when it
+has nothing to retry.
+
+The [quarantine limit](#quarantine-limit) applies to the retry's own entries, which all failed once already, so
+a few failing again can put it far above `quarantine.max_percent`. For example, 1 of 10 retried entries is 10%.
+Set the retry's limit for what is acceptable among those entries, or approve its release with
+`--accept-quarantine`.
+
+Its `run.json` and `report.json` name the source run (`retry_of`), and the report counts
+what became of the retried entries by the reason the source run quarantined each. Each manifest line has
+`source_reason`. A retry of a retry works the same way.
+
+### Combining the output
+
+A retry writes only the entries it retried, under its own prefix. Its output and its source run's combine by ID:
+
+- **Text records** (`parts/`): take the source run's records, then the retry's, and where both have a record with
+  the same `id`, keep the retry's. A record is unique within a run, and the retry's IDs are its source's, so the
+  result has each entry once. An entry quarantined again has a record in neither run.
+- **Documents** (`documents/`): the source run wrote no file for a document it quarantined, so the retry's
+  `documents/<document_id>.<ext>` adds to the source's. With a chain of retries, the latest run's file wins.
+- **Manifests and reports** stay separate. For an entry's final status, read the latest run's manifest that
+  lists it.
+
+The retry's own records name it in `run_id`, and its policy in `policy`, so a consumer can tell which run produced
+each one. In `text` mode, when the retry uses another policy, a split file's segments can come from both runs, each
+redacted with its run's policy. In `document` and `both` modes, every segment of a retried file comes from the
+retry.
 
 ## In a deployment
 

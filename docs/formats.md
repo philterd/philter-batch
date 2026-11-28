@@ -65,6 +65,13 @@ Only `parts/` and `documents/` are output for the training pipeline or the custo
 A run that handles more than plain text also records `types`, each handled type with its extensions, such as
 `"types": {"pdf": ["pdf"], "text": ["txt", "md", "log"]}`. A plain-text-only run has no `types`.
 
+A [retry run](configuration.md#retrying-quarantined-entries) also records `retry_of`, the run it retries and the
+reason codes it retries (empty for every reason):
+
+```json
+"retry_of": {"run_id": "pilot-2026-11", "reasons": ["TIMEOUT"]}
+```
+
 A run whose policy uses `FPE_ENCRYPT_REPLACE` or `CRYPTO_REPLACE` also records `key`, the pseudonymization secret's
 version its keys come from:
 
@@ -115,6 +122,10 @@ Skip reasons: `UNSUPPORTED_TYPE` (no handled type has the extension), `TOO_LARGE
 The inventory can be run again after a crash: until `inventory.json` exists it rewrites the same shards from
 the same listing (and deletes shard numbers past the new count); afterwards it does nothing.
 
+In a retry run, the counts are of the retried entries, not of a listing. `documents` is the files they belong to,
+`entries` the entries, and `bytes` their bytes (a segment counts its own range, not its whole file).
+`by_extension` counts those files.
+
 ## shards/NNNNNN.json
 
 ```json
@@ -128,6 +139,11 @@ the same listing (and deletes shard numbers past the new count); afterwards it d
 
 Written once and never changed. `document_id` is the first 128 bits of HMAC-SHA256 over
 `bucket \0 key \0 etag`, keyed with `manifest/id-key`, in hex. It is the same for every segment of a file.
+
+In a retry run, the entries are its source run's, with their document IDs, and `manifest/id-key` is a copy of the
+source run's, so the IDs are keyed the same way. Each entry the source run quarantined also has `source_reason`,
+its reason code there. An entry retried only because another segment of its file was quarantined (document output)
+has none.
 
 A file larger than `inventory.segment_bytes` is split into segments without being read: segment *i* covers
 the byte range `[start, end)`, and holds the lines that **start** in that range, each through its newline. The
@@ -223,6 +239,17 @@ the type they were redacted as), `type_mismatches`, `sections_without_text`, and
 `entries_with_sections_without_text`. `quarantined_percent` is quarantined entries over all entries, `quarantine_max_percent` the
 run's `quarantine.max_percent`, and `quarantine_limit_exceeded` whether the first is above the second. Reports
 written before the limit existed lack these three.
+
+A retry run's report also has `retry_of`: the source run, the reasons retried, and what became of the retried
+entries. `entries_by_source_reason` counts them by the reason the source run quarantined each, then by their status
+in the retry. `companion_entries` counts, by status, the entries retried only because another segment of their file
+was:
+
+```json
+"retry_of": {"run_id": "pilot-2026-11", "reasons": ["TIMEOUT"],
+             "entries_by_source_reason": {"TIMEOUT": {"redacted": 9, "quarantined": 1}},
+             "companion_entries": {"redacted": 4}}
+```
 
 ## The sample and the gates
 
@@ -342,7 +369,7 @@ document mode whose entries were all redacted or empty, copies its staged pieces
 pieces. `<ext>` is the input's extension, except that an
 email is `eml` and a document whose content is another type than its extension names takes that type's extension.
 Each line of `manifest/documents-NNNNNN.jsonl` has the entry's key, status, reason, and document, and its `type`
-and `type_mismatch` as in its result.
+and `type_mismatch` as in its result. In a retry run, it also has the entry's `source_reason`.
 
 ## Exit codes
 

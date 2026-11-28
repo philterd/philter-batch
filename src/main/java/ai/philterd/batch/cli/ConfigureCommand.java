@@ -23,6 +23,8 @@ import java.util.concurrent.Callable;
         description = {"Store a run's configuration in the deployment's bucket.",
                 "Checks it first. The deployment sets the store and output location; leave them out, or give the",
                 "same. A run's configuration can be replaced until the run starts.",
+                "To retry a finished run's quarantined entries, give a new run_id and retry_of (the run, and",
+                "optionally reason codes); submit it like any run.",
                 "Example: kubectl exec -i <console> -- philter-batch configure --stdin < run.yaml"})
 public class ConfigureCommand implements Callable<Integer> {
 

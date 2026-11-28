@@ -230,6 +230,31 @@ class PseudonymizationTest {
     }
 
     @Test
+    void aRetryKeepsItsSourceRunsKeyAfterARotation() throws Exception {
+        input(7);
+        // Not UTF-8, so the source run quarantines it; the retry reads it as ISO-8859-1.
+        store.put("input-bucket", "in/latin.txt", ("Record 99: SSN " + ssn(0) + " for " + email(0) + " end caf\u00e9\n")
+                .getBytes(StandardCharsets.ISO_8859_1), "text/plain");
+        assertEquals(ExitCodes.OK, process("run", "-c", config("keyed-source", "quarantine: {max_percent: 50}\n").toString()));
+        final Map<Integer, String[]> source = records("keyed-source");
+        assertFalse(source.containsKey(99), "quarantined in the source run");
+
+        secrets.put("v2", V2);
+        assertEquals(ExitCodes.OK, process("run", "-c", config("keyed-retry", """
+                plain_text: {charset: ISO-8859-1}
+                retry_of: {run_id: keyed-source}
+                """).toString()));
+        final RunLayout layout = new RunLayout("output-bucket", "out/", "keyed-retry");
+        final RunSettings settings = Json.read(store.get(layout.bucket(), layout.settings()).orElseThrow().data(),
+                RunSettings.class);
+        assertEquals("v1", settings.key().versionId(), "pinned to the source run's version, not the current v2");
+        // The retried record's SSN gets the replacement the source run gave the same SSN.
+        final Map<Integer, String[]> retried = records("keyed-retry");
+        assertEquals(Set.of(99), retried.keySet());
+        assertEquals(source.get(0)[0], retried.get(99)[0]);
+    }
+
+    @Test
     void readsTheSecretOncePerProcessWhateverTheNumberOfEntries() throws Exception {
         input(4);
         assertEquals(ExitCodes.OK, process("run", "-c", config("small", "").toString()));

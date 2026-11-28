@@ -121,7 +121,7 @@ public final class Worker {
         final RunSettings mine = Inventory.settings(config, recorded.policySha256(), recorded.key());
         if (!mine.equals(recorded)) {
             throw new ConfigException("This worker's configuration differs from the one run " + config.runId()
-                    + " was inventoried with (output mode, charset, or extensions).");
+                    + " was inventoried with (output mode, charset, extensions, or retry_of).");
         }
         if (store.get(layout.bucket(), layout.inventory()).isEmpty()) {
             throw new ConfigException("Run " + config.runId() + "'s inventory has not finished.");

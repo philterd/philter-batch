@@ -21,6 +21,8 @@ import java.util.concurrent.Callable;
 
 @Command(name = "inventory", mixinStandardHelpOptions = true,
         description = {"List the input, choose the sample, and write the run's shards.",
+                "With retry_of in the configuration, the shards are a finished run's quarantined entries instead,",
+                "with the same document IDs, so the two runs' output can be combined (docs/configuration.md).",
                 "Does nothing if the inventory exists."})
 public class InventoryCommand implements Callable<Integer> {
 

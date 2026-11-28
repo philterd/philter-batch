@@ -205,6 +205,9 @@ public final class Finalizer {
         long entriesWithoutText = 0;
         // Recorded in the report only for a run that handles more than plain text, as its run.json records.
         final boolean beyondText = settings.types() != null;
+        // For a retry run: what became of the entries, by the reason the source run quarantined each.
+        final Map<String, Map<String, Long>> bySourceReason = new TreeMap<>();
+        final Map<String, Long> companions = new TreeMap<>();
         for (final Map.Entry<String, DoneMarker> e : done.entrySet()) {
             final List<ShardEntry> shardEntries = shards.get(e.getKey()).entries();
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -234,6 +237,14 @@ public final class Finalizer {
                     withoutText += r.sectionsWithoutText();
                     entriesWithoutText++;
                 }
+                if (settings.retryOf() != null) {
+                    if (entry.sourceReason() != null) {
+                        bySourceReason.computeIfAbsent(entry.sourceReason(), k -> new TreeMap<>())
+                                .merge(r.status(), 1L, Long::sum);
+                    } else {
+                        companions.merge(r.status(), 1L, Long::sum);
+                    }
+                }
                 String reason = r.reason();
                 if (reason == null && config.output().mode().document() && DocumentResult.REDACTED.equals(r.status())
                         && !documentKeys.containsKey(r.documentId())) {
@@ -241,7 +252,7 @@ public final class Finalizer {
                 }
                 out.writeBytes(Json.write(new ManifestEntry(r.documentId(), entry.key(), entry.etag(), entry.size(),
                         r.segment(), r.segments(), r.status(), reason, documentKeys.get(r.documentId()), r.type(),
-                        r.typeMismatch())));
+                        r.typeMismatch(), entry.sourceReason())));
                 out.write('\n');
             }
             store.put(layout.bucket(), layout.manifestDocuments(e.getKey()), out.toByteArray(), "application/x-ndjson");
@@ -259,7 +270,9 @@ public final class Finalizer {
                 leftoverChecked, records, documentKeys.size(), withheld, partsDeleted, stagedDeleted,
                 RunConfig.Quarantine.percent(quarantined, entries), limit.maxPercent(),
                 limit.exceeded(quarantined, entries), beyondText ? byType : null, beyondText ? mismatches : null,
-                beyondText ? withoutText : null, beyondText ? entriesWithoutText : null);
+                beyondText ? withoutText : null, beyondText ? entriesWithoutText : null,
+                settings.retryOf() == null ? null : new Formats.RetryReport(settings.retryOf().runId(),
+                        settings.retryOf().reasons(), bySourceReason, companions));
         store.put(layout.bucket(), layout.report(), Json.write(report), "application/json");
         final Success success = new Success(Formats.FORMAT, config.runId(), clock.instant(), settings.policySha256(),
                 phileasVersion, pheyeOnnxVersion, models, System.getenv("PHILTER_BATCH_IMAGE_DIGEST"),
