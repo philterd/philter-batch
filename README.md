@@ -31,7 +31,9 @@ entries, optionally for some reason codes, and keeps their document IDs so the t
 ([retrying quarantined entries](docs/configuration.md#retrying-quarantined-entries)).
 
 Output never carries input keys or file names: records use an opaque ID, and the mapping back to keys is only in
-the run's manifest. Logs carry IDs, counts, and reason codes, never text or detected values.
+the run's manifest. Logs carry IDs, counts, and reason codes, never text or detected values. On AWS, every pod's and
+node's logs are shipped to CloudWatch Logs by default, so they outlive the run's pods and the cluster
+([pod logs](docs/aws.md#pod-logs)).
 
 Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE` and `CRYPTO_REPLACE` are keyed from an AWS Secrets
 Manager secret, never from the policy, so an identifier such as an SSN gets the same format-preserving

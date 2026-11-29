@@ -1,8 +1,24 @@
-# Argo Workflows (without its server) and Philter Batch. Neither creates AWS resources: no LoadBalancer services, no
-# ingress, and no persistent volumes. Runs are started from the console, never by an apply.
+# Fluent Bit (with pod_logs), Argo Workflows (without its server), and Philter Batch. None creates AWS resources: no
+# LoadBalancer services, no ingress, and no persistent volumes. Runs are started from the console, never by an apply.
 
 resource "terraform_data" "ready" {
   input = var.depends_on_ready
+}
+
+# Installed first, so it ships the other releases' logs from their first line.
+resource "helm_release" "fluent_bit" {
+  count            = var.fluent_bit.enabled ? 1 : 0
+  name             = "fluent-bit"
+  repository       = "https://fluent.github.io/helm-charts"
+  chart            = "fluent-bit"
+  version          = var.fluent_bit.chart_version
+  namespace        = var.fluent_bit.namespace
+  create_namespace = true
+  values           = [var.fluent_bit.values]
+  wait             = true
+  timeout          = 600
+
+  depends_on = [terraform_data.ready]
 }
 
 resource "helm_release" "argo_workflows" {
@@ -16,7 +32,7 @@ resource "helm_release" "argo_workflows" {
   wait             = true
   timeout          = 600
 
-  depends_on = [terraform_data.ready]
+  depends_on = [terraform_data.ready, helm_release.fluent_bit]
 }
 
 resource "helm_release" "philter_batch" {

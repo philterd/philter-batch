@@ -73,15 +73,24 @@ locals {
   # What private EKS nodes need, from https://docs.aws.amazon.com/eks/latest/userguide/private-clusters.html: EC2
   # (the VPC CNI and node names), ECR (images), EKS, and EKS Auth (Pod Identity). S3 is the gateway endpoint below.
   # The access host adds what SSM Session Manager needs
-  # (https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html). Not created, since nothing
-  # here uses them: sts and oidc-eks (IRSA), elasticloadbalancing, logs, xray, acm, route53, autoscaling.
+  # (https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html), and pod_logs adds CloudWatch
+  # Logs, with internet_access too, so the logs never cross the NAT gateway. Not created, since nothing here uses
+  # them: sts and oidc-eks (IRSA), elasticloadbalancing, xray, acm, route53, autoscaling.
   # With internet_access, the images come from public registries, so ECR's endpoints are left out; the others keep
   # AWS API traffic off the NAT gateway.
   cluster_endpoint_services = var.internet_access ? ["ec2", "eks", "eks-auth"] : ["ec2", "ecr.api", "ecr.dkr", "eks", "eks-auth"]
   ssm_endpoint_services     = ["ssm", "ssmmessages", "ec2messages"]
   interface_endpoint_services = concat(local.cluster_endpoint_services,
     var.access_host_enabled ? local.ssm_endpoint_services : [],
-  local.pseudonymization_enabled ? ["secretsmanager"] : [])
+    local.pseudonymization_enabled ? ["secretsmanager"] : [],
+  var.pod_logs.enabled ? ["logs"] : [])
+
+  # --- Pod logs -------------------------------------------------------------------------------------------------------
+  pod_log_group_name         = "/philter-batch/${var.name}/pods"
+  fluent_bit_namespace       = "fluent-bit"
+  fluent_bit_service_account = "fluent-bit"
+  # The images the stack runs: Fluent Bit's only with pod_logs.
+  used_images = { for k, v in local.images : k => v if k != "fluent-bit" || var.pod_logs.enabled }
 
   # --- The pseudonymization secret ------------------------------------------------------------------------------------
   # Its interface endpoint is created whenever the feature is on, with internet_access too, so the pods' NetworkPolicy
@@ -197,6 +206,116 @@ locals {
         to    = [{ ipBlock = { cidr = "169.254.170.23/32" } }]
         ports = [{ port = 80, protocol = "TCP" }]
       }]
+    }
+  }
+}
+
+# Fluent Bit, on every node (it tolerates every taint), ships each container's log and the kubelet's and containerd's
+# journal to the pods' log group, with each record's Kubernetes namespace, pod, and container. It reads every log from
+# its start and keeps its offsets and unsent records on the node, so a restart neither drops nor repeats them.
+locals {
+  fluent_bit_state = "/var/fluent-bit/state"
+  fluent_bit_values = {
+    image = {
+      repository = "${local.image_refs["fluent-bit"].registry}/${local.image_refs["fluent-bit"].repository}"
+      tag        = local.images["fluent-bit"].tag
+      digest     = local.digests["fluent-bit"]
+    }
+    testFramework     = { enabled = false } # its test pod's image is not pinned
+    serviceAccount    = { create = true, name = local.fluent_bit_service_account }
+    tolerations       = [{ operator = "Exists" }]
+    priorityClassName = "system-node-critical"
+    resources = {
+      requests = { cpu = "50m", memory = "64Mi" }
+      limits   = { memory = "256Mi" }
+    }
+    daemonSetVolumes = [
+      { name = "varlog", hostPath = { path = "/var/log" } },
+      { name = "state", hostPath = { path = local.fluent_bit_state, type = "DirectoryOrCreate" } },
+      { name = "etcmachineid", hostPath = { path = "/etc/machine-id", type = "File" } },
+    ]
+    daemonSetVolumeMounts = [
+      { name = "varlog", mountPath = "/var/log", readOnly = true },
+      { name = "state", mountPath = local.fluent_bit_state },
+      { name = "etcmachineid", mountPath = "/etc/machine-id", readOnly = true },
+    ]
+    config = {
+      service = <<-EOT
+        [SERVICE]
+            Daemon Off
+            Flush 5
+            Log_Level info
+            Parsers_File /fluent-bit/etc/parsers.conf
+            HTTP_Server On
+            HTTP_Listen 0.0.0.0
+            HTTP_Port 2020
+            Health_Check On
+            storage.path ${local.fluent_bit_state}/buffer
+            storage.sync normal
+            storage.backlog.mem_limit 16M
+        EOT
+      inputs  = <<-EOT
+        [INPUT]
+            Name tail
+            Path /var/log/containers/*.log
+            multiline.parser cri
+            Tag kube.*
+            DB ${local.fluent_bit_state}/tail.db
+            Read_From_Head On
+            Buffer_Max_Size 1M
+            Skip_Long_Lines On
+            Mem_Buf_Limit 32MB
+            storage.type filesystem
+
+        [INPUT]
+            Name systemd
+            Tag host.*
+            Path /var/log/journal
+            Systemd_Filter _SYSTEMD_UNIT=kubelet.service
+            Systemd_Filter _SYSTEMD_UNIT=containerd.service
+            DB ${local.fluent_bit_state}/systemd.db
+            Read_From_Tail Off
+            storage.type filesystem
+        EOT
+      # Pods cannot opt out of shipping (K8S-Logging.Exclude Off). Labels and annotations are left out.
+      filters = <<-EOT
+        [FILTER]
+            Name kubernetes
+            Match kube.*
+            Merge_Log Off
+            Keep_Log On
+            Labels Off
+            Annotations Off
+            K8S-Logging.Parser Off
+            K8S-Logging.Exclude Off
+        EOT
+      # Streams are named for the pod and container, or the node and unit; the prefix is used when a record lacks them.
+      # Unsent records are retried until sent, up to 1 GB per output on the node's disk; past that, the oldest are dropped
+      # rather than filling the disk.
+      outputs       = <<-EOT
+        [OUTPUT]
+            Name cloudwatch_logs
+            Match kube.*
+            region ${var.region}
+            log_group_name ${local.pod_log_group_name}
+            log_stream_prefix pod.
+            log_stream_template $kubernetes['namespace_name'].$kubernetes['pod_name'].$kubernetes['container_name']
+            auto_create_group Off
+            Retry_Limit no_limits
+            storage.total_limit_size 1G
+
+        [OUTPUT]
+            Name cloudwatch_logs
+            Match host.*
+            region ${var.region}
+            log_group_name ${local.pod_log_group_name}
+            log_stream_prefix node.
+            log_stream_template node.$_HOSTNAME.$_SYSTEMD_UNIT
+            auto_create_group Off
+            Retry_Limit no_limits
+            storage.total_limit_size 1G
+        EOT
+      customParsers = ""
     }
   }
 }
@@ -319,6 +438,21 @@ data "aws_secretsmanager_secret" "pseudonymization" {
   arn   = var.pseudonymization_secret_arn
 }
 
+module "pod_logs" {
+  source = "./modules/pod-logs"
+  count  = var.pod_logs.enabled ? 1 : 0
+
+  name            = var.name
+  log_group_name  = local.pod_log_group_name
+  cluster_name    = module.eks.cluster_name
+  namespace       = local.fluent_bit_namespace
+  service_account = local.fluent_bit_service_account
+  retention_days  = var.pod_logs.retention_days
+  kms_key_arn     = var.pod_logs.kms_key_arn
+  keep_on_destroy = var.pod_logs.keep_on_destroy
+  tags            = var.tags
+}
+
 module "pseudonymization_secret" {
   source = "./modules/pseudonymization-secret"
   count  = var.create_pseudonymization_secret ? 1 : 0
@@ -338,7 +472,7 @@ module "output_bucket" {
 
 # Each image, looked up in the registry at plan time.
 data "aws_ecr_image" "images" {
-  for_each        = var.check_images_in_ecr && !var.internet_access ? { for k, v in local.images : k => v if local.digests[k] != "" } : {}
+  for_each        = var.check_images_in_ecr && !var.internet_access ? { for k, v in local.used_images : k => v if local.digests[k] != "" } : {}
   registry_id     = local.registry_id
   repository_name = each.value.repository
   image_digest    = local.digests[each.key]
@@ -356,10 +490,17 @@ module "software" {
   chart_path         = "${path.module}/../../helm/philter-batch"
   chart_values       = concat([yamlencode(local.philter_batch_values)], var.extra_chart_values)
 
+  fluent_bit = {
+    enabled       = var.pod_logs.enabled
+    chart_version = var.fluent_bit_chart_version
+    namespace     = local.fluent_bit_namespace
+    values        = yamlencode(local.fluent_bit_values)
+  }
+
   depends_on_ready = {
     eks            = module.eks.ready
     endpoints      = module.network.endpoint_ids
-    pod_identities = module.iam.pod_identity_association_ids
+    pod_identities = concat(module.iam.pod_identity_association_ids, [for p in module.pod_logs : p.pod_identity_association_id])
     images         = [for i in data.aws_ecr_image.images : i.id]
     output_bucket  = [for b in module.output_bucket : b.bucket]
   }

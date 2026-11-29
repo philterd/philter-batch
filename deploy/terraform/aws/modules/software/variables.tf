@@ -47,3 +47,13 @@ variable "guard" {
     skip         = bool
   })
 }
+
+variable "fluent_bit" {
+  description = "Fluent Bit, which ships the pods' logs: whether to install it, its chart's version, namespace, and values as YAML."
+  type = object({
+    enabled       = bool
+    chart_version = string
+    namespace     = string
+    values        = string
+  })
+}

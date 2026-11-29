@@ -237,6 +237,32 @@ variable "cluster_log_retention_days" {
   default     = 90
 }
 
+variable "pod_logs" {
+  description = "Ships every container's logs (workers, console, Argo, and the cluster's own pods) and the kubelet's to a CloudWatch log group with Fluent Bit. On by default. keep_on_destroy leaves the log group, and its logs, in the account after a destroy; kms_key_arn encrypts it with a symmetric customer key, whose policy must allow CloudWatch Logs (docs/aws.md)."
+  type = object({
+    enabled         = optional(bool, true)
+    retention_days  = optional(number, 90)
+    kms_key_arn     = optional(string)
+    keep_on_destroy = optional(bool, true)
+  })
+  default = {}
+
+  validation {
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.pod_logs.retention_days)
+    error_message = "pod_logs.retention_days must be a retention CloudWatch Logs accepts, such as 30, 90, or 365."
+  }
+  validation {
+    condition     = var.pod_logs.kms_key_arn == null || can(regex("^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/", coalesce(var.pod_logs.kms_key_arn, "x")))
+    error_message = "pod_logs.kms_key_arn must be a KMS key's ARN, not an alias."
+  }
+}
+
+variable "fluent_bit_chart_version" {
+  description = "The fluent-bit chart's version (https://fluent.github.io/helm-charts). Its image is pinned in images.yaml."
+  type        = string
+  default     = "0.58.3"
+}
+
 variable "system_nodes" {
   description = "The on-demand node group: Argo's controller, the console, CoreDNS, and the workflow's small steps (inventory and finalize need about 0.5 KB of memory per input file)."
   type = object({

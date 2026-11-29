@@ -335,7 +335,7 @@ because Argo's executor does not read it from the image.
 | `steps.javaOptions`, `steps.tmpSizeLimit` | as for workers | |
 | `steps.nodeSelector`, `tolerations`, `affinity` | none | Regular nodes. |
 | `steps.retryLimit` | `3` | Also for the sample and gate steps. |
-| `workflow.podGC` | `OnWorkflowSuccess` | When Argo deletes the pods, and their logs. |
+| `workflow.podGC` | `OnWorkflowSuccess` | When Argo deletes the pods, and their logs (on AWS, copies are kept in CloudWatch Logs: [pod logs](aws.md#pod-logs)). |
 | `workflow.ttlSecondsAfterCompletion` | `0` (kept) | |
 | `workflow.podLabels`, `podAnnotations` | `{}` | |
 | `networkPolicy.enabled` | `true` | |

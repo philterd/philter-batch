@@ -57,9 +57,10 @@ variables {
 run "endpoints" {
   command = plan
 
-  # Private EKS nodes (private-clusters.html) plus SSM Session Manager for the access host.
+  # Private EKS nodes (private-clusters.html), SSM Session Manager for the access host, and CloudWatch Logs for
+  # pod_logs, which is on by default.
   assert {
-    condition     = output.interface_endpoints == sort(["ec2", "ecr.api", "ecr.dkr", "eks", "eks-auth", "ssm", "ssmmessages", "ec2messages"])
+    condition     = output.interface_endpoints == sort(["ec2", "ecr.api", "ecr.dkr", "eks", "eks-auth", "ssm", "ssmmessages", "ec2messages", "logs"])
     error_message = "Unexpected interface endpoints: ${jsonencode(output.interface_endpoints)}"
   }
   assert {
@@ -78,7 +79,7 @@ run "endpoints_without_access_host" {
     access_host_enabled = false
   }
   assert {
-    condition     = output.interface_endpoints == sort(["ec2", "ecr.api", "ecr.dkr", "eks", "eks-auth"])
+    condition     = output.interface_endpoints == sort(["ec2", "ecr.api", "ecr.dkr", "eks", "eks-auth", "logs"])
     error_message = "Without the access host, the SSM endpoints are not needed: ${jsonencode(output.interface_endpoints)}"
   }
   assert {
@@ -426,8 +427,8 @@ run "internet_access" {
     error_message = "The private route table must hold only the default route to the NAT gateway: ${jsonencode(module.network.route_table_routes)}"
   }
   assert {
-    condition     = output.interface_endpoints == sort(["ec2", "eks", "eks-auth", "ssm", "ssmmessages", "ec2messages"])
-    error_message = "With internet_access, ECR's endpoints are not needed: ${jsonencode(output.interface_endpoints)}"
+    condition     = output.interface_endpoints == sort(["ec2", "eks", "eks-auth", "ssm", "ssmmessages", "ec2messages", "logs"])
+    error_message = "With internet_access, ECR's endpoints are not needed, and CloudWatch Logs' is kept: ${jsonencode(output.interface_endpoints)}"
   }
   assert {
     condition     = [for s in jsondecode(module.network.s3_endpoint.policy).Statement : s.Sid] == ["ReadInput", "ReadWriteOutput"]
@@ -452,6 +453,10 @@ run "internet_access" {
   assert {
     condition     = yamldecode(module.software[0].argo_values).executor.image.registry == "quay.io" && yamldecode(module.software[0].argo_values).crds.upgradeJob.image.registry == "quay.io"
     error_message = "Argo's executor and CRD installer images must come from quay.io."
+  }
+  assert {
+    condition     = yamldecode(module.software[0].fluent_bit_values).image.repository == "cr.fluentbit.io/fluent/fluent-bit"
+    error_message = "With internet_access, Fluent Bit's image must come from its own registry."
   }
   # The redaction pods stay restricted: the chart's NetworkPolicy is the same as without internet access.
   assert {
@@ -658,4 +663,139 @@ run "console_access_without_a_secret_is_refused" {
     console_reads_pseudonymization_secret = true
   }
   expect_failures = [terraform_data.input_checks]
+}
+
+# --- Pod logs ---------------------------------------------------------------------------------------------------------
+
+run "pod_logs_on_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(module.pod_logs) == 1 && output.pod_log_group == "/philter-batch/philter-batch/pods"
+    error_message = "Pod logs must be shipped by default, to the stack's log group."
+  }
+  assert {
+    condition     = module.pod_logs[0].log_group_name == output.pod_log_group
+    error_message = "Fluent Bit's log group and the created one must be the same."
+  }
+  assert {
+    condition     = contains(output.interface_endpoints, "logs")
+    error_message = "CloudWatch Logs' interface endpoint is needed without internet access."
+  }
+  assert {
+    condition     = module.pod_logs[0].retention_days == 90 && module.pod_logs[0].keep_on_destroy && module.pod_logs[0].kms_key_arn == null
+    error_message = "By default the log group keeps 90 days, is left on destroy, and uses CloudWatch Logs' own encryption."
+  }
+  assert {
+    condition     = length(module.software[0].fluent_bit_values) > 0
+    error_message = "Fluent Bit must be installed."
+  }
+  assert {
+    condition = yamldecode(module.software[0].fluent_bit_values).image == {
+      repository = "111122223333.dkr.ecr.us-east-1.amazonaws.com/fluent/fluent-bit"
+      tag        = "5.1.5"
+      digest     = "sha256:25435e66b8da34975a615979e1297163f93690011d4d1900b6fa542e84ffb35f"
+    }
+    error_message = "Fluent Bit's image must come from images.yaml, by digest, from the customer's registry: ${jsonencode(yamldecode(module.software[0].fluent_bit_values).image)}"
+  }
+  assert {
+    condition     = contains(keys(data.aws_ecr_image.images), "fluent-bit")
+    error_message = "Fluent Bit's image must be checked in ECR like the others."
+  }
+  # On every node, whatever its taints, so the workers' Spot nodes are covered.
+  assert {
+    condition     = yamldecode(module.software[0].fluent_bit_values).tolerations == [{ operator = "Exists" }]
+    error_message = "Fluent Bit must tolerate every taint."
+  }
+  assert {
+    condition     = strcontains(yamldecode(module.software[0].fluent_bit_values).config.outputs, "log_group_name /philter-batch/philter-batch/pods") && strcontains(yamldecode(module.software[0].fluent_bit_values).config.outputs, "auto_create_group Off") && strcontains(yamldecode(module.software[0].fluent_bit_values).config.outputs, "region us-east-1")
+    error_message = "Fluent Bit must write to the created group in the stack's region, never creating one."
+  }
+  assert {
+    condition     = strcontains(yamldecode(module.software[0].fluent_bit_values).config.inputs, "Path /var/log/containers/*.log") && strcontains(yamldecode(module.software[0].fluent_bit_values).config.filters, "K8S-Logging.Exclude Off")
+    error_message = "Fluent Bit must read every container's log, and pods must not opt out."
+  }
+}
+
+run "pod_logs_iam_is_limited_to_the_log_group" {
+  command = plan
+
+  # The log group's ARN is only known after apply; the mock gives it one.
+  override_resource {
+    target          = module.pod_logs[0].aws_cloudwatch_log_group.pods
+    override_during = plan
+    values          = { arn = "arn:aws:logs:us-east-1:111122223333:log-group:/philter-batch/philter-batch/pods" }
+  }
+
+  assert {
+    condition = jsondecode(module.pod_logs[0].policy).Statement == [{
+      Sid      = "WritePodLogs"
+      Effect   = "Allow"
+      Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+      Resource = ["arn:aws:logs:us-east-1:111122223333:log-group:/philter-batch/philter-batch/pods", "arn:aws:logs:us-east-1:111122223333:log-group:/philter-batch/philter-batch/pods:*"]
+    }]
+    error_message = "Fluent Bit may only create streams in, and write to, the pods' log group: ${module.pod_logs[0].policy}"
+  }
+  assert {
+    condition     = module.pod_logs[0].association.namespace == "fluent-bit" && module.pod_logs[0].association.service_account == "fluent-bit"
+    error_message = "The role must be bound to Fluent Bit's service account."
+  }
+  assert {
+    condition     = jsondecode(module.pod_logs[0].trust_policy).Statement[0].Condition.StringEquals == { "aws:RequestTag/kubernetes-namespace" = ["fluent-bit"], "aws:RequestTag/kubernetes-service-account" = ["fluent-bit"] }
+    error_message = "The role must be assumable by Fluent Bit's service account only."
+  }
+}
+
+run "pod_logs_settings" {
+  command = plan
+  variables {
+    pod_logs = {
+      retention_days  = 365
+      kms_key_arn     = "arn:aws:kms:us-east-1:111122223333:key/00000000-0000-4000-8000-000000000000"
+      keep_on_destroy = false
+    }
+  }
+  assert {
+    condition     = module.pod_logs[0].retention_days == 365 && !module.pod_logs[0].keep_on_destroy && module.pod_logs[0].kms_key_arn == "arn:aws:kms:us-east-1:111122223333:key/00000000-0000-4000-8000-000000000000"
+    error_message = "The log group must take the configured retention, key, and destroy behavior."
+  }
+}
+
+run "pod_logs_off" {
+  command = plan
+  variables {
+    pod_logs = { enabled = false }
+  }
+  assert {
+    condition     = length(module.pod_logs) == 0 && output.pod_log_group == null
+    error_message = "With pod_logs off, there is no log group, role, or association."
+  }
+  assert {
+    condition     = !contains(output.interface_endpoints, "logs")
+    error_message = "With pod_logs off, CloudWatch Logs' endpoint is not needed."
+  }
+  assert {
+    condition     = module.software[0].fluent_bit_values == null
+    error_message = "With pod_logs off, Fluent Bit is not installed."
+  }
+  assert {
+    condition     = !contains(keys(data.aws_ecr_image.images), "fluent-bit")
+    error_message = "With pod_logs off, Fluent Bit's image need not be in ECR."
+  }
+}
+
+run "pod_logs_retention_must_be_one_cloudwatch_accepts" {
+  command = plan
+  variables {
+    pod_logs = { retention_days = 45 }
+  }
+  expect_failures = [var.pod_logs]
+}
+
+run "pod_logs_key_must_be_a_key" {
+  command = plan
+  variables {
+    pod_logs = { kms_key_arn = "alias/example" }
+  }
+  expect_failures = [var.pod_logs]
 }

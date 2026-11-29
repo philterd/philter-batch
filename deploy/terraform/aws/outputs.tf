@@ -74,3 +74,8 @@ output "philter_batch_values" {
   description = "The values passed to the Philter Batch chart."
   value       = local.philter_batch_values
 }
+
+output "pod_log_group" {
+  description = "The CloudWatch log group the pods' and nodes' logs are shipped to, or null when pod_logs is off."
+  value       = var.pod_logs.enabled ? local.pod_log_group_name : null
+}

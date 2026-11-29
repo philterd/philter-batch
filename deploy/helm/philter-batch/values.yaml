@@ -118,7 +118,7 @@ steps:
 
 workflow:
   # When Argo deletes a run's pods. Pod logs (the inventory summary in particular) go with them unless Argo
-  # archives logs.
+  # archives logs, or the AWS Terraform's pod_logs (on by default) has shipped them to CloudWatch Logs.
   podGC: OnWorkflowSuccess
   # Seconds to keep a finished Workflow object; 0 keeps it until deleted.
   ttlSecondsAfterCompletion: 0

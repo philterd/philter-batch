@@ -1,7 +1,8 @@
 # Every image a Philter Batch run needs, pinned by digest. The Helm chart reads this file for the philter-batch
 # image (workers and console), scripts/push-images.sh reads it to copy each image into a private registry, and the
 # AWS Terraform (deploy/terraform/aws) reads it for every image. Argo Workflows' images are installed with Argo's own
-# chart; docs/kubernetes.md shows how to pin them from here.
+# chart; docs/kubernetes.md shows how to pin them from here. Fluent Bit is installed only by the AWS Terraform, which
+# ships the pods' logs to CloudWatch Logs with it (pod_logs).
 #
 # Format, kept simple so the push script can read it without a YAML parser: under `images:`, one two-space-indented
 # key per image, and under it four-space-indented `source`, `tag`, `digest`, and `repository` lines. `source` is
@@ -31,3 +32,10 @@ images:
     tag: v4.1.6
     digest: sha256:b9be70ef3f4a0709d771e9c098a99fd2d97be1b095c1b160c668a2fde61dc237
     repository: argoproj/argo-workflows-crdinstaller
+  # Ships every container's and the kubelet's logs to CloudWatch Logs (the AWS Terraform's pod_logs), with the
+  # fluent-bit chart 0.58.3, whose own default is 5.1.3.
+  fluent-bit:
+    source: cr.fluentbit.io/fluent/fluent-bit
+    tag: "5.1.5"
+    digest: sha256:25435e66b8da34975a615979e1297163f93690011d4d1900b6fa542e84ffb35f
+    repository: fluent/fluent-bit

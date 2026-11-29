@@ -126,15 +126,16 @@ gateway rather than the S3 gateway endpoint, whose policy allows only the input 
 | VPC, one private subnet per availability zone (2 by default), one route table | By default no internet gateway and no NAT gateway: the route table holds only the local and S3 gateway routes, and Terraform removes any other route added later. Skipped with `create_vpc = false`. |
 | Internet gateway, public subnet (the VPC's last /20), Elastic IP, NAT gateway | Only with `internet_access` and `create_vpc`. The private route table then holds one more route, `0.0.0.0/0` to the NAT gateway. |
 | S3 gateway endpoint | Its policy allows only the input (read), the output prefix (read and write), and, without `internet_access`, ECR's layer bucket `prod-<region>-starport-layer-bucket`. |
-| Interface endpoints, private DNS on | `ec2`, `eks`, `eks-auth`, `ecr.api` and `ecr.dkr` (without `internet_access`), for the access host `ssm`, `ssmmessages`, `ec2messages`, and, with a pseudonymization secret, `secretsmanager` (with `internet_access` too, so the pods' network policy allows Secrets Manager at the VPC's addresses only). |
+| Interface endpoints, private DNS on | `ec2`, `eks`, `eks-auth`, `ecr.api` and `ecr.dkr` (without `internet_access`), for the access host `ssm`, `ssmmessages`, `ec2messages`, with a pseudonymization secret `secretsmanager` (with `internet_access` too, so the pods' network policy allows Secrets Manager at the VPC's addresses only), and with `pod_logs` (the default) `logs` (with `internet_access` too, so the logs do not cross the NAT gateway). |
 | EKS cluster | Kubernetes 1.35, private endpoint, `API` authentication mode, standard support only, all control plane log types to a log group the stack owns. |
 | Add-ons | VPC CNI with `enableNetworkPolicy`, kube-proxy, EKS Pod Identity agent, CoreDNS, at EKS's default version for the Kubernetes version unless `addon_versions` pins them. |
 | Node groups | `system`: on demand, label `philterd.ai/node-pool=system`. `workers`: Spot, label `philterd.ai/node-pool=workers`, taint `philterd.ai/node-pool=workers:NoSchedule`. IMDSv2 with a hop limit of 1, encrypted gp3 volumes. |
 | Placement | Set in the chart values the stack passes, not by the charts' defaults. On `system`: Argo's controller and CRD installer, the console, and the workflow's preflight, inventory, gate, and finalize steps. On `workers`, with a toleration for its taint: the sample pod and the worker pods. CoreDNS runs on `system`; the add-ons that run on every node (the VPC CNI, kube-proxy, and the Pod Identity agent) run on both. |
 | Access entry | The operator's role or user, as cluster admin. |
-| IAM roles | Workers, console, cluster, nodes, access host. |
+| IAM roles | Workers, console, cluster, nodes, access host, and with `pod_logs` Fluent Bit's. |
+| Pod logs | With `pod_logs` (the default): the log group `/philter-batch/<name>/pods`, and Fluent Bit (chart 0.58.3, image 5.1.5) in `fluent-bit`, on every node. See [Pod logs](#pod-logs). |
 | Access host | A `t3.micro` with no public address and no inbound rules, for an SSM port forward to the private endpoint. Skipped with `access_host_enabled = false`. |
-| Helm releases | Argo Workflows (chart 2.0.18, v4.1.6, no server) in `argo`; Philter Batch in `philter-batch`. |
+| Helm releases | Fluent Bit (with `pod_logs`) in `fluent-bit`; Argo Workflows (chart 2.0.18, v4.1.6, no server) in `argo`; Philter Batch in `philter-batch`. |
 | Output bucket | Only with `create_output_bucket = true`; kept on destroy. |
 | Pseudonymization secret | Only with `create_pseudonymization_secret = true`: a Secrets Manager secret with a random value of 64 letters and digits, written through `secret_string_wo` so it is in neither the plan nor the state; no rotation; kept on destroy. |
 
@@ -144,9 +145,9 @@ Not created: the input bucket (only referenced), the ECR repositories (`scripts/
 
 The interface endpoints are those AWS lists for private clusters
 ([private-clusters.html](https://docs.aws.amazon.com/eks/latest/userguide/private-clusters.html), read 2026-11-26)
-that this stack uses: `ec2` (the VPC CNI and node names), `ecr.api` and `ecr.dkr` (images), `eks`, and `eks-auth`
-(Pod Identity). Not created, because nothing here uses them: `sts` and `oidc-eks` (IRSA), `elasticloadbalancing`,
-`logs`, `xray`, `acm`, `route53`, and `autoscaling`. The SSM endpoints are from
+that this stack uses: `ec2` (the VPC CNI and node names), `ecr.api` and `ecr.dkr` (images), `eks`, `eks-auth`
+(Pod Identity), and `logs` (pod logs). Not created, because nothing here uses them: `sts` and `oidc-eks` (IRSA),
+`elasticloadbalancing`, `xray`, `acm`, `route53`, and `autoscaling`. The SSM endpoints are from
 [setup-create-vpc.html](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html).
 
 ## Prerequisites
@@ -166,10 +167,12 @@ on the documents. At minimum:
   with `internet_access` internet gateways, NAT gateways, and Elastic IPs,
   `ec2:DescribeNetworkInterfaces` and `ec2:DeleteNetworkInterface` (the destroy-time cleanup), and the `Describe*`
   calls Terraform makes.
-- IAM: create, tag, and delete the five roles, their inline policies, attachments, and the access host's instance
+- IAM: create, tag, and delete the six roles, their inline policies, attachments, and the access host's instance
   profile; `iam:PassRole` on the cluster, node, and access host roles; `iam:GetRole` on its own role
   (`aws_iam_session_context`).
-- CloudWatch Logs: create, tag, and delete `/aws/eks/<name>/cluster`.
+- CloudWatch Logs: create, tag, set the retention of, and delete `/aws/eks/<name>/cluster` and
+  `/philter-batch/<name>/pods`, and with `pod_logs.kms_key_arn`, `kms:DescribeKey` on that key, which CloudWatch Logs
+  requires of whoever creates a log group with a key.
 - SSM: `ssm:GetParameter` on `/aws/service/ami-amazon-linux-latest/*`; `ssm:StartSession` on the access host with
   the `AWS-StartPortForwardingSessionToRemoteHost` document, and `ssm:TerminateSession` on its own sessions.
 - ECR (not with `internet_access`): for `push-images.sh`, `ecr:GetAuthorizationToken`, and on the Philter Batch repositories
@@ -235,7 +238,7 @@ The stack reads `deploy/helm/philter-batch/images.yaml` for the sources, reposit
 `internet_access` looks each image up in ECR at plan time, so a missing image fails the plan. While `images.yaml` does not pin a
 `philter-batch` digest, give it in `image_digests`; a digest given for an image that `images.yaml` pins must equal it.
 `images.yaml` includes Argo's CRD installer (`argo-workflows-crdinstaller`), which Argo's chart runs as a Job before
-installing.
+installing, and Fluent Bit (`fluent-bit`), which is looked up only with `pod_logs`.
 
 ## Variables
 
@@ -271,6 +274,8 @@ the philter-batch image is published, `image_digests["philter-batch"]`.
 | `allow_destroy_while_running` | `false` | Skip the destroy check. Takes effect after an apply. |
 | `secrets_kms_key_arn` | null | A customer key for Kubernetes secrets; EKS envelope-encrypts API data with an AWS owned key otherwise. |
 | `cluster_log_types`, `cluster_log_retention_days` | all five, `90` | The log group is deleted with the stack. |
+| `pod_logs` | on, `90` days, no customer key, kept on destroy | Ships every pod's and node's logs to CloudWatch Logs. See [Pod logs](#pod-logs). |
+| `fluent_bit_chart_version` | `0.58.3` | The fluent-bit chart's version. Its image is pinned in `images.yaml`. |
 
 ## Apply
 
@@ -307,6 +312,65 @@ terraform output -json kubeconfig_commands    # aws eks update-kubeconfig ..., t
 `terraform output -json console_commands` prints the console steps; [Kubernetes](kubernetes.md#run-a-job-from-the-console)
 describes them. The customer reviews the sample report and approves.
 
+## Pod logs
+
+Pod logs outlive their pods: the workflow deletes a run's pods when it succeeds (`podGC`), and the stack's nodes and
+cluster when it is destroyed, so `kubectl logs` shows a run's logs only while its pods exist. With `pod_logs` on (the
+default), Fluent Bit runs on every node, tolerating every taint, and ships to the log group `/philter-batch/<name>/pods`
+(`terraform output -raw pod_log_group`):
+
+- every container's log, in every namespace: the workers, the sample, the workflow's steps, the console, Argo, and the
+  cluster's own pods. A pod cannot opt out.
+- the kubelet's and containerd's journal, on every node.
+
+Each container's log is in the stream `<namespace>.<pod>.<container>`, and a node's in `node.<host>.<unit>`. Each event
+is the line as the container wrote it (`log`), its `stream` and `time`, containerd's partial-line flag (`_p`), and the
+pod's namespace, name, and container (`kubernetes`); labels and annotations are left out. Fluent Bit reads every log
+from its start and keeps its read offsets and unsent records on the node, so a restart neither drops nor repeats them.
+While CloudWatch Logs cannot be reached, it retries until it can, keeping up to 1 GB of unsent records per output on
+the node's disk and dropping the oldest past that. A node that is reclaimed (Spot) loses whatever it had not sent.
+
+```sh
+aws logs tail "$(terraform output -raw pod_log_group)" --follow --log-stream-name-prefix philter-batch.
+```
+
+What is in them: Philter Batch's own logs carry IDs, counts, and reason codes, never document text, detected values,
+or input keys, and a library's exception is logged by its class only, since its message could quote the text. A test
+(`LogContentTest`) runs a whole run with the shipped logging configuration and checks this. A container that is not
+Philter Batch's logs what it logs.
+
+The rest of the setup:
+
+- **Permissions.** Fluent Bit's role, bound by Pod Identity to its service account only, can create log streams in
+  the log group and write to them, and nothing else. It does not create the group or set its retention; the stack
+  does.
+- **Network.** Fluent Bit reaches CloudWatch Logs through the `logs` interface endpoint, with `internet_access` too.
+- **Retention and encryption.** `pod_logs.retention_days` (90 by default) is how long CloudWatch Logs keeps the logs.
+  CloudWatch Logs encrypts them at rest either way; `pod_logs.kms_key_arn` uses a customer key instead. It must be a
+  symmetric key in the stack's region, whose key policy allows the `logs.<region>.amazonaws.com` service principal
+  `kms:Encrypt`, `kms:Decrypt`, `kms:ReEncrypt*`, `kms:GenerateDataKey*`, and `kms:Describe*`, which can be limited to
+  this log group with a condition on `kms:EncryptionContext:aws:logs:arn` (CloudWatch Logs'
+  [encryption guide](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html), read
+  2026-11-28).
+- **Cost.** CloudWatch Logs bills each GB ingested and each GB stored per month, and Logs Insights queries by the
+  data they scan; the `logs` endpoint bills for each hour in each availability zone and for each GB it processes
+  ([CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/), [PrivateLink
+  pricing](https://aws.amazon.com/privatelink/pricing/), read 2026-11-28). Philter Batch logs a few lines per shard, and one or two per
+  file that is quarantined or whose content's type differs from its extension, never the documents, so its volume
+  grows with the number of shards and quarantines, not with the documents' size.
+- **On destroy.** The log group is kept by default (`pod_logs.keep_on_destroy`), with its logs, until its retention
+  expires them, so a run's logs outlive the stack; delete it with `aws logs delete-log-group` when they are no longer
+  needed. A new stack of the same `name` then finds the group already there: import it before the first apply, or
+  delete it.
+
+  ```sh
+  terraform import 'module.pod_logs[0].aws_cloudwatch_log_group.pods' /philter-batch/<name>/pods
+  ```
+
+  With `keep_on_destroy = false`, it is deleted with the stack.
+- **Off.** `pod_logs = { enabled = false }` installs no Fluent Bit and creates no log group, role, or endpoint. The
+  logs are then only in `kubectl logs`, while the pods exist.
+
 ## Destroy
 
 ```sh
@@ -340,7 +404,8 @@ terraform destroy
   node groups and the cluster; then the network. Before the subnets are deleted, `scripts/cleanup-cni-enis.sh`
   deletes network interfaces the VPC CNI left behind (status `available`, tagged
   `node.k8s.amazonaws.com/instance_id`). The cluster's own security group is deleted by EKS with the cluster.
-- **Kept:** the input and output buckets, the pseudonymization secret, the state bucket, and the ECR repositories, if any (delete those with
+- **Kept:** the input and output buckets, the pseudonymization secret, the pods' log group (unless
+  `pod_logs.keep_on_destroy` is false), the state bucket, and the ECR repositories, if any (delete those with
   `aws ecr delete-repository --force` at the end of the engagement). The NAT gateway and its Elastic IP are
   destroyed with the stack.
 
