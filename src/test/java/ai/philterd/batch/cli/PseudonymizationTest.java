@@ -230,6 +230,79 @@ class PseudonymizationTest {
     }
 
     @Test
+    void aWorkerStoppedMidShardAndAnotherProcessResumingItGiveTheSameReplacements() throws Exception {
+        input(28);
+        final Path c = config("resumed-run", "");
+        // A part, and a progress save, after every entry, so a stop leaves the shard partly done.
+        Files.writeString(c, Files.readString(c).replace("worker: {threads: 2, onnx_threads: 1}",
+                "worker: {threads: 1, onnx_threads: 1, flush_bytes: 1}"));
+        assertEquals(ExitCodes.OK, process("inventory", "-c", c.toString()));
+
+        // The first worker is stopped, as by a SIGTERM on a reclaimed spot node, once it has written one part.
+        ai.philterd.batch.keys.Secrets.forget();
+        final ai.philterd.batch.worker.StopSignal stop = new ai.philterd.batch.worker.StopSignal();
+        final List<String> firstParts = java.util.Collections.synchronizedList(new ArrayList<>());
+        store.setFault((op, key) -> {
+            if (op.equals("put") && key.contains("/parts/")) {
+                firstParts.add(key.substring(key.indexOf('/') + 1));
+                stop.stop();
+            }
+            return false;
+        });
+        final int stopped = WorkerFactory.create(store, ai.philterd.batch.config.ConfigLoader.load(c), stop).run(false);
+        store.setFault(null);
+        assertEquals(ExitCodes.STOPPED, stopped);
+        assertEquals(1, firstParts.size(), firstParts.toString());
+        final RunLayout layout = new RunLayout("output-bucket", "out/", "resumed-run");
+        assertTrue(store.list(layout.bucket(), layout.donePrefix()).isEmpty(), "the shard was left partly done");
+
+        // A new process reads the key again, resumes that shard from its saved cursor, and does the rest.
+        assertEquals(ExitCodes.OK, process("work", "-c", c.toString()));
+        final Matcher partName = Pattern.compile(".*/part-\\d+-(.+)-\\d{5}\\.jsonl").matcher(firstParts.getFirst());
+        assertTrue(partName.matches(), firstParts.getFirst());
+        final String firstWorker = partName.group(1);
+        boolean resumed = false;
+        for (final ObjectInfo done : store.list(layout.bucket(), layout.donePrefix())) {
+            final ai.philterd.batch.run.Formats.DoneMarker marker = Json.read(store.get(layout.bucket(), done.key())
+                    .orElseThrow().data(), ai.philterd.batch.run.Formats.DoneMarker.class);
+            if (marker.parts().contains(firstParts.getFirst())) {
+                assertNotEquals(firstWorker, marker.holder());
+                assertTrue(marker.parts().size() > 1, "the resumed shard has parts from both: " + marker.parts());
+                resumed = true;
+            }
+        }
+        assertTrue(resumed, "a second worker completed the stopped shard");
+        assertEquals(ExitCodes.OK, process("finalize", "-c", c.toString()));
+
+        // One replacement per SSN across both workers, no two SSNs sharing one, and the same as an uninterrupted run.
+        final Map<Integer, String[]> records = records("resumed-run");
+        assertEquals(28, records.size());
+        // Resumed from the cursor, not redone: each record once.
+        long lines = 0;
+        for (final ObjectInfo part : store.list(layout.bucket(), layout.partsPrefix())) {
+            lines += new String(store.get(layout.bucket(), part.key()).orElseThrow().data(), StandardCharsets.UTF_8)
+                    .lines().count();
+        }
+        assertEquals(28, lines);
+        final Map<String, Set<String>> bySsn = new HashMap<>();
+        for (final Map.Entry<Integer, String[]> e : records.entrySet()) {
+            bySsn.computeIfAbsent(ssn(e.getKey() % 7), k -> new HashSet<>()).add(e.getValue()[0]);
+        }
+        final Set<String> all = new HashSet<>();
+        for (final Set<String> replacements : bySsn.values()) {
+            assertEquals(1, replacements.size(), bySsn.toString());
+            all.addAll(replacements);
+        }
+        assertEquals(7, all.size());
+        assertEquals(ExitCodes.OK, process("run", "-c", config("uninterrupted-run", "").toString()));
+        final Map<Integer, String[]> uninterrupted = records("uninterrupted-run");
+        for (final Map.Entry<Integer, String[]> e : records.entrySet()) {
+            assertEquals(uninterrupted.get(e.getKey())[0], e.getValue()[0]);
+        }
+        assertNoKeyMaterial();
+    }
+
+    @Test
     void aRetryKeepsItsSourceRunsKeyAfterARotation() throws Exception {
         input(7);
         // Not UTF-8, so the source run quarantines it; the retry reads it as ISO-8859-1.

@@ -73,10 +73,19 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
   to the next. A large plain-text file split into segments is redacted segment by segment, so each segment is a
   document here.
 - `FPE_ENCRYPT_REPLACE` gives a value the same replacement in every document, on every worker, and in every run
-  keyed from the same secret version, and no two values share one, with nothing stored per value. It fits
-  identifiers such as SSNs and phone and account numbers. A value whose format-preserved content is outside 6 to 56
-  characters, FF3-1's range in Phileas, is redacted instead.
+  keyed from the same secret version, and no two values share one, with nothing stored per value. Digits stay
+  digits, ASCII letters stay letters of the same case, and other characters stay in place. It fits identifiers
+  such as SSNs, phone, card, and passport numbers, and IBANs. A value is redacted instead when its letters and digits
+  allow fewer than a million values (such as 5 digits, or 4 letters) or more than 10^56, or when it has a letter
+  or digit outside ASCII.
   Runs keyed from different secrets, or different versions of one, give different replacements.
+  `examples/policy-fpe.json` uses it for SSNs and phone and card numbers. Its replacements look like real values of
+  their type (a card number's need not pass the Luhn check), so a later scan of the output for PII may flag them.
+- Names have no strategy yet that gives a name a realistic, consistent replacement across documents.
+  `RANDOM_REPLACE` gives a realistic name per document, and `REDACT` a label with no link between documents.
+  `FPE_ENCRYPT_REPLACE` is consistent and one-to-one, but replaces letters with other letters (`Avery Example`
+  might become `Fntue Wialvkp`), and a name with fewer than 5 letters is redacted. `HASH_SHA256_REPLACE` without
+  `salt` is consistent, but a guessed name can be confirmed by hashing it.
 - `CRYPTO_REPLACE` gives a different replacement each time, even within one document.
 
 ### Pseudonymization secret

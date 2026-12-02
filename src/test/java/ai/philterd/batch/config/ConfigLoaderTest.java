@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -96,6 +97,49 @@ class ConfigLoaderTest {
         final byte[] policy = Files.readAllBytes(Path.of("examples/policy.json"));
         assertThrows(ai.philterd.batch.redaction.PolicyException.class,
                 () -> ai.philterd.batch.redaction.LoadedPolicy.load(policy, Path.of("/nonexistent")));
+    }
+
+    @Test
+    void theFpeExampleGivesIdentifiersOneReplacementUnderAKey() throws Exception {
+        final byte[] example = Files.readAllBytes(Path.of("examples/policy-fpe.json"));
+        final com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(
+                new String(example, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        final ai.philterd.batch.redaction.PolicyStrategies strategies =
+                ai.philterd.batch.redaction.PolicyStrategies.of(json);
+        assertTrue(strategies.needsKey());
+        assertEquals(java.util.List.of(), strategies.warnings());
+
+        // Its identifier filters, without the model, under a key derived as a run's is.
+        json.getAsJsonObject("identifiers").remove("person");
+        final java.util.function.Function<String, ai.philterd.batch.redaction.LoadedPolicy> keyed = secret -> {
+            final ai.philterd.batch.redaction.LoadedPolicy p = ai.philterd.batch.redaction.LoadedPolicy.load(
+                    json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Path.of("/nonexistent"));
+            p.applyKeys(ai.philterd.batch.keys.RunKeys.derive("arn:aws:secretsmanager:us-east-1:000000000000:secret:x",
+                    new ai.philterd.batch.keys.MasterSecret(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                            "v1")));
+            return p;
+        };
+        final String text = "SSN 123-45-6789, phone 555-201-3344, card 4111 1111 1111 1111, mail a@example.com. "
+                + "Again: SSN 123-45-6789. Another: SSN 123-45-6790.";
+        final String one = new ai.philterd.batch.redaction.PhileasRedactor(keyed.apply(
+                "an invented secret for the FPE example, over 32 bytes"),
+                ai.philterd.batch.redaction.LoadedPolicy.phileasConfiguration(java.util.List.of())).redact(text).text();
+        final java.util.regex.Matcher ssns = java.util.regex.Pattern.compile("SSN (\\d{3}-\\d{2}-\\d{4})")
+                .matcher(one);
+        final java.util.List<String> found = new java.util.ArrayList<>();
+        while (ssns.find()) {
+            found.add(ssns.group(1));
+        }
+        assertEquals(3, found.size(), one);
+        assertFalse(one.contains("123-45-6789") || one.contains("123-45-6790") || one.contains("555-201-3344")
+                || one.contains("4111 1111 1111 1111") || one.contains("a@example.com"), one);
+        assertEquals(found.get(0), found.get(1), "the same SSN, the same replacement: " + one);
+        assertNotEquals(found.get(0), found.get(2), "another SSN, another replacement: " + one);
+        assertTrue(one.contains("{{{REDACTED-email-address}}}"), one);
+        final String other = new ai.philterd.batch.redaction.PhileasRedactor(keyed.apply(
+                "another invented secret for the FPE example, over 32 bytes"),
+                ai.philterd.batch.redaction.LoadedPolicy.phileasConfiguration(java.util.List.of())).redact(text).text();
+        assertNotEquals(one, other, "another key, other replacements");
     }
 
     @Test

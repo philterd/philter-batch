@@ -66,7 +66,8 @@ docker build -t philter-batch:dev .
 ## Run
 
 Write a configuration ([reference](docs/configuration.md), [example](examples/run.yaml)) and a Phileas policy
-([example](examples/policy.json)), then check that the store supports the coordination:
+([example](examples/policy.json); [with consistent pseudonymization](examples/policy-fpe.json), which needs the
+[pseudonymization secret](docs/configuration.md#pseudonymization-secret)), then check that the store supports the coordination:
 
 ```sh
 java -jar target/philter-batch.jar check-store -c run.yaml
