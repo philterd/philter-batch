@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeSet;
 
 /**
  * The object storage Philter Batch reads from and writes to. All coordination between workers goes through the
@@ -20,6 +21,22 @@ public interface ObjectStore extends AutoCloseable {
 
     /** Every object under the prefix, in key order. */
     List<ObjectInfo> list(String bucket, String prefix);
+
+    /**
+     * The "folders" directly under the prefix: each distinct key prefix ending at the next {@code /}, in order, such as
+     * {@code out/runs/pilot/} under {@code out/runs/}. Stores override it to ask for them alone; this default lists
+     * every object.
+     */
+    default List<String> listPrefixes(final String bucket, final String prefix) {
+        final TreeSet<String> prefixes = new TreeSet<>();
+        for (final ObjectInfo o : list(bucket, prefix)) {
+            final int slash = o.key().indexOf('/', prefix.length());
+            if (slash >= 0) {
+                prefixes.add(o.key().substring(0, slash + 1));
+            }
+        }
+        return List.copyOf(prefixes);
+    }
 
     /** The object, or empty if it does not exist. */
     Optional<StoredObject> get(String bucket, String key);

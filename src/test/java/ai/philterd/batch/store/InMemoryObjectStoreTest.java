@@ -84,6 +84,18 @@ class InMemoryObjectStoreTest {
     }
 
     @Test
+    void listsTheFoldersUnderAPrefix() {
+        final InMemoryObjectStore store = new InMemoryObjectStore();
+        store.put("b", "out/runs/pilot/run.json", b("x"), "text/plain");
+        store.put("b", "out/runs/pilot/shards/000000.jsonl", b("x"), "text/plain");
+        store.put("b", "out/runs/e2e-1/config/run.yaml", b("x"), "text/plain");
+        store.put("b", "out/runs/loose-file", b("x"), "text/plain");
+        store.put("b", "out/other/x", b("x"), "text/plain");
+        assertEquals(List.of("out/runs/e2e-1/", "out/runs/pilot/"), store.listPrefixes("b", "out/runs/"));
+        assertEquals(List.of(), store.listPrefixes("b", "nothing/"));
+    }
+
+    @Test
     void composesInOrder() {
         final InMemoryObjectStore store = new InMemoryObjectStore();
         store.put("b", "a", b("ab"), "text/plain");

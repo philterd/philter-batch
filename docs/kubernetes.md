@@ -107,7 +107,8 @@ Two identities, each through its own service account:
 - The console (`<release full name>-console`): `s3:ListBucket` on the output bucket, and read and write under the
   output prefix, for `configure`, `set-policy`, `approve`, and `reject`, and read for `status` and `sample-report`.
   It deletes nothing and needs nothing on the input.
-  In Kubernetes it may create and read Argo workflows in the namespace, and nothing else.
+  In Kubernetes it may create and read Argo workflows in the namespace, and list the namespace's pods and read their
+  logs for the [terminal UI](#the-terminal-ui)'s log view, and nothing else.
 
 Both identities need `s3:ListBucket` on the output bucket without a prefix condition: the store treats a 404 as a
 missing object, and S3 returns 404 rather than 403 only to a caller with `s3:ListBucket` on the bucket; it also reads
@@ -209,6 +210,31 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
    $CI philter-batch set-policy pilot-2026-11-retry1 --stdin < policy.json
    $C philter-batch submit pilot-2026-11-retry1
    ```
+
+### The terminal UI
+
+`philter-batch tui` shows the same as the commands above in one screen, refreshing every 5 seconds (`--interval`):
+
+```sh
+kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch tui
+```
+
+- **Runs:** each run in the output prefix, its workflow's phase, and its stage, marking the ones waiting on a person.
+  Enter opens one.
+- **A run:** a progress bar over its shards, then what `status --watch` shows: the rate and estimated finish,
+  quarantines against the limit, the interrupted worker attempts, and each gate's decision. Once the sample report is
+  written, its counts by status and type, quarantines by reason, estimate, and policy warnings. The report itself is
+  still fetched with `sample-report` and opened locally.
+- **Gates:** at a waiting gate, `a` approves and `x` rejects. Each asks for a name and an optional note, recorded as
+  `--by` and `--note` are, and a confirmation before anything is written. Approving a release above
+  `quarantine.max_percent` also asks for `yes`, as `--accept-quarantine` does. It writes the same marker as
+  `approve` and `reject`.
+- **Logs:** `l` shows the last 200 lines of each of the run's newest 20 workflow pods, from the Kubernetes API.
+
+It shows counts and the steps' logs, which hold no document text, detected value, or input key, never a document.
+It needs a terminal: without `-t` it exits with a message. It keeps no state, and the commands stay the scriptable
+path. Keys: the arrows move and scroll (`j` and `k` also move in the run list), Esc goes back, `r` refreshes, and
+`q` quits.
 
 ## The workflow
 

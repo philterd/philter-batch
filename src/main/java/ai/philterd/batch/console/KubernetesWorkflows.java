@@ -15,6 +15,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -57,6 +58,11 @@ public final class KubernetesWorkflows implements Workflows {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final HttpClient http;
+    /** The most pods whose logs {@link #logs} reads. */
+    public static final int MAX_POD_LOGS = 20;
+
+    private final URI api;
+    private final String namespace;
     private final URI workflows;
     private final Path token;
     private final String template;
@@ -64,6 +70,8 @@ public final class KubernetesWorkflows implements Workflows {
     KubernetesWorkflows(final HttpClient http, final URI api, final String namespace, final Path token,
                         final String template) {
         this.http = http;
+        this.api = api;
+        this.namespace = namespace;
         this.workflows = api.resolve("/apis/argoproj.io/v1alpha1/namespaces/" + namespace + "/workflows");
         this.token = token;
         this.template = template;
@@ -137,6 +145,36 @@ public final class KubernetesWorkflows implements Workflows {
     @Override
     public List<Info> list() {
         return parse(send(HttpRequest.newBuilder(workflows).GET(), 200), template);
+    }
+
+    /**
+     * The pods Argo labels with the workflow's name, and each one's log, which needs {@code list} on {@code pods} and
+     * {@code get} on {@code pods/log}. A pod whose log cannot be read yet, such as a pending one, has no lines.
+     */
+    @Override
+    public List<PodLog> logs(final String workflow, final int tailLines) {
+        final URI pods = api.resolve("/api/v1/namespaces/" + namespace + "/pods?labelSelector="
+                + URLEncoder.encode("workflows.argoproj.io/workflow=" + workflow, StandardCharsets.UTF_8));
+        final JsonNode list = send(HttpRequest.newBuilder(pods).GET(), 200);
+        final List<JsonNode> items = new ArrayList<>();
+        list.path("items").forEach(items::add);
+        items.sort(Comparator.comparing((JsonNode p) -> p.path("metadata").path("creationTimestamp").asText(""))
+                .reversed());
+        final List<PodLog> out = new ArrayList<>();
+        // The newest pods only, so a large workflow does not cost a request per pod at every refresh.
+        for (final JsonNode p : items.subList(0, Math.min(items.size(), MAX_POD_LOGS))) {
+            final String name = p.path("metadata").path("name").asText();
+            final String phase = p.path("status").path("phase").asText("Unknown");
+            List<String> lines;
+            try {
+                lines = text(HttpRequest.newBuilder(api.resolve("/api/v1/namespaces/" + namespace + "/pods/" + name
+                        + "/log?container=main&tailLines=" + tailLines)).GET()).lines().toList();
+            } catch (final ConfigException e) {
+                lines = List.of();
+            }
+            out.add(new PodLog(name, phase, lines));
+        }
+        return out;
     }
 
     /** The workflows of the template in a WorkflowList, newest first. */
@@ -226,6 +264,24 @@ public final class KubernetesWorkflows implements Workflows {
 
     private static Instant instant(final JsonNode node) {
         return node.isTextual() && !node.asText().isEmpty() ? Instant.parse(node.asText()) : null;
+    }
+
+    /** A plain-text response, such as a pod's log. */
+    private String text(final HttpRequest.Builder request) {
+        try {
+            final HttpResponse<String> response = http.send(request
+                    .header("Authorization", "Bearer " + Files.readString(token, StandardCharsets.UTF_8).trim())
+                    .timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                throw new ConfigException("The Kubernetes API refused the request (" + response.statusCode() + ").");
+            }
+            return response.body();
+        } catch (final IOException e) {
+            throw new ConfigException("Could not reach the Kubernetes API: " + e.getMessage(), e);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ConfigException("Interrupted.", e);
+        }
     }
 
     private JsonNode send(final HttpRequest.Builder request, final int expected) {

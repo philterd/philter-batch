@@ -3,6 +3,8 @@
  */
 package ai.philterd.batch.console;
 
+import ai.philterd.batch.config.ConfigException;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +56,23 @@ public interface Workflows {
 
     /** The namespace's workflows, newest first. */
     List<Info> list();
+
+    /**
+     * A pod's log: its last lines.
+     * @param pod The pod's name.
+     * @param phase The pod's phase: Pending, Running, Succeeded, Failed, or Unknown.
+     * @param lines Its main container's last lines, oldest first.
+     */
+    record PodLog(String pod, String phase, List<String> lines) {
+    }
+
+    /**
+     * The logs of a workflow's pods, newest pod first: what the run's steps log, which holds no document text and no
+     * input key.
+     */
+    default List<PodLog> logs(final String workflow, final int tailLines) {
+        throw new ConfigException("Pod logs are read from the console pod.");
+    }
 
     /** The workflows of one run, newest first. */
     default List<Info> list(final String runId) {

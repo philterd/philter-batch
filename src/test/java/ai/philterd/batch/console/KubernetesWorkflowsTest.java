@@ -98,6 +98,7 @@ class KubernetesWorkflowsTest {
         final java.nio.file.Path token = dir.resolve("token");
         java.nio.file.Files.writeString(token, "test-token\n");
         final List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        final List<String> queries = new java.util.concurrent.CopyOnWriteArrayList<>();
         final com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
                 new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
@@ -106,6 +107,30 @@ class KubernetesWorkflowsTest {
                     + exchange.getRequestHeaders().getFirst("Authorization") + " " + body);
             final String reply;
             final int status;
+            queries.add(exchange.getRequestURI().getQuery());
+            final String path = exchange.getRequestURI().getPath();
+            if (path.endsWith("/pods")) {
+                final byte[] pods = ("{\"items\":[{\"metadata\":{\"name\":\"pilot-x7k2p-inventory-1\","
+                        + "\"creationTimestamp\":\"2026-11-26T12:00:00Z\"},\"status\":{\"phase\":\"Succeeded\"}},"
+                        + "{\"metadata\":{\"name\":\"pilot-x7k2p-work-2\",\"creationTimestamp\":\"2026-11-26T12:05:00Z\"},"
+                        + "\"status\":{\"phase\":\"Running\"}}]}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, pods.length);
+                exchange.getResponseBody().write(pods);
+                exchange.close();
+                return;
+            }
+            if (path.endsWith("/pilot-x7k2p-work-2/log")) {
+                final byte[] log = "Shard 000001 done.\nShard 000002 done.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, log.length);
+                exchange.getResponseBody().write(log);
+                exchange.close();
+                return;
+            }
+            if (path.endsWith("/pilot-x7k2p-inventory-1/log")) {
+                exchange.sendResponseHeaders(400, -1);
+                exchange.close();
+                return;
+            }
             if (exchange.getRequestURI().getPath().contains("/namespaces/denied/")) {
                 status = 403;
                 reply = "{\"kind\":\"Status\",\"message\":\"workflows is forbidden\"}";
@@ -135,6 +160,16 @@ class KubernetesWorkflowsTest {
             final List<Workflows.Info> list = workflows.list("pilot");
             assertEquals(1, list.size());
             assertEquals("Running", list.getFirst().phase());
+            // Pod logs: the workflow's pods by label, newest first, each one's main container's last lines.
+            final List<Workflows.PodLog> logs = workflows.logs("pilot-x7k2p", 50);
+            assertEquals(List.of("pilot-x7k2p-work-2", "pilot-x7k2p-inventory-1"),
+                    logs.stream().map(Workflows.PodLog::pod).toList());
+            assertEquals("Running", logs.getFirst().phase());
+            assertEquals(List.of("Shard 000001 done.", "Shard 000002 done."), logs.getFirst().lines());
+            assertEquals(List.of(), logs.get(1).lines(), "a log that cannot be read has no lines");
+            assertTrue(seen.contains("GET /api/v1/namespaces/pb/pods Bearer test-token "), seen.toString());
+            assertTrue(queries.contains("labelSelector=workflows.argoproj.io/workflow=pilot-x7k2p"), queries.toString());
+            assertTrue(queries.contains("container=main&tailLines=50"), queries.toString());
             final ConfigException denied = assertThrows(ConfigException.class,
                     () -> new KubernetesWorkflows(http, api, "denied", token, "t").list());
             assertTrue(denied.getMessage().contains("(403): workflows is forbidden"), denied.getMessage());

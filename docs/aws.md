@@ -71,6 +71,12 @@ details below. Run the commands from the repository's root unless a step changes
    $C philter-batch approve pilot-2026-11 release --by "<reviewer>"
    ```
 
+   Or follow the run and decide its gates in the [terminal UI](kubernetes.md#the-terminal-ui):
+
+   ```sh
+   kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch tui
+   ```
+
 7. **Collect the output.** Under `s3://<output_bucket>/<output_prefix>runs/<run_id>/`: `parts/` (JSONL),
    `documents/` (redacted files, in document mode), `report.json`, and `_SUCCESS`. The manifest that maps output
    IDs to input keys is in `manifest/`, which holds input keys: do not give it to the training pipeline

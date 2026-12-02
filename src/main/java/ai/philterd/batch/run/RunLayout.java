@@ -19,12 +19,16 @@ public final class RunLayout {
 
     public RunLayout(final String bucket, final String prefix, final String runId) {
         this.bucket = bucket;
-        final String base = prefix.isEmpty() || prefix.endsWith("/") ? prefix : prefix + "/";
-        this.root = base + "runs/" + runId + "/";
+        this.root = runsPrefix(prefix) + runId + "/";
     }
 
     public String bucket() {
         return bucket;
+    }
+
+    /** The prefix under which every run of an output prefix is: {@code <output prefix>runs/}. */
+    public static String runsPrefix(final String prefix) {
+        return (prefix.isEmpty() || prefix.endsWith("/") ? prefix : prefix + "/") + "runs/";
     }
 
     public String root() {

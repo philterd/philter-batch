@@ -145,6 +145,12 @@ class S3ObjectStoreIT {
         store.delete("scratch", "range/j");
         store.delete("scratch", "range/never-existed");
         assertEquals(1, store.list("scratch", "range/").size());
+
+        // Only the folders directly under the prefix, from the server's delimiter listing.
+        store.put("scratch", "runs/b/x/y", b("x"), "text/plain");
+        store.put("scratch", "runs/a/x", b("x"), "text/plain");
+        store.put("scratch", "runs/loose", b("x"), "text/plain");
+        assertEquals(List.of("runs/a/", "runs/b/"), store.listPrefixes("scratch", "runs/"));
     }
 
     @Test

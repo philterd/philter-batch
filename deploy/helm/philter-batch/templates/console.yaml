@@ -14,7 +14,8 @@ metadata:
   {{- end }}
 ---
 {{- end }}
-# The console may start and read the namespace's Argo workflows, and nothing else in the cluster.
+# The console may start and read the namespace's Argo workflows, and read the namespace's pods and their logs for the
+# terminal UI's log view (philter-batch tui), and nothing else in the cluster.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -26,6 +27,12 @@ rules:
   - apiGroups: ["argoproj.io"]
     resources: ["workflows"]
     verbs: ["create", "get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

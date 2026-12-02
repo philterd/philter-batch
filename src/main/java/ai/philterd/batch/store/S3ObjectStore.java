@@ -11,6 +11,7 @@ import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.AbortMultipartUploadRequest;
+import software.amazon.awssdk.services.s3.model.CommonPrefix;
 import software.amazon.awssdk.services.s3.model.CompleteMultipartUploadRequest;
 import software.amazon.awssdk.services.s3.model.CompletedMultipartUpload;
 import software.amazon.awssdk.services.s3.model.CompletedPart;
@@ -68,6 +69,20 @@ public final class S3ObjectStore implements ObjectStore {
             for (final S3Object o : s3.listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(bucket)
                     .prefix(prefix).build()).contents()) {
                 result.add(new ObjectInfo(o.key(), o.size(), o.eTag()));
+            }
+            return result;
+        } catch (final SdkException e) {
+            throw translate("ListObjectsV2", e);
+        }
+    }
+
+    @Override
+    public List<String> listPrefixes(final String bucket, final String prefix) {
+        try {
+            final List<String> result = new ArrayList<>();
+            for (final CommonPrefix p : s3.listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(bucket)
+                    .prefix(prefix).delimiter("/").build()).commonPrefixes()) {
+                result.add(p.prefix());
             }
             return result;
         } catch (final SdkException e) {

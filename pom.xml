@@ -37,6 +37,8 @@
         <awssdk.version>2.59.10</awssdk.version>
         <jackson.version>2.23.0</jackson.version>
         <picocli.version>4.7.7</picocli.version>
+        <!-- The console's terminal UI (philter-batch tui). BSD-3-Clause. -->
+        <jline.version>4.7.1</jline.version>
         <log4j.version>2.26.1</log4j.version>
         <junit.version>6.1.3</junit.version>
         <testcontainers.version>2.0.5</testcontainers.version>
@@ -133,6 +135,17 @@
             <groupId>info.picocli</groupId>
             <artifactId>picocli</artifactId>
             <version>${picocli.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline-terminal</artifactId>
+            <version>${jline.version}</version>
+        </dependency>
+        <!-- The terminal's native access through the FFM API; the image runs java with enable-native-access. -->
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline-terminal-ffm</artifactId>
+            <version>${jline.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>

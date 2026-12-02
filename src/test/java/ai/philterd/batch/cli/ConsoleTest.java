@@ -602,4 +602,116 @@ class ConsoleTest {
         assertTrue(output().contains("Rate:         measured only by status --watch"), output());
     }
 
+    @Test
+    void tuiNeedsATerminal() {
+        Console.terminal = () -> false;
+        assertEquals(ExitCodes.ERROR, exec("tui"));
+    }
+
+    /** Every screen the TUI can show for the run, rendered. */
+    private static String screens(final ai.philterd.batch.tui.Tui tui) {
+        return String.join("\n", tui.render(200, 60).lines());
+    }
+
+    @Test
+    void tuiShowsTheRunAndRecordsTheSampleDecisionAsApproveDoes() throws Exception {
+        configured();
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        workflowUntilTheSampleGate();
+        final ObjectStore s = Common.store(null);
+        final TuiCommand.StoreData data = new TuiCommand.StoreData(s, Common.deployment(null));
+        assertEquals(List.of(RUN), data.runIds());
+        final ai.philterd.batch.tui.Tui tui = new ai.philterd.batch.tui.Tui(data, Console.clock,
+                Duration.ofSeconds(5));
+        tui.refresh();
+        final StringBuilder seen = new StringBuilder(screens(tui));
+        assertTrue(seen.toString().contains("console-run  Running     waiting for a decision on the sample"), seen.toString());
+        tui.handle(ai.philterd.batch.tui.Key.of(ai.philterd.batch.tui.Key.Type.ENTER));
+        seen.append(screens(tui));
+        assertTrue(screens(tui).contains("Sample report (the report itself: philter-batch sample-report console-run"),
+                screens(tui));
+        assertTrue(screens(tui).contains("By type:      email-address 4, ssn 4"), screens(tui));
+        tui.handle(ai.philterd.batch.tui.Key.of('a'));
+        for (final char c : "Test Reviewer".toCharArray()) {
+            tui.handle(ai.philterd.batch.tui.Key.of(c));
+        }
+        tui.handle(ai.philterd.batch.tui.Key.of(ai.philterd.batch.tui.Key.Type.ENTER));
+        for (final char c : "spot-checked".toCharArray()) {
+            tui.handle(ai.philterd.batch.tui.Key.of(c));
+        }
+        tui.handle(ai.philterd.batch.tui.Key.of(ai.philterd.batch.tui.Key.Type.ENTER));
+        seen.append(screens(tui));
+        tui.handle(ai.philterd.batch.tui.Key.of('y'));
+        seen.append(screens(tui));
+        assertTrue(screens(tui).contains("Recorded: the sample gate of run console-run is approved."), screens(tui));
+        assertTrue(screens(tui).contains("Sample gate:  approved 2026-11-26T12:30:00Z by Test Reviewer: spot-checked"),
+                screens(tui));
+
+        // The marker approve writes, with the same fields.
+        final RunLayout layout = new RunLayout("output-bucket", "out/", RUN);
+        final GateDecision decision = Json.read(store.get(layout.bucket(), layout.gateMarker("sample", "approved"))
+                .orElseThrow().data(), GateDecision.class);
+        assertEquals("Test Reviewer", decision.by());
+        assertEquals("spot-checked", decision.note());
+        assertEquals(java.time.Instant.parse("2026-11-26T12:30:00Z"), decision.decided());
+        assertTrue(decision.sampleReportSha256() != null && !decision.sampleReportSha256().isEmpty());
+        assertEquals(ExitCodes.OK, exec("approve", RUN, "sample", "--by", "Test Reviewer"));
+        assertTrue(output().contains("Already recorded"), output());
+
+        // Counts and status only: no input text, value, or key on any screen.
+        assertFalse(seen.toString().contains("@example.com"), seen.toString());
+        assertFalse(seen.toString().contains("123-45-67"), seen.toString());
+        assertFalse(seen.toString().contains("letter-"), seen.toString());
+    }
+
+    @Test
+    void tuiDrawsOnATerminalAndGivesItBack() throws Exception {
+        configured();
+        final ByteArrayOutputStream screen = new ByteArrayOutputStream();
+        // Like a person: Enter once the run list is drawn, opening the run; then q once the run is drawn.
+        final InputStream keys = new InputStream() {
+            private final String[][] script = {{"Philter Batch: runs in", "\r"}, {"Run console-run", "q"}};
+            private int step;
+            private byte[] pending = new byte[0];
+            private int at;
+
+            @Override
+            public int read() throws java.io.IOException {
+                while (at >= pending.length) {
+                    if (step >= script.length) {
+                        return -1;
+                    }
+                    final long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+                    while (!screen.toString(StandardCharsets.UTF_8).contains(script[step][0])) {
+                        if (System.nanoTime() > deadline) {
+                            throw new java.io.IOException("never drawn: " + script[step][0]);
+                        }
+                        Thread.onSpinWait();
+                    }
+                    pending = script[step++][1].getBytes(StandardCharsets.UTF_8);
+                    at = 0;
+                }
+                return pending[at++];
+            }
+        };
+        final org.jline.terminal.Terminal terminal = org.jline.terminal.TerminalBuilder.builder().system(false)
+                .streams(keys, screen)
+                .type("xterm-256color").size(new org.jline.terminal.Size(100, 30)).build();
+        final TuiCommand.Terminals original = TuiCommand.terminals;
+        TuiCommand.terminals = () -> terminal;
+        Console.terminal = () -> true;
+        try {
+            assertEquals(ExitCodes.OK, exec("tui", "--interval", "2"));
+        } finally {
+            TuiCommand.terminals = original;
+        }
+        final String drawn = screen.toString(StandardCharsets.UTF_8);
+        assertTrue(drawn.contains("Philter Batch: runs in s3://output-bucket/out/runs/"), drawn);
+        assertTrue(drawn.contains("Run console-run"), "Enter opened the run: " + drawn);
+        assertTrue(drawn.contains("configured, not started"), drawn);
+        assertTrue(drawn.contains("\u001b[?1049h") && drawn.contains("\u001b[?1049l"),
+                "the alternate screen is entered and left");
+        assertTrue(drawn.lastIndexOf("\u001b[?1049l") > drawn.lastIndexOf("Run console-run"), "left last");
+    }
+
 }

@@ -16,6 +16,7 @@ import ai.philterd.batch.cli.SampleReportCommand;
 import ai.philterd.batch.cli.SetPolicyCommand;
 import ai.philterd.batch.cli.StatusCommand;
 import ai.philterd.batch.cli.SubmitCommand;
+import ai.philterd.batch.cli.TuiCommand;
 import ai.philterd.batch.cli.WorkCommand;
 import ai.philterd.batch.config.ConfigException;
 import ai.philterd.batch.coordination.ClockSkewException;
@@ -37,7 +38,7 @@ import picocli.CommandLine.Command;
                 DecideCommand.Approve.class, DecideCommand.Reject.class, SampleReportCommand.class, FpeKeyCommand.class,
                 CheckStoreCommand.class,
                 InventoryCommand.class, SampleCommand.class, AwaitGateCommand.class, WorkCommand.class,
-                FinalizeCommand.class, RunCommand.class})
+                FinalizeCommand.class, RunCommand.class, TuiCommand.class})
 public final class PhilterBatch {
 
     private static final Logger LOGGER = LogManager.getLogger(PhilterBatch.class);

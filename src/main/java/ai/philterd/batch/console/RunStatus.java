@@ -265,6 +265,19 @@ public record RunStatus(String runId, Stage stage, boolean waitingOnPerson, Stri
         return ids;
     }
 
+    /** The deployment's runs: every run ID with objects under the output prefix, in order. */
+    public static List<String> runIds(final ObjectStore store, final Deployment deployment) {
+        final String runs = RunLayout.runsPrefix(deployment.output().prefix());
+        final List<String> ids = new ArrayList<>();
+        for (final String p : store.listPrefixes(deployment.output().bucket(), runs)) {
+            final String id = p.substring(runs.length(), p.length() - 1);
+            if (ConfigLoader.RUN_ID.matcher(id).matches()) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
     /** The sample report, if written. */
     public static Optional<SampleReport> sampleReport(final ObjectStore store, final RunLayout layout) {
         return store.get(layout.bucket(), layout.sampleReport()).map(o -> Json.read(o.data(), SampleReport.class));
