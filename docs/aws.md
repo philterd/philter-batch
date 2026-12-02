@@ -9,8 +9,9 @@ state stay in S3 and outlive the stack.
 
 `terraform apply` does not start a run. Phileas runs in the worker pods; no Philter server is needed.
 
-The Terraform has been validated, linted, and tested against mocked providers only. It has not been applied in an AWS
-account.
+The stack was applied, run, and destroyed in an AWS account on 2026-12-02 without `internet_access`: once with a new
+VPC and a created pseudonymization secret, and once with an existing VPC and an existing secret under a customer
+managed key. `internet_access = true` has not been applied yet.
 
 ## Run a job on EKS, step by step
 
@@ -360,11 +361,16 @@ The rest of the setup:
   grows with the number of shards and quarantines, not with the documents' size.
 - **On destroy.** The log group is kept by default (`pod_logs.keep_on_destroy`), with its logs, until its retention
   expires them, so a run's logs outlive the stack; delete it with `aws logs delete-log-group` when they are no longer
-  needed. A new stack of the same `name` then finds the group already there: import it before the first apply, or
-  delete it.
+  needed. A new stack of the same `name` then finds the group already there: import it in the first apply, or
+  delete it. `terraform import` fails before the cluster exists ("depends on values that cannot be determined until
+  apply"), so import it with an `import` block in a temporary file, such as `import.tf` in `deploy/terraform/aws`, and
+  delete the file after the apply:
 
-  ```sh
-  terraform import 'module.pod_logs[0].aws_cloudwatch_log_group.pods' /philter-batch/<name>/pods
+  ```hcl
+  import {
+    to = module.pod_logs[0].aws_cloudwatch_log_group.pods
+    id = "/philter-batch/<name>/pods"
+  }
   ```
 
   With `keep_on_destroy = false`, it is deleted with the stack.
@@ -421,7 +427,10 @@ terraform destroy
 | `check-store` fails with access denied | The workers' role, its Pod Identity association, or the network policy's egress to the Pod Identity agent (`169.254.170.23:80`). |
 | `destroy` stops at `workflow_guard` | A workflow is running; see Destroy. With exit 2, the API was not reachable. |
 | `destroy` fails deleting a subnet or security group | An ENI is still attached: rerun `terraform destroy`, or run `scripts/cleanup-cni-enis.sh --region <r> --vpc-id <vpc>`. |
+| `submit` fails with "The Kubernetes API refused the request (429): storage is (re)initializing" | The cluster was created minutes ago and its API is still starting. Run `submit` again. |
+| The first apply fails creating `/philter-batch/<name>/pods` because it exists | The pods' log group was kept from an earlier stack of the same `name`: import it with an `import` block (see [Pod logs](#pod-logs)), or delete it. |
 
 On EKS, the chart's NetworkPolicy allows the API at the cluster subnets' CIDRs and at the `kubernetes` Service IP, S3
-at the region's S3 prefix list, and the Pod Identity agent. This is untested on EKS; if a pod cannot reach one of
-them, check the network policy agent's logs on the node (`aws-eks-nodeagent` container of `aws-node`).
+at the region's S3 prefix list, the Pod Identity agent, and with a pseudonymization secret, Secrets Manager at the VPC's
+CIDR. These rules were exercised on EKS on 2026-12-02 without `internet_access`. If a pod cannot reach one of them,
+check the network policy agent's logs on the node (`aws-eks-nodeagent` container of `aws-node`).
