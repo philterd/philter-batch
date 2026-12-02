@@ -8,8 +8,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,6 +67,7 @@ class KubernetesWorkflowsTest {
         assertEquals("Failed", failed.phase());
         assertEquals(Instant.parse("2026-11-26T10:05:00Z"), failed.finished());
         assertEquals("child failed", failed.message());
+        assertEquals(Map.of(), failed.interrupted(), "no nodes, no interruptions");
         assertFalse(failed.active());
         assertTrue(all.get(1).active());
         assertTrue(all.get(0).active(), "a workflow without a phase has just been submitted");
@@ -138,6 +144,51 @@ class KubernetesWorkflowsTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    /** Pod nodes as Argo records them; the messages are the ones seen on EKS. */
+    private static final String NODES = """
+            {"a":{"type":"Retry","templateName":"work","displayName":"work(0:0)","phase":"Running"},
+             "b":{"type":"Pod","templateName":"work","displayName":"work(0:0)(0)","phase":"Error","message":"pod deleted"},
+             "c":{"type":"Pod","templateName":"work","displayName":"work(1:1)(0)","phase":"Failed",
+                  "message":"main: Error (exit code 4)","outputs":{"exitCode":"4"}},
+             "d":{"type":"Pod","templateName":"work","phase":"Failed","outputs":{"exitCode":"143"}},
+             "e":{"type":"Pod","templateName":"sample","phase":"Failed","outputs":{"exitCode":"7"}},
+             "f":{"type":"Pod","templateName":"work","phase":"Failed","outputs":{"exitCode":"1"}},
+             "g":{"type":"Pod","templateName":"finalize","phase":"Failed","outputs":{"exitCode":"5"}},
+             "h":{"type":"Pod","templateName":"work","phase":"Succeeded","outputs":{"exitCode":"0"}},
+             "i":{"type":"Pod","displayName":"work(2:2)(0)","phase":"Error",
+                  "message":"Pod was terminated in response to imminent node shutdown."},
+             "j":{"type":"Pod","templateName":"work","phase":"Running"},
+             "k":{"type":"Pod","templateName":"work","phase":"Failed","message":"OOMKilled (exit code 137)",
+                  "outputs":{"exitCode":"137"}},
+             "l":{"type":"Pod","templateName":"work","phase":"Error","message":"ImagePullBackOff"}}
+            """;
+
+    @Test
+    void countsTheWorkerAttemptsThatFailedByReason() throws Exception {
+        final ObjectMapper json = new ObjectMapper();
+        final Map<String, Integer> expected = Map.of(Workflows.STOPPED, 3, Workflows.OUT_OF_MEMORY, 1,
+                Workflows.NO_SHARD_LEFT, 1, Workflows.STORE_UNAVAILABLE, 1, Workflows.OTHER, 2);
+        assertEquals(expected, KubernetesWorkflows.interrupted(json.readTree("{\"nodes\":" + NODES + "}")));
+
+        // A large workflow's nodes are compressed.
+        final ByteArrayOutputStream gz = new ByteArrayOutputStream();
+        try (GZIPOutputStream out = new GZIPOutputStream(gz)) {
+            out.write(NODES.getBytes(StandardCharsets.UTF_8));
+        }
+        assertEquals(expected, KubernetesWorkflows.interrupted(json.readTree("{\"compressedNodes\":\""
+                + Base64.getEncoder().encodeToString(gz.toByteArray()) + "\"}")));
+
+        assertEquals(Map.of(), KubernetesWorkflows.interrupted(json.readTree("{}")), "just submitted");
+        assertEquals(null, KubernetesWorkflows.interrupted(json.readTree("{\"offloadNodeStatusVersion\":\"v1\"}")),
+                "offloaded to a database: not known");
+        assertEquals(null, KubernetesWorkflows.interrupted(json.readTree("{\"compressedNodes\":\"bm90IGd6aXA=\"}")));
+
+        final JsonNode list = json.readTree("{\"items\":[{\"metadata\":{\"name\":\"a-1\",\"annotations\":"
+                + "{\"philterd.ai/run-id\":\"a\"}},\"spec\":{\"workflowTemplateRef\":{\"name\":\"t\"}},"
+                + "\"status\":{\"phase\":\"Running\",\"nodes\":" + NODES + "}}]}");
+        assertEquals(expected, KubernetesWorkflows.parse(list, "t").getFirst().interrupted());
     }
 
 }

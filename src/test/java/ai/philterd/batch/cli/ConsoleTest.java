@@ -26,13 +26,16 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -51,6 +54,8 @@ class ConsoleTest {
     private final InputStream originalIn = Console.in;
     private final Supplier<Workflows> originalWorkflows = Console.workflows;
     private final java.time.Clock originalClock = Console.clock;
+    private final java.util.function.BooleanSupplier originalTerminal = Console.terminal;
+    private final Console.Sleeper originalSleeper = Console.sleeper;
 
     private final InMemoryObjectStore store = new InMemoryObjectStore();
     private final FakeWorkflows workflows = new FakeWorkflows();
@@ -111,6 +116,8 @@ class ConsoleTest {
         Console.in = originalIn;
         Console.workflows = originalWorkflows;
         Console.clock = originalClock;
+        Console.terminal = originalTerminal;
+        Console.sleeper = originalSleeper;
     }
 
     /** Runs a command with the given standard input, and returns its exit code; its output is in {@link #out}. */
@@ -220,6 +227,8 @@ class ConsoleTest {
 
         assertEquals(ExitCodes.OK, exec("status", RUN, "--json"));
         assertTrue(output().contains("\"stage\":\"FINISHED\""), output());
+        assertEquals(ExitCodes.OK, exec("status", RUN, "--watch"));
+        assertTrue(output().contains("Stopped watching: the run finished."), output());
         assertEquals(ExitCodes.ERROR, exec("submit", RUN), "finished");
         final RunLayout layout = new RunLayout("output-bucket", "out/", RUN);
         final Success success = Json.read(store.get(layout.bucket(), layout.success()).orElseThrow().data(), Success.class);
@@ -306,6 +315,8 @@ class ConsoleTest {
         workflows.finish("Succeeded");
         assertEquals(ExitCodes.OK, exec("status", RUN));
         assertTrue(output().contains("ended: the sample was rejected"), output());
+        assertEquals(ExitCodes.REJECTED, exec("status", RUN, "--watch"));
+        assertTrue(output().contains("Stopped watching: the run ended: the sample was rejected."), output());
         assertEquals(ExitCodes.ERROR, exec("submit", RUN), "a rejected run is not resubmitted");
         assertEquals(ExitCodes.ERROR, exec("work", "--run-id", RUN));
         assertEquals(ExitCodes.ERROR, exec("approve", RUN, "sample"));
@@ -456,6 +467,139 @@ class ConsoleTest {
         } finally {
             ai.philterd.batch.keys.FakeSecrets.uninstall();
         }
+    }
+
+    /** Runs a workflow step between refreshes, without its output. */
+    private static void step(final String... args) {
+        final PrintStream watching = Console.out;
+        Console.out = new PrintStream(OutputStream.nullOutputStream());
+        try {
+            assertEquals(ExitCodes.OK, PhilterBatch.execute(args));
+        } finally {
+            Console.out = watching;
+        }
+    }
+
+    @Test
+    void watchPrintsALineARefreshUntilTheRunWaitsOnAPerson() {
+        configured();
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        Console.terminal = () -> false;
+        final TestClock clock = TestClock.at("2026-11-26T12:30:00Z");
+        Console.clock = clock;
+        final List<Runnable> between = List.of(
+                () -> {
+                    step("check-store", "--run-id", RUN);
+                    step("inventory", "--run-id", RUN);
+                },
+                () -> step("sample", "--run-id", RUN, "--threads", "2", "--worker-pods", "3"));
+        final int[] sleeps = {0};
+        Console.sleeper = d -> {
+            assertEquals(Duration.ofSeconds(5), d);
+            clock.advance(d);
+            between.get(sleeps[0]++).run();
+        };
+        assertEquals(ExitCodes.WAITING_ON_PERSON, exec("status", RUN, "--watch", "--interval", "5"));
+        final List<String> lines = output().lines().toList();
+        assertEquals(4, lines.size(), output());
+        assertTrue(lines.get(0).startsWith("2026-11-26T12:30:00Z taking the inventory"), output());
+        assertTrue(lines.get(1).startsWith("2026-11-26T12:30:05Z redacting the sample; shards 0 of "), output());
+        assertTrue(lines.get(1).contains("; entries 0 of "), output());
+        assertTrue(lines.get(2).startsWith("2026-11-26T12:30:10Z waiting for a decision on the sample"), output());
+        assertTrue(lines.get(3).startsWith("Stopped watching: the run is waiting for a decision on the sample, waiting "
+                + "on a person. Next: philter-batch sample-report console-run"), output());
+
+        assertEquals(ExitCodes.ERROR, exec("status", RUN, "--watch", "--interval", "1"));
+    }
+
+    @Test
+    void watchRedrawsATerminalAndShowsInterruptions() {
+        configured();
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        workflowUntilTheSampleGate();
+        final Workflows.Info w = workflows.workflows.removeFirst();
+        workflows.workflows.addFirst(new Workflows.Info(w.name(), w.runId(), w.phase(), w.started(), null, null,
+                Map.of(Workflows.STOPPED, 2, Workflows.NO_SHARD_LEFT, 1)));
+        Console.terminal = () -> true;
+        assertEquals(ExitCodes.WAITING_ON_PERSON, exec("status", RUN, "--watch"));
+        assertTrue(output().startsWith("\033[H\033[2J"), output());
+        assertTrue(output().contains("Refreshed 2026-11-26T12:30:00Z, every 10 seconds."), output());
+        assertTrue(output().contains("Interrupted:  3 worker attempts (no shard left 1, stopped 2)"), output());
+        assertTrue(output().contains("Stopped watching: the run is waiting for a decision on the sample, waiting on a "
+                + "person.\n"), "the redrawn status already says what is next: " + output());
+
+        assertEquals(ExitCodes.OK, exec("status", RUN));
+        assertTrue(output().contains("Interrupted:  3 worker attempts (no shard left 1, stopped 2)"), output());
+    }
+
+    @Test
+    void watchStopsWhenTheWorkflowFailsOrIsGone() throws Exception {
+        configured();
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        Console.sleeper = d -> workflows.finish("Failed");
+        assertEquals(ExitCodes.WORKFLOW_FAILED, exec("status", RUN, "--watch", "--json"));
+        final List<String> lines = output().lines().toList();
+        assertEquals(2, lines.size(), "one JSON line a refresh, nothing else: " + output());
+        assertEquals("Running", Json.MAPPER.readTree(lines.get(0)).path("workflow").path("phase").asText());
+        assertEquals("Failed", Json.MAPPER.readTree(lines.get(1)).path("workflow").path("phase").asText());
+
+        workflows.workflows.clear();
+        Console.terminal = () -> false;
+        assertEquals(ExitCodes.WAITING_ON_PERSON, exec("status", RUN, "--watch"));
+        assertTrue(output().contains("Stopped watching: no workflow is running the run. Next: philter-batch submit "
+                + "console-run"), output());
+    }
+
+    @Test
+    void watchRidesOutAFewFailedRefreshes() throws Exception {
+        configured();
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        assertEquals(ExitCodes.OK, exec("inventory", "--run-id", RUN));
+        final int[] sleeps = {0};
+        Console.sleeper = d -> {
+            sleeps[0]++;
+            workflows.unreachable = sleeps[0] < 3;
+            if (sleeps[0] == 3) {
+                workflows.finish("Failed");
+            }
+        };
+        assertEquals(ExitCodes.WORKFLOW_FAILED, exec("status", RUN, "--watch", "--json"));
+        final List<String> lines = output().lines().toList();
+        assertEquals(2, lines.size(), "the failed refreshes are logged, not printed: " + output());
+        for (final String line : lines) {
+            assertEquals("console-run", Json.MAPPER.readTree(line).path("run_id").asText(), line);
+        }
+
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        Console.terminal = () -> false;
+        sleeps[0] = 0;
+        assertEquals(ExitCodes.WORKFLOW_FAILED, exec("status", RUN, "--watch"));
+        assertTrue(output().contains("Z Refresh failed (2 in a row): Not in a Kubernetes pod"), output());
+        assertEquals(5, output().lines().count(), "two refreshes, two failed ones, and why it stopped: " + output());
+        assertTrue(output().lines().toList().getLast().startsWith("Stopped watching: workflow console-run-w1 Failed"),
+                output());
+
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        Console.sleeper = d -> workflows.unreachable = true;
+        assertEquals(ExitCodes.ERROR, exec("status", RUN, "--watch"));
+        assertTrue(output().contains("Refresh failed (4 in a row)"), output());
+        assertFalse(output().contains("Refresh failed (5 in a row)"), output());
+    }
+
+    @Test
+    void statusJsonHasTheProgressWithoutARate() throws Exception {
+        configured();
+        assertEquals(ExitCodes.OK, exec("submit", RUN));
+        assertEquals(ExitCodes.OK, exec("check-store", "--run-id", RUN));
+        assertEquals(ExitCodes.OK, exec("inventory", "--run-id", RUN));
+        assertEquals(ExitCodes.OK, exec("status", RUN, "--json"));
+        final com.fasterxml.jackson.databind.JsonNode progress = Json.MAPPER.readTree(output()).path("progress");
+        assertEquals(0, progress.path("entries_done").asLong(), output());
+        assertTrue(progress.path("entries_total").asLong() > 0, output());
+        assertEquals("measured only by status --watch", progress.path("note").asText(), output());
+        assertTrue(progress.path("entries_per_minute").isMissingNode(), output());
+        assertEquals(ExitCodes.OK, exec("status", RUN));
+        assertTrue(output().contains("Rate:         measured only by status --watch"), output());
     }
 
 }

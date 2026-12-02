@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -27,10 +28,16 @@ import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 /**
  * Argo workflows through the Kubernetes API, from inside the cluster, with the pod's service account. It needs only
@@ -153,10 +160,68 @@ public final class KubernetesWorkflows implements Workflows {
             final JsonNode status = w.path("status");
             out.add(new Info(w.path("metadata").path("name").asText(), runId, status.path("phase").asText(null),
                     instant(status.path("startedAt")), instant(status.path("finishedAt")),
-                    status.path("message").asText(null)));
+                    status.path("message").asText(null), interrupted(status)));
         }
         out.sort(Comparator.comparing((Info i) -> i.started() == null ? Instant.MAX : i.started()).reversed());
         return out;
+    }
+
+    /** The worker steps' templates. */
+    private static final Set<String> WORKER_TEMPLATES = Set.of("work", "sample");
+
+    /**
+     * The worker attempts that failed, by reason, from the workflow's nodes. Null when Argo offloaded them to a
+     * database, which the chart does not configure, or compressed them into something unreadable.
+     */
+    static Map<String, Integer> interrupted(final JsonNode status) {
+        JsonNode nodes = status.path("nodes");
+        if (status.hasNonNull("compressedNodes")) {
+            // Argo stores a large workflow's nodes as base64 of gzipped JSON.
+            try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(
+                    Base64.getDecoder().decode(status.path("compressedNodes").asText())))) {
+                nodes = JSON.readTree(in);
+            } catch (final IOException | IllegalArgumentException e) {
+                return null;
+            }
+        } else if (status.hasNonNull("offloadNodeStatusVersion")) {
+            return null;
+        }
+        final Map<String, Integer> byReason = new TreeMap<>();
+        for (final JsonNode node : nodes) {
+            final String phase = node.path("phase").asText("");
+            if (!"Pod".equals(node.path("type").asText()) || !("Failed".equals(phase) || "Error".equals(phase))) {
+                continue;
+            }
+            final String template = node.path("templateName").asText(null);
+            final String display = node.path("displayName").asText("");
+            if (template != null ? !WORKER_TEMPLATES.contains(template)
+                    : !(display.startsWith("work(") || display.startsWith("sample("))) {
+                continue;
+            }
+            byReason.merge(reason(phase, node.path("outputs").path("exitCode").asText(null),
+                    node.path("message").asText("")), 1, Integer::sum);
+        }
+        return byReason;
+    }
+
+    /** Argo's messages for a pod lost without an exit code: deleted, evicted, or its node shut down or lost. */
+    private static final Pattern LOST = Pattern.compile(
+            "(?i)pod deleted|evict|low on resource|node shutdown|preempt|node (was )?lost|terminated in response");
+
+    /** Why a worker attempt failed. */
+    static String reason(final String phase, final String exitCode, final String message) {
+        if (message.contains("OOMKilled")) {
+            return OUT_OF_MEMORY;
+        }
+        if (exitCode == null || exitCode.isEmpty()) {
+            return "Error".equals(phase) && LOST.matcher(message).find() ? STOPPED : OTHER;
+        }
+        return switch (exitCode) {
+            case "3", "137", "143" -> STOPPED;
+            case "4" -> NO_SHARD_LEFT;
+            case "7" -> STORE_UNAVAILABLE;
+            default -> OTHER;
+        };
     }
 
     private static Instant instant(final JsonNode node) {

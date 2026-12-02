@@ -148,8 +148,10 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
 
    ```sh
    $C philter-batch submit pilot-2026-11
-   $C philter-batch status pilot-2026-11
+   kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch status pilot-2026-11 --watch
    ```
+
+   `--watch` refreshes until the run waits on a person, here at the sample gate.
 
 3. **Review the sample.** After the inventory, a sample is redacted first (50 entries by default), and the run
    waits. `status` shows `waiting for a decision on the sample (waiting on a person)`. Fetch the report and open
@@ -239,10 +241,40 @@ the cleanup step.
 ## Watch and resume
 
 `status` reads the run's objects and its workflows: the stage, whether it waits on a person, shards done, the
-entries quarantined so far by reason against `quarantine.max_percent`, and each gate's decision. `--json` prints
-the same for scripts. Before finalize, the quarantine counts are those of the completed shards, from `counts/`;
-after it, the run's, from `report.json`. Progress is done markers over shards. A worker step that
-failed with exit 4 and was retried is expected.
+entries quarantined so far by reason against `quarantine.max_percent`, each gate's decision, and the worker attempts
+that failed, by reason. `--json` prints the same for scripts. Before finalize, the quarantine counts are those of the
+completed shards, from `counts/`; after it, the run's, from `report.json`. Progress is done markers over shards, and
+entries done are those of the completed shards.
+
+`Interrupted` counts the attempts of the `sample` and `work` steps that failed, which Argo retries as the
+[workflow](#the-workflow) describes. They are read from the workflow's steps, with the console's permission to list
+workflows:
+
+| Reason | Meaning |
+| --- | --- |
+| `stopped` | The pod was deleted or evicted, or its node was shut down or replaced (as Spot nodes are), or it exited 3 (SIGTERM, or as many redactions stuck past the file timeout as threads), 137, or 143. Another attempt resumes its shard. |
+| `out of memory` | Killed for going over its memory limit (`OOMKilled`). Raise `workers.memory` if it repeats. |
+| `no shard left` | Exit 4: the remaining shards were claimed by other workers. Expected near the end of a run. |
+| `store unavailable` | Exit 7: the store kept failing. A retry resumes from the saved progress. |
+| `other` | Any other failure, such as exit 1, which is not retried, or a pod error with an unfamiliar message. |
+
+`status --watch` refreshes every 10 seconds (`--interval`) and adds the rate and an estimated finish, in entries a
+minute. The rate appears once two refreshes have seen a shard complete, and is measured from the first of them in the
+last 15 minutes. In the sample stage it measures the sample and estimates the sample's finish. It stops when there
+is something to do or nothing left to watch, with an exit code that says which:
+
+| Exit code | When |
+| --- | --- |
+| 0 | The run finished. |
+| 8 | The run waits on a person: at a gate, to be configured, or to be submitted, including when no workflow is running it. |
+| 9 | The run's workflow failed. |
+| 10 | The sample or the release was rejected. |
+| 1 | Five refreshes in a row failed, or the run ID or deployment is wrong. |
+
+With a terminal (`kubectl exec -it`), it redraws the status in place; without one (`kubectl exec` without `-t`,
+or output to a file), it prints one line a refresh. With `--json`, it prints one JSON object a refresh. Stopping it
+(Ctrl-C) leaves the run going. With `--json`, a failed refresh is logged to standard error. `status` without
+`--watch` has no rate: the rate needs two refreshes.
 
 If the workflow fails or is deleted, fix the cause (with `helm upgrade` if it is a value) and submit again:
 

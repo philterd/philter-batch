@@ -32,6 +32,12 @@ public final class ExitCodes {
      * is lost: a retry resumes from the saved progress once the store is back.
      */
     public static final int STORE_UNAVAILABLE = 7;
+    /** {@code status --watch}: the run waits on a person, at a gate, to be configured, or to be submitted. */
+    public static final int WAITING_ON_PERSON = 8;
+    /** {@code status --watch}: the run's workflow failed before the run ended. */
+    public static final int WORKFLOW_FAILED = 9;
+    /** {@code status --watch}: the run ended because the sample or the release was rejected. */
+    public static final int REJECTED = 10;
 
     /** Whether a failure is the store's and may pass: {@link #STORE_UNAVAILABLE} rather than {@link #ERROR}. */
     public static boolean storeUnavailable(final Throwable e) {

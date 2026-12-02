@@ -16,6 +16,8 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -29,6 +31,15 @@ public class Console {
     static InputStream in = System.in;
     static Supplier<Workflows> workflows = () -> KubernetesWorkflows.inCluster(Common.environment);
     static Clock clock = Clock.systemUTC();
+    /** Whether standard output is a terminal: with kubectl exec, only with -t. */
+    static BooleanSupplier terminal = () -> System.console() != null && System.console().isTerminal();
+    /** Waits between refreshes. */
+    static Sleeper sleeper = d -> Thread.sleep(d);
+
+    /** Waits for a while; tests replace it to act between refreshes. */
+    interface Sleeper {
+        void sleep(Duration d) throws InterruptedException;
+    }
 
     @Option(names = "--deployment", description = "The deployment file (default: $" + Deployment.ENVIRONMENT + ").")
     Path deployment;
