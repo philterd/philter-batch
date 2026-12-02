@@ -39,6 +39,11 @@ output "interface_endpoints" {
   value       = module.network.interface_endpoint_services
 }
 
+output "access_host_id" {
+  description = "The access host's instance ID, or null without the access host. scripts/aws-stack.sh starts the port forward to it."
+  value       = module.eks.access_host_id
+}
+
 output "access_host_tunnel" {
   description = "Run in its own terminal: forwards localhost:8443 to the cluster's private endpoint through the access host."
   value       = local.tunnel

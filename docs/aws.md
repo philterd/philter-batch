@@ -44,17 +44,14 @@ details below. Run the commands from the repository's root unless a step changes
    `image_digests["philter-batch"]` (the digest from step 3, or with `internet_access` the published one, until
    `images.yaml` pins it), and the worker count.
 
-5. **Apply, twice** ([Apply](#apply)). The first apply creates the network, cluster, and access host; the second
-   installs Argo and Philter Batch through the port forward:
+5. **Apply** ([Apply](#apply)). `scripts/aws-stack.sh up` runs both applies: the first creates the network,
+   cluster, and access host; the second installs Argo and Philter Batch through the port forward, which it starts in
+   the background and leaves running. It writes a kubeconfig of its own and prints the line that uses it:
 
    ```sh
-   cd deploy/terraform/aws
-   terraform init -backend-config=backend.hcl
-   terraform apply -var install_software=false
-   terraform output -raw access_host_tunnel     # run its command in its own terminal or tmux session; leave it running
-   # set kubernetes_api_server = "https://127.0.0.1:8443" in terraform.tfvars, then:
-   terraform apply
-   terraform output -json kubeconfig_commands   # run them: kubectl now reaches the cluster through the tunnel
+   terraform -chdir=deploy/terraform/aws init -backend-config=backend.hcl
+   scripts/aws-stack.sh up
+   export KUBECONFIG="$PWD/deploy/terraform/aws/.philter-batch/kubeconfig"
    ```
 
 6. **Run the job** ([Kubernetes](kubernetes.md#run-a-job-from-the-console)). Write `run.yaml` with `run_id`, `input`,
@@ -79,11 +76,12 @@ details below. Run the commands from the repository's root unless a step changes
    IDs to input keys is in `manifest/`, which holds input keys: do not give it to the training pipeline
 ([formats](formats.md)).
 
-8. **Destroy** ([Destroy](#destroy)), with the tunnel still running:
+8. **Destroy** ([Destroy](#destroy)). `scripts/aws-stack.sh down` starts the port forward if it stopped, runs the
+   destroy check (it stops while a workflow is running or waiting), runs `terraform destroy`, then stops the port
+   forward:
 
    ```sh
-   terraform output -raw destroy_check          # run it: fails while a workflow is running or waiting
-   terraform destroy
+   scripts/aws-stack.sh down
    ```
 
    The buckets, the run's state and output, the state bucket, and the ECR repositories (if any) remain. At the end of the
@@ -287,7 +285,26 @@ terraform init -backend-config=backend.hcl
 
 The cluster's endpoint is private. Terraform's Helm provider and `kubectl` reach it in one of three ways.
 
-**Through the access host (the default).** The host does not exist before the first apply, so apply twice:
+**Through the access host (the default).** The host does not exist before the first apply, so apply twice.
+`scripts/aws-stack.sh` does the steps below:
+
+| Command | What it does |
+| --- | --- |
+| `up [--kubeconfig FILE] [TERRAFORM_ARGS]` | Applies with `install_software=false` when there is no cluster yet, starts the port forward, waits for the API, applies with `kubernetes_api_server=https://127.0.0.1:8443`, and writes the kubeconfig. Safe to run again. Leaves the port forward running. |
+| `down [TERRAFORM_ARGS]` | Starts the port forward if needed, runs the destroy check unless `allow_destroy_while_running` is set, runs `terraform destroy`, and stops the port forward. |
+| `tunnel [start\|restart\|stop]` | The port forward alone. It runs in the background and reconnects when the Session Manager session drops. |
+| `status` | Whether the stack, the access host, and the port forward exist. |
+
+`TERRAFORM_ARGS` go to `terraform apply` or `destroy`, such as `-var-file=customer.tfvars` or `-auto-approve`;
+Terraform runs in `deploy/terraform/aws`, so a relative `-var-file` is found there. The
+kubeconfig is `deploy/terraform/aws/.philter-batch/kubeconfig` unless `--kubeconfig` names another file; the
+operator's `~/.kube/config` is not changed. The port forward's PID and log (`tunnel.log`) are in the same directory,
+which git ignores. The script refuses to start a port forward when something else listens on port 8443, and stops one
+it started when `up` or `down` fails or is interrupted. Without the access host (`access_host_enabled = false`), `up` applies once and
+`down` destroys without a port forward. When a cluster exists without an access host, `up` stops rather than apply
+with `install_software=false`, which would uninstall the software.
+
+By hand, the same steps:
 
 ```sh
 terraform apply -var install_software=false
@@ -378,6 +395,12 @@ The rest of the setup:
   logs are then only in `kubectl logs`, while the pods exist.
 
 ## Destroy
+
+```sh
+scripts/aws-stack.sh down
+```
+
+By hand, with the port forward running:
 
 ```sh
 terraform output -raw destroy_check   # run it: exits 1 while a workflow is running or waiting at a gate

@@ -7,3 +7,5 @@ crash.log
 *.tfvars
 !*.tfvars.example
 backend.hcl
+# scripts/aws-stack.sh: the port forward's PID and log, and the kubeconfig.
+.philter-batch/
