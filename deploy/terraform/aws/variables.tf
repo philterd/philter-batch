@@ -72,7 +72,7 @@ variable "create_output_bucket" {
 # --- Pseudonymization secret ----------------------------------------------------------------------------------------
 
 variable "pseudonymization_secret_arn" {
-  description = "An existing Secrets Manager secret, in this account and region, that keys FPE_ENCRYPT_REPLACE and CRYPTO_REPLACE: one random value of at least 32 bytes (docs/configuration.md). The workers may read it (secretsmanager:GetSecretValue on this ARN only, and kms:Decrypt on its customer managed key through Secrets Manager, if it has one). Terraform never reads or changes its value and never deletes it. Null, with create_pseudonymization_secret false: policies using those strategies are refused."
+  description = "An existing Secrets Manager secret, in this account and region, that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE: one random value of at least 32 bytes (docs/configuration.md). The workers may read it (secretsmanager:GetSecretValue on this ARN only, and kms:Decrypt on its customer managed key through Secrets Manager, if it has one). Terraform never reads or changes its value and never deletes it. Null, with create_pseudonymization_secret false: policies using those strategies are refused."
   type        = string
   default     = null
   validation {

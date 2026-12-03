@@ -100,8 +100,8 @@ class ConfigLoaderTest {
     }
 
     @Test
-    void theFpeExampleGivesIdentifiersOneReplacementUnderAKey() throws Exception {
-        final byte[] example = Files.readAllBytes(Path.of("examples/policy-fpe.json"));
+    void theConsistentExampleGivesValuesOneReplacementUnderAKey() throws Exception {
+        final byte[] example = Files.readAllBytes(Path.of("examples/policy-consistent.json"));
         final com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(
                 new String(example, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         final ai.philterd.batch.redaction.PolicyStrategies strategies =
@@ -135,7 +135,8 @@ class ConfigLoaderTest {
                 || one.contains("4111 1111 1111 1111") || one.contains("a@example.com"), one);
         assertEquals(found.get(0), found.get(1), "the same SSN, the same replacement: " + one);
         assertNotEquals(found.get(0), found.get(2), "another SSN, another replacement: " + one);
-        assertTrue(one.contains("{{{REDACTED-email-address}}}"), one);
+        final java.util.regex.Matcher mail = java.util.regex.Pattern.compile("mail ([0-9a-f]{16})\\.").matcher(one);
+        assertTrue(mail.find(), "the address becomes a 16-character token: " + one);
         final String other = new ai.philterd.batch.redaction.PhileasRedactor(keyed.apply(
                 "another invented secret for the FPE example, over 32 bytes"),
                 ai.philterd.batch.redaction.LoadedPolicy.phileasConfiguration(java.util.List.of())).redact(text).text();

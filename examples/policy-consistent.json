@@ -1,11 +1,11 @@
 {
-  "name": "example-fpe",
+  "name": "example-consistent",
   "identifiers": {
     "person": {
       "phEyeConfiguration": {"modelPath": "ph-eye-pii-en-small"},
-      "phEyeFilterStrategies": [{"strategy": "REDACT", "redactionFormat": "{{{REDACTED-%t}}}"}]
+      "phEyeFilterStrategies": [{"strategy": "HMAC_SHA256_REPLACE", "hmacLength": 16}]
     },
-    "emailAddress": {"emailAddressFilterStrategies": [{"strategy": "REDACT", "redactionFormat": "{{{REDACTED-%t}}}"}]},
+    "emailAddress": {"emailAddressFilterStrategies": [{"strategy": "HMAC_SHA256_REPLACE", "hmacLength": 16}]},
     "phoneNumber": {"phoneNumberFilterStrategies": [{"strategy": "FPE_ENCRYPT_REPLACE"}]},
     "ssn": {"ssnFilterStrategies": [{"strategy": "FPE_ENCRYPT_REPLACE"}]},
     "creditCard": {"creditCardFilterStrategies": [{"strategy": "FPE_ENCRYPT_REPLACE"}]}

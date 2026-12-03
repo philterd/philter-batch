@@ -23,7 +23,7 @@ output:
   bucket: ""                # required
   prefix: philter-batch/
 
-# The AWS Secrets Manager secret that keys FPE_ENCRYPT_REPLACE and CRYPTO_REPLACE (docs/configuration.md). The chart
+# The AWS Secrets Manager secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE (docs/configuration.md). The chart
 # holds only its ARN: each pod reads the value with its own IAM role, and the value is never in a Kubernetes object.
 # Empty: a policy using those strategies is refused.
 pseudonymization:

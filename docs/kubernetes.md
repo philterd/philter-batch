@@ -136,9 +136,9 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
    output mode. Leave out `store`, `output.bucket`, and `output.prefix` (the deployment sets them), and `policy`,
    `worker.threads`, `worker.onnx_threads`, and `worker.shutdown_grace_seconds` (the chart's `workers` values set
    them). Both are checked before anything is stored, and can be replaced until the run starts. `set-policy`
-   refuses a policy holding a key, refuses `FPE_ENCRYPT_REPLACE` and `CRYPTO_REPLACE` when the deployment has no
-   pseudonymization secret, and prints a warning for `CRYPTO_REPLACE`, unsalted `HASH_SHA256_REPLACE`, and
-   `LAST_4` ([strategies and keys](configuration.md#strategies-and-keys)).
+   refuses a policy holding a key, refuses `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, and `HMAC_SHA256_REPLACE` when
+   the deployment has no pseudonymization secret, and prints a warning for `CRYPTO_REPLACE`, unsalted
+   `HASH_SHA256_REPLACE`, and `LAST_4` ([strategies and keys](configuration.md#strategies-and-keys)).
 
    ```sh
    $CI philter-batch configure --stdin < run.yaml
@@ -369,7 +369,7 @@ because Argo's executor does not read it from the image.
 | `output.prefix` | `philter-batch/` | Each run writes under `<prefix>runs/<run_id>/`. |
 | `serviceAccount.create`, `name`, `annotations` | `true`, the release's full name, `{}` | The workflow's pods. |
 | `credentialsSecret` | none | A Secret with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, when workload identity is not used. |
-| `pseudonymization.secretArn` | none | The Secrets Manager secret that keys `FPE_ENCRYPT_REPLACE` and `CRYPTO_REPLACE`, by full ARN ([configuration](configuration.md#pseudonymization-secret)). The chart holds only the ARN; the workflow's service account needs `secretsmanager:GetSecretValue` on it. |
+| `pseudonymization.secretArn` | none | The Secrets Manager secret that keys `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, and `HMAC_SHA256_REPLACE`, by full ARN ([configuration](configuration.md#pseudonymization-secret)). The chart holds only the ARN; the workflow's service account needs `secretsmanager:GetSecretValue` on it. |
 | `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
 | `console.enabled` | `true` | |
 | `console.serviceAccount.create`, `name`, `annotations` | `true`, `<full name>-console`, `{}` | The console. |

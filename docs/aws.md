@@ -257,7 +257,7 @@ the philter-batch image is published, `image_digests["philter-batch"]`.
 | `output_bucket`, `output_prefix` | required, `philter-batch/` | Where runs write. Must not overlap the input. |
 | `output_kms_key_arns` | `[]` | SSE-KMS keys of the output. |
 | `create_output_bucket` | `false` | Create the output bucket (versioned, encrypted, kept on destroy). |
-| `pseudonymization_secret_arn` | null | An existing Secrets Manager secret in this account and region that keys `FPE_ENCRYPT_REPLACE` and `CRYPTO_REPLACE` ([configuration](configuration.md#pseudonymization-secret)). The workers' role gets `secretsmanager:GetSecretValue` on this ARN only and, if the secret has a customer managed key, `kms:Decrypt` on it through Secrets Manager for this secret only. Terraform never reads or changes the value and never deletes the secret. |
+| `pseudonymization_secret_arn` | null | An existing Secrets Manager secret in this account and region that keys `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, and `HMAC_SHA256_REPLACE` ([configuration](configuration.md#pseudonymization-secret)). The workers' role gets `secretsmanager:GetSecretValue` on this ARN only and, if the secret has a customer managed key, `kms:Decrypt` on it through Secrets Manager for this secret only. Terraform never reads or changes the value and never deletes the secret. |
 | `create_pseudonymization_secret` | `false` | Create the secret instead (see [What it creates](#what-it-creates-and-what-it-does-not)). Setting it and `pseudonymization_secret_arn` is refused; setting neither leaves the feature off, and keyed policies are refused. |
 | `pseudonymization_secret_kms_key_arn` | null | A customer managed key for a created secret. Null: Secrets Manager's AWS managed key. |
 | `console_reads_pseudonymization_secret` | `false` | Give the console's role the same read, so `fpe-key` works in the console. Anyone who can run commands in the console can then reverse the runs' FPE values. |
@@ -432,8 +432,9 @@ terraform destroy
   terraform state rm 'module.pseudonymization_secret[0]'
   ```
 
-  Delete it only when no run's FPE or `CRYPTO_REPLACE` values will need reversing and no run will resume: deleting it
-  makes them irreversible ([configuration](configuration.md#pseudonymization-secret)). An existing secret given by
+  Delete it only when no run's FPE or `CRYPTO_REPLACE` values will need reversing, no later run needs to give values
+  the same `HMAC_SHA256_REPLACE` tokens, and no run will resume: deleting it makes them irreversible
+  ([configuration](configuration.md#pseudonymization-secret)). An existing secret given by
   `pseudonymization_secret_arn` is never deleted by the stack.
 - **Order.** The Helm releases are removed first, while the nodes, endpoints, and access host still exist; then the
   node groups and the cluster; then the network. Before the subnets are deleted, `scripts/cleanup-cni-enis.sh`

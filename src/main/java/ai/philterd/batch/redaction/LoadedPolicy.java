@@ -144,6 +144,7 @@ public final class LoadedPolicy {
     public void applyKeys(final RunKeys keys) {
         policy.setFpe(keys.fpe());
         policy.setCrypto(keys.crypto());
+        policy.setHmac(keys.hmac());
         keyed = true;
     }
 

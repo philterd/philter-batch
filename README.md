@@ -35,9 +35,10 @@ the run's manifest. Logs carry IDs, counts, and reason codes, never text or dete
 node's logs are shipped to CloudWatch Logs by default, so they outlive the run's pods and the cluster
 ([pod logs](docs/aws.md#pod-logs)).
 
-Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE` and `CRYPTO_REPLACE` are keyed from an AWS Secrets
-Manager secret, never from the policy, so an identifier such as an SSN gets the same format-preserving
-replacement in every document; see [strategies and keys](docs/configuration.md#strategies-and-keys).
+Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, and `HMAC_SHA256_REPLACE` are keyed from
+an AWS Secrets Manager secret, never from the policy, so an identifier such as an SSN gets the same format-preserving
+replacement, or a name the same keyed token, in every document; see
+[strategies and keys](docs/configuration.md#strategies-and-keys).
 
 Redaction is probabilistic and does not catch every value; validate output against your own data before use.
 Phileas's leftover check is not run for now; see [configuration](docs/configuration.md).
@@ -66,7 +67,7 @@ docker build -t philter-batch:dev .
 ## Run
 
 Write a configuration ([reference](docs/configuration.md), [example](examples/run.yaml)) and a Phileas policy
-([example](examples/policy.json); [with consistent pseudonymization](examples/policy-fpe.json), which needs the
+([example](examples/policy.json); [with consistent pseudonymization](examples/policy-consistent.json), which needs the
 [pseudonymization secret](docs/configuration.md#pseudonymization-secret)), then check that the store supports the coordination:
 
 ```sh

@@ -46,13 +46,13 @@ input and read, write, and delete access under the output prefix.
 
 ## Strategies and keys
 
-Philter Batch runs any strategy Phileas accepts. Two need a key, and three weaken the output in a way the sample's
-reviewer should see:
+Philter Batch runs any strategy Phileas accepts, in the filters and in `tabular` column rules. Three need a key,
+and three weaken the output in a way the sample's reviewer should see:
 
 | Strategies | In Philter Batch |
 | --- | --- |
 | `REDACT`, `MASK`, `STATIC_REPLACE`, `TRUNCATE`, `TRUNCATE_TO_YEAR`, `ABBREVIATE`, `MAP_REPLACE`, `RANDOM_REPLACE`, `SHIFT` | Run as in Phileas. |
-| `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE` | Keyed from the [pseudonymization secret](#pseudonymization-secret). A policy may not hold their key. |
+| `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE` | Keyed from the [pseudonymization secret](#pseudonymization-secret). A policy may not hold their key. |
 | `CRYPTO_REPLACE`, `HASH_SHA256_REPLACE` without `salt`, `LAST_4` | Warned about by `set-policy`, the inventory's log, and the sample report. Not refused. |
 
 The warnings:
@@ -64,7 +64,8 @@ The warnings:
 
 ### Consistency of replacements
 
-Matching is on the exact string, so `Avery Example` and `A. Example` get different replacements.
+Matching is on the exact string, so `Avery Example` and `A. Example` get different replacements. Only
+`HMAC_SHA256_REPLACE` normalizes a value first, as below.
 
 - `RANDOM_REPLACE`, a `MAP_REPLACE` generator, and a random `SHIFT` give every occurrence of a value in one
   document the same replacement, with either `replacementScope` (`DOCUMENT`, the default, or `CONTEXT`), and a
@@ -79,20 +80,34 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
   allow fewer than a million values (such as 5 digits, or 4 letters) or more than 10^56, or when it has a letter
   or digit outside ASCII.
   Runs keyed from different secrets, or different versions of one, give different replacements.
-  `examples/policy-fpe.json` uses it for SSNs and phone and card numbers. Its replacements look like real values of
-  their type (a card number's need not pass the Luhn check), so a later scan of the output for PII may flag them.
-- Names have no strategy yet that gives a name a realistic, consistent replacement across documents.
+  `examples/policy-consistent.json` uses it for SSNs and phone and card numbers. Its replacements look like real
+  values of their type (a card number's need not pass the Luhn check), so a later scan of the output for PII may
+  flag them.
+- `HMAC_SHA256_REPLACE` replaces a value with a token, the lowercase hex HMAC-SHA256 of it under a key from the
+  pseudonymization secret, cut to `hmacLength` characters (16 to 64, default 64). A value gets the same token in
+  every document, on every worker, and in every run keyed from the same secret version, with nothing stored per
+  value, and without the key a token cannot be checked against a guessed value. It suits names and any other value.
+  Phileas normalizes the value first: an SSN, ITIN, or Canadian SIN keeps only its digits, so `123-45-6789` and
+  `123456789` get one token; a medical record number, health plan member ID, MBI, driver's license number, or
+  passport number is upper-cased without spaces and hyphens; and other values lose surrounding whitespace (and a
+  custom identifier's are lower-cased when it is not case-sensitive). A `tabular` column rule has no filter type, so
+  it hashes a cell with only surrounding whitespace removed: an SSN column's `123-45-6789` and the same SSN found by
+  the SSN filter in text get different tokens. Two values can share a token, more likely the shorter it is: at 16
+  characters (64 bits), a billion distinct values would be expected to have about 0.03 pairs sharing one; at 64
+  characters, practically none. A token cannot be reversed: use `FPE_ENCRYPT_REPLACE` for values that must be
+  recoverable. `examples/policy-consistent.json` uses it for names and email addresses, with 16-character tokens.
+- Names have no strategy that gives a realistic, consistent replacement across documents. `HMAC_SHA256_REPLACE`
+  gives a consistent token. `FPE_ENCRYPT_REPLACE` is consistent and one-to-one, but replaces letters with other
+  letters (`Avery Example` might become `Fntue Wialvkp`), and a name with fewer than 5 letters is redacted.
   `RANDOM_REPLACE` gives a realistic name per document, and `REDACT` a label with no link between documents.
-  `FPE_ENCRYPT_REPLACE` is consistent and one-to-one, but replaces letters with other letters (`Avery Example`
-  might become `Fntue Wialvkp`), and a name with fewer than 5 letters is redacted. `HASH_SHA256_REPLACE` without
-  `salt` is consistent, but a guessed name can be confirmed by hashing it.
+  `HASH_SHA256_REPLACE` without `salt` is consistent, but a guessed name can be confirmed by hashing it.
 - `CRYPTO_REPLACE` gives a different replacement each time, even within one document.
 
 ### Pseudonymization secret
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE` or `CRYPTO_REPLACE` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
+| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, or `HMAC_SHA256_REPLACE` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
 | `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
 
 The secret holds one random value of at least 32 bytes: its binary value, or its string's UTF-8 bytes. The Terraform
@@ -108,12 +123,13 @@ use, so a secret version always gives the same keys:
 | `philter-batch/v1/fpe-key` | 32 | The FF3-1 key of `FPE_ENCRYPT_REPLACE` (AES-256). |
 | `philter-batch/v1/fpe-tweak` | 7 | The FF3-1 tweak. |
 | `philter-batch/v1/crypto-key` | 32 | The AES-256 key of `CRYPTO_REPLACE`. |
+| `philter-batch/v1/hmac-key` | 32 | The key of `HMAC_SHA256_REPLACE`: Phileas takes the key's text as UTF-8, so the key is these bytes as 64 lowercase hex characters. |
 | `philter-batch/v1/fingerprint` | 32 | Recorded in `run.json` to check the key with. It reveals neither the value nor a key. |
 
 How the key is handled:
 
-- **Never in the policy.** A policy with an `fpe` or `crypto` block holding a key, tweak, or IV, whether literal,
-  `env:NAME`, or `${NAME}`, is refused, so the stored `policy.json` never holds a key. Leave both blocks out.
+- **Never in the policy.** A policy with an `fpe`, `crypto`, or `hmac` block holding a key, tweak, or IV, whether
+  literal, `env:NAME`, or `${NAME}`, is refused, so the stored `policy.json` never holds a key. Leave the blocks out.
   A policy may not name an environment variable at all: Phileas's policy environment is restricted to none.
 - **Read once per process.** Each process that redacts (the sample, each worker, `run`) and the inventory calls
   `GetSecretValue` once, with the pod's IAM role, holds the value in memory, and sets the keys on the loaded
@@ -139,7 +155,8 @@ reverse the run's FPE values. In the EKS stack, the console's role reads the sec
 `console_reads_pseudonymization_secret`; otherwise run `fpe-key` with credentials that can.
 
 Deleting the secret (or the version a run pinned) makes that run's FPE and `CRYPTO_REPLACE` values irreversible,
-and the run cannot be resumed. Secrets Manager keeps a deleted secret for its recovery window (7 to 30 days) first.
+later runs cannot give its values the same `HMAC_SHA256_REPLACE` tokens, and the run cannot be resumed. Secrets
+Manager keeps a deleted secret for its recovery window (7 to 30 days) first.
 
 ## Plain text
 

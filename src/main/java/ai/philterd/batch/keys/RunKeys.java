@@ -13,6 +13,7 @@ import ai.philterd.batch.run.RunLayout;
 import ai.philterd.batch.store.ObjectStore;
 import ai.philterd.phileas.policy.Crypto;
 import ai.philterd.phileas.policy.FPE;
+import ai.philterd.phileas.policy.Hmac;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
@@ -25,6 +26,7 @@ import java.util.Optional;
  *   <li>{@code philter-batch/v1/fpe-key}: 32 bytes, the FF3-1 key ({@code FPE_ENCRYPT_REPLACE}).</li>
  *   <li>{@code philter-batch/v1/fpe-tweak}: 7 bytes, the FF3-1 tweak.</li>
  *   <li>{@code philter-batch/v1/crypto-key}: 32 bytes, the AES-256 key ({@code CRYPTO_REPLACE}).</li>
+ *   <li>{@code philter-batch/v1/hmac-key}: 32 bytes, whose hex is the HMAC-SHA256 key ({@code HMAC_SHA256_REPLACE}).</li>
  *   <li>{@code philter-batch/v1/fingerprint}: 32 bytes, recorded in {@code run.json} to check the key with.</li>
  * </ul>
  * Phileas takes keys as hex. {@link #toString()} leaves every key out.
@@ -39,12 +41,15 @@ public final class RunKeys {
     private final String fpeKey;
     private final String fpeTweak;
     private final String cryptoKey;
+    private final String hmacKey;
     private final KeyPin pin;
 
-    private RunKeys(final String fpeKey, final String fpeTweak, final String cryptoKey, final KeyPin pin) {
+    private RunKeys(final String fpeKey, final String fpeTweak, final String cryptoKey, final String hmacKey,
+                    final KeyPin pin) {
         this.fpeKey = fpeKey;
         this.fpeTweak = fpeTweak;
         this.cryptoKey = cryptoKey;
+        this.hmacKey = hmacKey;
         this.pin = pin;
     }
 
@@ -59,6 +64,7 @@ public final class RunKeys {
         return new RunKeys(hex.formatHex(derive(secret.value(), "fpe-key", 32)),
                 hex.formatHex(derive(secret.value(), "fpe-tweak", 7)),
                 hex.formatHex(derive(secret.value(), "crypto-key", 32)),
+                hex.formatHex(derive(secret.value(), "hmac-key", 32)),
                 new KeyPin(secretArn, secret.versionId(), hex.formatHex(derive(secret.value(), "fingerprint", 32))));
     }
 
@@ -79,6 +85,14 @@ public final class RunKeys {
     /** The policy's {@code crypto} block. Phileas's AES-GCM uses a random nonce per value, not an IV. */
     public Crypto crypto() {
         return new Crypto(cryptoKey, null);
+    }
+
+    /**
+     * The policy's {@code hmac} block. Phileas uses the key's text as UTF-8 bytes, so the HMAC key is the 64 lowercase
+     * hex characters of the derived bytes, not the bytes themselves.
+     */
+    public Hmac hmac() {
+        return new Hmac(hmacKey);
     }
 
     @Override

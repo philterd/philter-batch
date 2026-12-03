@@ -16,21 +16,22 @@ import java.util.Set;
 /**
  * What a policy's strategies mean for Philter Batch: which need a key from the pseudonymization secret, and which
  * weaken the output in a way the sample's reviewer should see. Read from the policy's JSON, so every filter type,
- * custom ones included, is covered.
+ * custom ones included, and the {@code tabular} column rules are covered.
  */
 public final class PolicyStrategies {
 
     public static final String FPE_ENCRYPT_REPLACE = "FPE_ENCRYPT_REPLACE";
     public static final String CRYPTO_REPLACE = "CRYPTO_REPLACE";
+    public static final String HMAC_SHA256_REPLACE = "HMAC_SHA256_REPLACE";
     public static final String HASH_SHA256_REPLACE = "HASH_SHA256_REPLACE";
     public static final String LAST_4 = "LAST_4";
 
     /** The strategies that need a key. */
-    public static final Set<String> KEYED = Set.of(FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE);
+    public static final Set<String> KEYED = Set.of(FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE);
 
     /** The policy's top-level key blocks and their fields, none of which a policy may set in Philter Batch. */
     static final Map<String, List<String>> KEY_FIELDS = Map.of("fpe", List.of("key", "tweak"),
-            "crypto", List.of("key", "iv"));
+            "crypto", List.of("key", "iv"), "hmac", List.of("key"));
 
     private final List<Use> uses;
 
@@ -44,9 +45,12 @@ public final class PolicyStrategies {
 
     public static PolicyStrategies of(final JsonObject policy) {
         final List<Use> uses = new ArrayList<>();
-        final JsonElement identifiers = policy.get("identifiers");
-        if (identifiers != null) {
-            walk(identifiers, "identifiers", uses);
+        // The filters' strategies, and the column rules' for Excel and CSV.
+        for (final String section : List.of("identifiers", "tabular")) {
+            final JsonElement element = policy.get(section);
+            if (element != null) {
+                walk(element, section, uses);
+            }
         }
         return new PolicyStrategies(uses);
     }
@@ -94,8 +98,8 @@ public final class PolicyStrategies {
                 if (f != null && !f.isJsonNull()) {
                     throw new PolicyException("The policy sets " + block.getKey() + "." + field + ". Philter Batch "
                             + "does not take keys in a policy, which is stored in the bucket: remove the "
-                            + block.getKey() + " block. FPE_ENCRYPT_REPLACE and CRYPTO_REPLACE are keyed from the "
-                            + "deployment's pseudonymization secret (docs/configuration.md).");
+                            + block.getKey() + " block. FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE "
+                            + "are keyed from the deployment's pseudonymization secret (docs/configuration.md).");
                 }
             }
         }

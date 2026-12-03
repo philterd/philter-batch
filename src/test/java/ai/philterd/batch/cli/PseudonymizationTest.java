@@ -119,8 +119,12 @@ class PseudonymizationTest {
     }
 
     private Path config(final String runId, final String extra) throws Exception {
+        return config(runId, extra, KEYED_POLICY);
+    }
+
+    private Path config(final String runId, final String extra, final String policyJson) throws Exception {
         final Path policy = dir.resolve(runId + "-policy.json");
-        Files.writeString(policy, KEYED_POLICY);
+        Files.writeString(policy, policyJson);
         final Path config = dir.resolve(runId + ".yaml");
         Files.writeString(config, """
                 run_id: %s
@@ -229,6 +233,79 @@ class PseudonymizationTest {
         assertNoKeyMaterial();
     }
 
+    /** SSNs and email addresses by keyed hash: a short token for the SSNs, the full one for the addresses. */
+    static final String HMAC_POLICY = """
+            {"name":"hmac","identifiers":{
+              "ssn":{"ssnFilterStrategies":[{"strategy":"HMAC_SHA256_REPLACE","hmacLength":16}]},
+              "emailAddress":{"emailAddressFilterStrategies":[{"strategy":"HMAC_SHA256_REPLACE"}]}}}
+            """;
+
+    /**
+     * The token docs/configuration.md says a value gets, computed apart from Philter Batch's code: HKDF-SHA256 of the
+     * secret with the hmac-key label, as lowercase hex, is the HMAC key; the token is the HMAC-SHA256 of the value
+     * as Phileas normalizes it, as lowercase hex, cut to its length.
+     */
+    private static String token(final String secret, final String normalized, final int length) throws Exception {
+        final javax.crypto.KDF hkdf = javax.crypto.KDF.getInstance("HKDF-SHA256");
+        final byte[] key = hkdf.deriveData(javax.crypto.spec.HKDFParameterSpec.ofExtract()
+                .addIKM(secret.getBytes(StandardCharsets.UTF_8))
+                .thenExpand("philter-batch/v1/hmac-key".getBytes(StandardCharsets.US_ASCII), 32));
+        final javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(java.util.HexFormat.of().formatHex(key)
+                .getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return java.util.HexFormat.of().formatHex(mac.doFinal(normalized.getBytes(StandardCharsets.UTF_8)))
+                .substring(0, length);
+    }
+
+    @Test
+    void valuesGetTheirKeyedHashTokenAcrossShardsWorkersAndRuns() throws Exception {
+        input(28);
+        final String c = config("hmac-run", "", HMAC_POLICY).toString();
+        assertEquals(ExitCodes.OK, process("inventory", "-c", c));
+        final List<Thread> workers = new ArrayList<>();
+        final List<Integer> exits = java.util.Collections.synchronizedList(new ArrayList<>());
+        for (int i = 0; i < 3; i++) {
+            workers.add(Thread.ofPlatform().start(() -> exits.add(PhilterBatch.execute("work", "-c", c,
+                    "--threads", "1", "--wait"))));
+        }
+        for (final Thread t : workers) {
+            t.join();
+        }
+        assertEquals(List.of(0, 0, 0), exits);
+        final RunLayout layout = new RunLayout("output-bucket", "out/", "hmac-run");
+        final Set<String> holders = new HashSet<>();
+        for (final ObjectInfo done : store.list(layout.bucket(), layout.donePrefix())) {
+            holders.add(Json.read(store.get(layout.bucket(), done.key()).orElseThrow().data(),
+                    ai.philterd.batch.run.Formats.DoneMarker.class).holder());
+        }
+        assertTrue(holders.size() > 1, "the shards were shared: " + holders);
+        assertEquals(ExitCodes.OK, process("finalize", "-c", c));
+
+        // Every record's tokens are the ones the documented recipe gives: the same value, the same token, everywhere.
+        final Map<Integer, String[]> records = records("hmac-run");
+        assertEquals(28, records.size());
+        final Set<String> ssnTokens = new HashSet<>();
+        final Set<String> emailTokens = new HashSet<>();
+        for (final Map.Entry<Integer, String[]> e : records.entrySet()) {
+            // The SSN filter keeps only an SSN's digits before hashing.
+            assertEquals(token(V1, ssn(e.getKey() % 7).replace("-", ""), 16), e.getValue()[0]);
+            assertEquals(token(V1, email(e.getKey() % 5), 64), e.getValue()[1]);
+            ssnTokens.add(e.getValue()[0]);
+            emailTokens.add(e.getValue()[1]);
+        }
+        assertEquals(7, ssnTokens.size());
+        assertEquals(5, emailTokens.size());
+
+        // Another run under the same version gives the same tokens; one under another version gives others.
+        assertEquals(ExitCodes.OK, process("run", "-c", config("hmac-run-again", "", HMAC_POLICY).toString()));
+        assertEquals(records.get(3)[1], records("hmac-run-again").get(3)[1]);
+        secrets.put("v2", V2);
+        assertEquals(ExitCodes.OK, process("run", "-c", config("hmac-run-v2", "", HMAC_POLICY).toString()));
+        assertEquals(token(V2, email(3), 64), records("hmac-run-v2").get(3)[1]);
+        assertNotEquals(records.get(3)[1], records("hmac-run-v2").get(3)[1]);
+        assertNoKeyMaterial();
+    }
+
     @Test
     void aWorkerStoppedMidShardAndAnotherProcessResumingItGiveTheSameReplacements() throws Exception {
         input(28);
@@ -238,12 +315,26 @@ class PseudonymizationTest {
                 "worker: {threads: 1, onnx_threads: 1, flush_bytes: 1}"));
         assertEquals(ExitCodes.OK, process("inventory", "-c", c.toString()));
 
-        // The first worker is stopped, as by a SIGTERM on a reclaimed spot node, once it has written one part.
+        // The first worker is stopped, as by a SIGTERM on a reclaimed spot node, once it has written a part of a
+        // shard with more entries, so that shard is left partly done. Shards are claimed in random order, and one
+        // of a single entry would be done by then.
+        final RunLayout shards = new RunLayout("output-bucket", "out/", "resumed-run");
+        final Set<String> multiEntry = new HashSet<>();
+        for (final ObjectInfo o : store.list(shards.bucket(), shards.shardsPrefix())) {
+            final ai.philterd.batch.run.Formats.Shard shard = Json.read(store.get(shards.bucket(), o.key())
+                    .orElseThrow().data(), ai.philterd.batch.run.Formats.Shard.class);
+            if (shard.entries().size() > 1) {
+                multiEntry.add(shard.shard());
+            }
+        }
+        assertFalse(multiEntry.isEmpty());
         ai.philterd.batch.keys.Secrets.forget();
         final ai.philterd.batch.worker.StopSignal stop = new ai.philterd.batch.worker.StopSignal();
         final List<String> firstParts = java.util.Collections.synchronizedList(new ArrayList<>());
+        final Pattern partOf = Pattern.compile(".*/parts/part-(\\d+)-.*");
         store.setFault((op, key) -> {
-            if (op.equals("put") && key.contains("/parts/")) {
+            final Matcher m = partOf.matcher(key);
+            if (op.equals("put") && m.matches() && !stop.stopped() && multiEntry.contains(m.group(1))) {
                 firstParts.add(key.substring(key.indexOf('/') + 1));
                 stop.stop();
             }
@@ -254,7 +345,9 @@ class PseudonymizationTest {
         assertEquals(ExitCodes.STOPPED, stopped);
         assertEquals(1, firstParts.size(), firstParts.toString());
         final RunLayout layout = new RunLayout("output-bucket", "out/", "resumed-run");
-        assertTrue(store.list(layout.bucket(), layout.donePrefix()).isEmpty(), "the shard was left partly done");
+        final String stoppedShard = firstParts.getFirst().replaceAll(".*/parts/part-(\\d+)-.*", "$1");
+        assertFalse(store.get(layout.bucket(), layout.done(stoppedShard)).isPresent(),
+                "shard " + stoppedShard + " was left partly done");
 
         // A new process reads the key again, resumes that shard from its saved cursor, and does the rest.
         assertEquals(ExitCodes.OK, process("work", "-c", c.toString()));
@@ -385,7 +478,8 @@ class PseudonymizationTest {
         assertTrue(store.list("output-bucket", "out/").isEmpty());
 
         for (final String block : List.of("\"fpe\":{\"key\":\"2DE79D232DF5585D68CE47882AE256D6\",\"tweak\":\"CBD09280979564\"}",
-                "\"fpe\":{\"key\":\"env:HOME\"}", "\"crypto\":{\"key\":\"${HOME}\"}", "\"crypto\":{\"iv\":\"00\"}")) {
+                "\"fpe\":{\"key\":\"env:HOME\"}", "\"crypto\":{\"key\":\"${HOME}\"}", "\"crypto\":{\"iv\":\"00\"}",
+                "\"hmac\":{\"key\":\"an invented key written in the policy\"}")) {
             final Path policy = dir.resolve("with-key.json");
             Files.writeString(policy, KEYED_POLICY.replace("{\"name\"", "{" + block + ",\"name\""));
             final Path c = dir.resolve("with-key.yaml");
@@ -450,7 +544,8 @@ class PseudonymizationTest {
         for (final String value : List.of(V1, V2)) {
             forbidden.add(value);
             final RunKeys keys = RunKeys.derive(FakeSecrets.ARN, new MasterSecret(value.getBytes(StandardCharsets.UTF_8), "v"));
-            for (final String hex : List.of(keys.fpe().getKey(), keys.fpe().getTweak(), keys.crypto().getKey())) {
+            for (final String hex : List.of(keys.fpe().getKey(), keys.fpe().getTweak(), keys.crypto().getKey(),
+                    keys.hmac().getKeyAsWritten())) {
                 forbidden.add(hex);
                 forbidden.add(hex.toUpperCase(Locale.ROOT));
                 forbidden.add(new String(java.util.HexFormat.of().parseHex(hex), StandardCharsets.ISO_8859_1));

@@ -705,6 +705,11 @@ class ConsoleTest {
         } finally {
             TuiCommand.terminals = original;
         }
+        // The test terminal copies output to the stream on its own thread, which can lag the command's return.
+        final long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (!screen.toString(StandardCharsets.UTF_8).contains("\u001b[?1049l") && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
         final String drawn = screen.toString(StandardCharsets.UTF_8);
         assertTrue(drawn.contains("Philter Batch: runs in s3://output-bucket/out/runs/"), drawn);
         assertTrue(drawn.contains("Run console-run"), "Enter opened the run: " + drawn);
