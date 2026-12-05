@@ -76,7 +76,9 @@ public interface ObjectStore extends AutoCloseable {
 
     /**
      * Writes the concatenation of the source objects, in order, to the target key, replacing any object there.
-     * The sources are left in place. Stores do this server-side where they can.
+     * The sources are left in place. Stores do this server-side where they can. The target appears only whole:
+     * finalize takes a target that exists as composed.
+     * @throws ObjectNotFoundException When a source does not exist.
      */
     void compose(String bucket, String targetKey, List<String> sourceKeys, String contentType);
 

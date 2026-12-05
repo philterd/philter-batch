@@ -83,7 +83,7 @@ class ConfigLoaderTest {
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "lease: {initial_seconds: 60, renew_seconds: 30}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "lease: {initial_seconds: 600, max_seconds: 60}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "worker: {threads: 0}\n"));
-        assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "store: {type: gcs}\n"));
+        assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "store: {type: azure}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "output: {bucket: x, mode: pdf}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.load(Path.of("/nonexistent/run.yaml")));
     }
@@ -266,7 +266,7 @@ class ConfigLoaderTest {
     void theStoreTypeAndItsSettingsAreChecked(@TempDir final Path dir) throws Exception {
         final java.util.function.Function<String, String> refused = store -> assertThrows(ConfigException.class,
                 () -> ConfigLoader.parse(MINIMAL + "store: " + store + "\n")).getMessage();
-        assertEquals("store.type 'gcs' is not a store type; use s3.", refused.apply("{type: gcs}"));
+        assertEquals("store.type 'azure' is not a store type; use s3 or gcs.", refused.apply("{type: azure}"));
         assertEquals("s3", ConfigLoader.parse(MINIMAL + "store: {type: S3}\n").store().type());
         assertEquals("store.endpoint must be an http or https URL, such as https://s3.storage.example.test.",
                 refused.apply("{endpoint: s3.storage.example.test}"));
@@ -279,9 +279,20 @@ class ConfigLoaderTest {
         assertEquals("garage", ConfigLoader.parse(MINIMAL
                 + "store: {region: garage, endpoint: \"http://garage.storage:3900\", path_style: true}\n").store().region());
 
+        // A gcs store takes only an endpoint.
+        assertEquals("gcs", ConfigLoader.parse(MINIMAL + "store: {type: gcs}\n").store().type());
+        assertEquals("https://storage-example.p.googleapis.com", ConfigLoader.parse(MINIMAL
+                + "store: {type: gcs, endpoint: \"https://storage-example.p.googleapis.com\"}\n").store().endpoint());
+        assertEquals("store.region and store.path_style are for s3 stores; a gcs store takes only endpoint.",
+                refused.apply("{type: gcs, region: us-east1}"));
+        assertEquals("store.region and store.path_style are for s3 stores; a gcs store takes only endpoint.",
+                refused.apply("{type: gcs, path_style: true}"));
+        assertEquals("store.endpoint must be an http or https URL, such as https://storage-example.p.googleapis.com.",
+                refused.apply("{type: gcs, endpoint: storage.example.test}"));
+
         final Path file = dir.resolve("deployment.yaml");
         Files.writeString(file, "output: {bucket: b}\nstore: {type: azure}\n");
-        assertEquals("The deployment's store.type 'azure' is not a store type; use s3.",
+        assertEquals("The deployment's store.type 'azure' is not a store type; use s3 or gcs.",
                 assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file)).getMessage());
         Files.writeString(file, "output: {bucket: b}\nstore: {endpoint: \"not a url\"}\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
@@ -298,7 +309,7 @@ class ConfigLoaderTest {
         assertEquals("pb/", d.output().prefix());
         Files.writeString(file, "output: {prefix: pb/}\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
-        Files.writeString(file, "output: {bucket: b}\nstore: {type: gcs}\n");
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: azure}\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
         Files.writeString(file, "output: {bucket: b}\nextra: 1\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
@@ -322,6 +333,10 @@ class ConfigLoaderTest {
         Files.writeString(file, "output: {bucket: b}\npseudonymization: {kubernetes_secret: philter-batch-pseudonymization}\n");
         assertTrue(assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file)).getMessage()
                 .contains("for deployments outside AWS"));
+        // With GCS, even through an endpoint of its own, the secret is for its own secrets service.
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: gcs, endpoint: \"https://storage-example.p.googleapis.com\"}\n"
+                + "pseudonymization: {kubernetes_secret: philter-batch-pseudonymization}\n");
+        assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
         for (final String bad : List.of(
                 "{kubernetes_secret: philter-batch-pseudonymization, secret_arn: \"" + ARN + "\"}",
                 "{kubernetes_secret: Not_A_Name}",

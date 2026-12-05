@@ -280,6 +280,16 @@ public final class ConfigLoader {
                             + "https://s3.storage.example.test.");
                 }
             }
+            case "gcs" -> {
+                if (store.region() != null || store.pathStyle()) {
+                    throw new ConfigException(what + ".region and " + what + ".path_style are for s3 stores; a gcs "
+                            + "store takes only endpoint.");
+                }
+                if (store.endpoint() != null && !httpUrl(store.endpoint())) {
+                    throw new ConfigException(what + ".endpoint must be an http or https URL, such as "
+                            + "https://storage-example.p.googleapis.com.");
+                }
+            }
             default -> throw new IllegalStateException(store.type());
         }
     }
@@ -310,10 +320,12 @@ public final class ConfigLoader {
             if (!p.directory().startsWith("/")) {
                 throw new ConfigException(what + ".directory must be an absolute path.");
             }
-            // On AWS the secret stays in Secrets Manager, out of etcd: a Kubernetes Secret is for clusters outside it.
-            if (store.endpoint() == null || store.endpoint().isBlank()) {
-                throw new ConfigException(what + ".kubernetes_secret is for deployments outside AWS, whose store is "
-                        + "S3-compatible (store.endpoint). With AWS S3, use secret_arn, a Secrets Manager secret.");
+            // In a cloud the secret stays in its secrets service, out of etcd: a Kubernetes Secret is for clusters
+            // outside them, whose store is S3-compatible.
+            if (!store.type().equals("s3") || store.endpoint() == null || store.endpoint().isBlank()) {
+                throw new ConfigException(what + ".kubernetes_secret is for deployments outside AWS and Google Cloud, whose "
+                        + "store is S3-compatible (an s3 store with store.endpoint). With AWS S3, use secret_arn, a "
+                        + "Secrets Manager secret.");
             }
         } else if (p.directory() != null) {
             throw new ConfigException(what + ".directory is set without kubernetes_secret.");

@@ -394,7 +394,7 @@ because Argo's executor does not read it from the image.
 | `image.digest` | from `images.yaml` | `sha256:...`. Recorded in `_SUCCESS`. Required while `images.yaml` has none. |
 | `image.pullPolicy` | `IfNotPresent` | |
 | `imagePullSecrets` | `[]` | |
-| `store.type`, `region`, `endpoint`, `path_style` | `s3`, the SDK's region, AWS, `false` | The store, as in a run's configuration. |
+| `store.type`, `region`, `endpoint`, `path_style` | `s3`, the SDK's region, AWS, `false` | The store, as in a run's configuration. The chart takes an `s3` store only. |
 | `output.bucket` | none, required | The bucket runs write to. |
 | `output.prefix` | `philter-batch/` | Each run writes under `<prefix>runs/<run_id>/`. |
 | `serviceAccount.create`, `name`, `annotations` | `true`, the release's full name, `{}` | The workflow's pods. |

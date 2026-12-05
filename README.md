@@ -5,7 +5,7 @@ runs [Phileas](https://github.com/philterd/phileas) and the PhEye model in-proce
 server, and it keeps all of its coordination state in the same object storage as the data, so it needs no
 database or queue. A run can be stopped and resumed on any machine that can reach the bucket.
 
-It redacts plain text files in Amazon S3 (or an S3-compatible store) and, when configured, CSV, PDF, Word
+It redacts plain text files in Amazon S3 (or an S3-compatible store) or Google Cloud Storage and, when configured, CSV, PDF, Word
 (`.docx`), Excel (`.xlsx`), RTF, and email (`.eml` and `.msg`) files, each with its Phileas service
 ([input types](docs/configuration.md#input-types)). Other files are recorded as skipped and never copied. A run can be driven step by step, in one process, or on Kubernetes with Argo
 Workflows, the Helm chart in `deploy/helm/philter-batch`, and its console pod ([Kubernetes](docs/kubernetes.md)).
@@ -56,7 +56,9 @@ Java 25 and Maven (the wrapper is included):
 ```
 
 This runs the unit tests and the integration tests, which start [RustFS](https://github.com/rustfs/rustfs) in
-Docker as an S3-compatible store. The test that runs the PhEye model is skipped unless
+Docker as an S3-compatible store and [fake-gcs-server](https://github.com/fsouza/fake-gcs-server) as Google Cloud
+Storage. With `PHILTER_BATCH_TEST_GCS_BUCKET` naming a bucket, the GCS store's tests run against that bucket
+instead, with Application Default Credentials, and leave their objects under `contract/` in it. The test that runs the PhEye model is skipped unless
 `PHILTER_BATCH_TEST_MODELS` names a directory holding `ph-eye-pii-en-small`.
 
 The image bundles the model at a pinned revision:

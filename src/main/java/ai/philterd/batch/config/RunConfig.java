@@ -190,15 +190,17 @@ public record RunConfig(
 
     /**
      * The object store. Each type takes its own settings, and {@code ConfigLoader} checks them.
-     * @param type One of {@link #TYPES}: {@code s3}, the default, for Amazon S3 or an S3-compatible store.
+     * @param type One of {@link #TYPES}: {@code s3}, the default, for Amazon S3 or an S3-compatible store, or
+     *             {@code gcs}, for Google Cloud Storage.
      * @param region S3: the region; the SDK's default when unset.
-     * @param endpoint S3: an S3-compatible endpoint, such as MinIO's, instead of AWS's.
+     * @param endpoint S3: an S3-compatible endpoint, such as MinIO's, instead of AWS's. GCS: an endpoint instead of
+     *                 Google's, such as a Private Service Connect endpoint.
      * @param pathStyle S3: path-style addressing, which S3-compatible stores usually need.
      */
     public record Store(String type, String region, String endpoint, Boolean pathStyle) {
 
         /** The store types, each built by {@code ObjectStores}. */
-        public static final List<String> TYPES = List.of("s3");
+        public static final List<String> TYPES = List.of("s3", "gcs");
 
         public Store {
             type = type == null ? "s3" : type.toLowerCase(Locale.ROOT);

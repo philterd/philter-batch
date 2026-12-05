@@ -22,23 +22,30 @@ Workers check their configuration against the settings the run was inventoried w
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `store.type` | `s3` | The object store: `s3`, for Amazon S3 or an S3-compatible store, is the only one in this version. Each type takes its own settings below. |
+| `store.type` | `s3` | The object store: `s3`, for Amazon S3 or an S3-compatible store, or `gcs`, for Google Cloud Storage. Each type takes its own settings below. |
 | `store.region` | the SDK's default | `s3`: the region, such as `us-east-1`, or the name an S3-compatible store uses. |
-| `store.endpoint` | AWS | `s3`: an S3-compatible endpoint instead of AWS, as an `http` or `https` URL. |
+| `store.endpoint` | the service's | `s3`: an S3-compatible endpoint instead of AWS, as an `http` or `https` URL. `gcs`: an endpoint instead of `https://storage.googleapis.com`, such as a Private Service Connect endpoint. |
 | `store.path_style` | `false` | `s3`: path-style addressing, which S3-compatible stores usually need. |
 
-Credentials come from the AWS SDK's default chain: EKS Pod Identity, IRSA, an instance profile, or the
+With `s3`, credentials come from the AWS SDK's default chain: EKS Pod Identity, IRSA, an instance profile, or the
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` environment variables. The identity needs read access to the
 input and read, write, and delete access under the output prefix.
 
+With `gcs`, credentials are Google's Application Default Credentials: GKE Workload Identity, a service account key
+file named by `GOOGLE_APPLICATION_CREDENTIALS`, or `gcloud auth application-default login`. The identity needs
+`roles/storage.objectViewer` on the input bucket and `roles/storage.objectUser` on the output bucket (in GCS,
+replacing an object needs `storage.objects.delete`, which `roles/storage.objectCreator` lacks). The console needs
+`roles/storage.objectUser` on the output bucket as well. An object's ETag in a run's files is its GCS generation.
+
 Workers coordinate through the store alone, so a store must:
 
-- refuse a create-if-absent write (`If-None-Match: *` on S3) when the object exists;
-- refuse a write-if-match (`If-Match`) when the object has changed or does not exist, and let only one of two
-  concurrent conditional writes to an object succeed;
-- refuse a read with `If-Match` once the object has changed, for whole objects and byte ranges, with the ETags its
-  listing returns;
-- give its time in each response (the `Date` header), which leases are timed by.
+- refuse a create-if-absent write (`If-None-Match: *` on S3, `ifGenerationMatch=0` on GCS) when the object exists;
+- refuse a write-if-match (`If-Match` on S3, `ifGenerationMatch` on GCS) when the object has changed or does not
+  exist, and let only one of two concurrent conditional writes to an object succeed;
+- refuse to read an object, whole or a byte range, by an ETag its listing returned once the object has changed;
+- compose an object from others in one step, so it appears only whole;
+- give its time, which leases are timed by (the `Date` header on S3; on GCS, a write's time and a listing's `Date`
+  header).
 
 `check-store` checks the conditional writes and the clock difference. Deletes are not conditional, and the same
 bytes written again may or may not keep their ETag; Philter Batch depends on neither.
@@ -164,7 +171,7 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
 | --- | --- | --- |
 | `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
 | `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
-| `pseudonymization.kubernetes_secret` | none | Outside AWS only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused with AWS S3 (no `store.endpoint`) and with `secret_arn`. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
+| `pseudonymization.kubernetes_secret` | none | Outside AWS and Google Cloud only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused unless the store is `s3` with a `store.endpoint`, and with `secret_arn`. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
 | `pseudonymization.directory` | `/var/run/philter-batch/pseudonymization` | Where the Kubernetes Secret is mounted. |
 
 The secret holds one random value of at least 32 bytes: its binary value, or its string's UTF-8 bytes. The Terraform
@@ -220,8 +227,8 @@ Manager keeps a deleted secret for its recovery window (7 to 30 days) first.
 
 ### A Kubernetes Secret
 
-On a cluster outside AWS, with an S3-compatible store, the secret can be a Kubernetes Secret instead. With AWS S3 it
-is refused, so the value stays out of etcd where Secrets Manager is available. Keys come from the value as above: the
+On a cluster outside AWS, with an S3-compatible store, the secret can be a Kubernetes Secret instead. With AWS S3 or
+GCS it is refused, so the value stays out of etcd where the cloud has a secrets service. Keys come from the value as above: the
 same value in either gives the same keys.
 
 The Secret holds one key per version, such as `v1` and `v2`, and `current`, naming the version in use. A version's

@@ -153,6 +153,13 @@ public abstract class ObjectStoreContract {
         try (InputStream in = store().openRange(bucket(), p + "k", etag, 0, 9)) {
             assertEquals("0123456789", new String(in.readAllBytes(), StandardCharsets.UTF_8));
         }
+        // A range starting at or past the end, as a segment's look-ahead can.
+        try (InputStream in = store().openRange(bucket(), p + "k", etag, 10, 20)) {
+            assertEquals(0, in.readAllBytes().length);
+        }
+        try (InputStream in = store().openRange(bucket(), p + "k", etag, 50, 100)) {
+            assertEquals(0, in.readAllBytes().length);
+        }
         store().put(bucket(), p + "k", b("changed"), "text/plain");
         assertThrows(PreconditionFailedException.class, () -> store().openRange(bucket(), p + "k", etag, 0, 1));
         assertThrows(ObjectNotFoundException.class, () -> store().openRange(bucket(), p + "missing", etag, 0, 1));

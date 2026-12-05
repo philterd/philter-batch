@@ -4,6 +4,8 @@
 package ai.philterd.batch.store;
 
 import ai.philterd.batch.config.RunConfig;
+import com.google.cloud.storage.HttpStorageOptions;
+import com.google.cloud.storage.StorageOptions;
 import software.amazon.awssdk.http.apache.ApacheHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -22,6 +24,7 @@ public final class ObjectStores {
     public static ObjectStore create(final RunConfig.Store store, final int connections) {
         return switch (store.type()) {
             case "s3" -> s3(store, connections);
+            case "gcs" -> gcs(store);
             default -> throw new IllegalArgumentException("Unknown store type " + store.type());
         };
     }
@@ -30,8 +33,21 @@ public final class ObjectStores {
     public static String uri(final RunConfig.Store store, final String bucket, final String key) {
         return switch (store.type()) {
             case "s3" -> "s3://" + bucket + "/" + key;
+            case "gcs" -> "gs://" + bucket + "/" + key;
             default -> store.type() + "://" + bucket + "/" + key;
         };
+    }
+
+    /**
+     * A GCS store with Application Default Credentials, so GKE Workload Identity, a service account's key file
+     * ({@code GOOGLE_APPLICATION_CREDENTIALS}), and gcloud's credentials all work with no settings here.
+     */
+    private static ObjectStore gcs(final RunConfig.Store store) {
+        final HttpStorageOptions.Builder builder = StorageOptions.http();
+        if (store.endpoint() != null) {
+            builder.setHost(store.endpoint());
+        }
+        return new GcsObjectStore(builder.build().getService());
     }
 
     /**
