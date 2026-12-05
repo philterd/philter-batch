@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars and edit. Invented names.
+project       = "example-project"
+region        = "us-central1"
+input_bucket  = "example-input-bucket"
+input_prefix  = "documents/"
+output_bucket = "example-output-bucket"
+output_prefix = "philter-batch/"
+
+# One of the two, or neither (then a policy with FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, or a
+# shiftKey is refused):
+# pseudonymization_secret        = "philter-batch-pseudonymization"
+# create_pseudonymization_secret = true
+
+# Until images.yaml pins a published philter-batch image: the digest of the one push-images-gcp.sh copied.
+# image_digests = { "philter-batch" = "sha256:..." }
+
+# node_zones = ["us-central1-a", "us-central1-b"]

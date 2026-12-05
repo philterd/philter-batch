@@ -59,17 +59,18 @@ public final class RunKeys {
 
     /** The keys of a Secrets Manager secret's version. */
     public static RunKeys derive(final String secretArn, final MasterSecret secret) {
-        return derive(secretArn, null, secret);
+        return derive(new KeyPin(secretArn, null, secret.versionId(), null, null), secret);
     }
 
     /** The keys of a version of the deployment's secret. */
     public static RunKeys derive(final RunConfig.Pseudonymization settings, final MasterSecret secret) {
-        return settings.aws() ? derive(settings.secretArn(), null, secret)
-                : derive(null, settings.kubernetesSecret(), secret);
+        return derive(new KeyPin(settings.aws() ? settings.secretArn() : null, settings.kubernetesSecret(),
+                secret.versionId(), null, settings.gcpSecret()), secret);
     }
 
-    private static RunKeys derive(final String secretArn, final String kubernetesSecret, final MasterSecret secret) {
-        final String described = secretArn != null ? secretArn : "Kubernetes Secret " + kubernetesSecret;
+    /** The keys of the version, pinned to the secret {@code which} names. */
+    private static RunKeys derive(final KeyPin which, final MasterSecret secret) {
+        final String described = which.describe();
         if (secret.value().length < MIN_SECRET_BYTES) {
             throw new ConfigException("The pseudonymization secret " + described + " (version " + secret.versionId()
                     + ") holds " + secret.value().length + " bytes; it needs a random value of at least "
@@ -81,8 +82,8 @@ public final class RunKeys {
                 hex.formatHex(derive(secret.value(), "crypto-key", 32)),
                 hex.formatHex(derive(secret.value(), "hmac-key", 32)),
                 hex.formatHex(derive(secret.value(), "shift-key", 32)),
-                new KeyPin(secretArn, kubernetesSecret, secret.versionId(),
-                        hex.formatHex(derive(secret.value(), "fingerprint", 32))));
+                new KeyPin(which.secretArn(), which.kubernetesSecret(), secret.versionId(),
+                        hex.formatHex(derive(secret.value(), "fingerprint", 32)), which.gcpSecret()));
     }
 
     static byte[] derive(final byte[] secret, final String label, final int length) {
@@ -131,7 +132,7 @@ public final class RunKeys {
             throw new ConfigException("The policy uses " + String.join(" and ", policy.strategies().keyed())
                     + (policy.strategies().keyed().size() == 1 ? ", which needs" : ", which need")
                     + " a key, and the deployment has no pseudonymization secret (pseudonymization."
-                    + "secret_arn, or kubernetes_secret outside AWS; see docs/configuration.md).");
+                    + "secret_arn, gcp_secret, or kubernetes_secret outside both clouds; see docs/configuration.md).");
         }
     }
 
@@ -172,9 +173,10 @@ public final class RunKeys {
 
     /** Whether a pin is of the deployment's secret. */
     private static boolean names(final KeyPin pin, final RunConfig.Pseudonymization settings) {
-        return settings.aws() ? settings.secretArn().equals(pin.secretArn())
-                : settings.kubernetes() && pin.secretArn() == null
-                && settings.kubernetesSecret().equals(pin.kubernetesSecret());
+        return settings.configured()
+                && java.util.Objects.equals(settings.aws() ? settings.secretArn() : null, pin.secretArn())
+                && java.util.Objects.equals(settings.kubernetesSecret(), pin.kubernetesSecret())
+                && java.util.Objects.equals(settings.gcpSecret(), pin.gcpSecret());
     }
 
     /**

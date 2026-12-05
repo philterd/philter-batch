@@ -179,21 +179,31 @@ public final class Formats {
      * The version of the pseudonymization secret a run's keys are derived from, pinned when the run is inventoried so
      * that a rotation cannot give part of a run another key.
      * @param secretArn The Secrets Manager secret, or null.
-     * @param kubernetesSecret The Kubernetes Secret, or null. Exactly one of the two is set.
-     * @param versionId The secret's {@code VersionId}, or the Kubernetes Secret's key for the version.
+     * @param kubernetesSecret The Kubernetes Secret, or null.
+     * @param versionId The secret's {@code VersionId}, the Kubernetes Secret's key for the version, or the Secret
+     *                  Manager version's number.
      * @param fingerprint A value derived from the secret with its own HKDF label, so it identifies the key without
      *                    revealing it or any key derived from it. Hex.
+     * @param gcpSecret The Secret Manager secret's resource name, or null. Exactly one of the three is set.
      */
-    public record KeyPin(String secretArn, String kubernetesSecret, String versionId, String fingerprint) {
+    public record KeyPin(String secretArn, String kubernetesSecret, String versionId, String fingerprint,
+                         String gcpSecret) {
 
         /** A Secrets Manager secret's version. */
         public KeyPin(final String secretArn, final String versionId, final String fingerprint) {
-            this(secretArn, null, versionId, fingerprint);
+            this(secretArn, null, versionId, fingerprint, null);
         }
 
-        /** The secret, for messages: its ARN, or the Kubernetes Secret's name. */
+        /** A Secrets Manager secret's or a Kubernetes Secret's version. */
+        public KeyPin(final String secretArn, final String kubernetesSecret, final String versionId,
+                      final String fingerprint) {
+            this(secretArn, kubernetesSecret, versionId, fingerprint, null);
+        }
+
+        /** The secret, for messages: its ARN, its Secret Manager name, or the Kubernetes Secret's name. */
         public String describe() {
-            return secretArn != null ? secretArn : "Kubernetes Secret " + kubernetesSecret;
+            return secretArn != null ? secretArn : gcpSecret != null ? gcpSecret : "Kubernetes Secret "
+                    + kubernetesSecret;
         }
     }
 

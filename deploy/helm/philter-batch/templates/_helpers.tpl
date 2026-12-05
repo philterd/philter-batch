@@ -60,8 +60,21 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{/* Checks that span several values. Rendered once, from the ConfigMap. */}}
 {{- define "philter-batch.validate" -}}
 {{- $_ := required "output.bucket is required: the bucket runs write to" .Values.output.bucket -}}
-{{- if ne (toString .Values.store.type) "s3" -}}
-{{- fail "store.type must be s3 (the only store in this version)" -}}
+{{- $type := toString .Values.store.type -}}
+{{- if not (has $type (list "s3" "gcs")) -}}
+{{- fail "store.type must be s3 or gcs" -}}
+{{- end -}}
+{{- if eq $type "gcs" -}}
+{{- if or .Values.store.region .Values.store.path_style -}}
+{{- fail "store.region and store.path_style are for s3 stores; a gcs store takes only endpoint" -}}
+{{- end -}}
+{{- if .Values.credentialsSecret -}}
+{{- fail "credentialsSecret holds AWS keys, for s3 stores; a gcs store's pods use Workload Identity (see docs/gcp.md)" -}}
+{{- end -}}
+{{- end -}}
+{{- $p := .Values.pseudonymization -}}
+{{- if gt (len (compact (list $p.secretArn $p.gcpSecret $p.kubernetesSecret))) 1 -}}
+{{- fail "pseudonymization sets more than one of secretArn, gcpSecret, and kubernetesSecret; set one" -}}
 {{- end -}}
 {{- $_ := include "philter-batch.image" . -}}
 {{- $cpu := .Values.workers.cpu -}}
@@ -91,8 +104,11 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{- if empty .Values.networkPolicy.objectStore.to -}}
 {{- fail "networkPolicy.objectStore.to is required when the network policy is enabled (see docs/kubernetes.md)" -}}
 {{- end -}}
-{{- if and .Values.pseudonymization.secretArn (empty .Values.networkPolicy.secretsManager.to) -}}
-{{- fail "networkPolicy.secretsManager.to is required when the network policy is enabled and pseudonymization.secretArn is set (see docs/kubernetes.md)" -}}
+{{- if and (or $p.secretArn $p.gcpSecret) (empty .Values.networkPolicy.secretsManager.to) -}}
+{{- fail "networkPolicy.secretsManager.to is required when the network policy is enabled and pseudonymization.secretArn or gcpSecret is set (see docs/kubernetes.md)" -}}
+{{- end -}}
+{{- if and (or (eq $type "gcs") $p.gcpSecret) (empty .Values.networkPolicy.metadataServer.to) -}}
+{{- fail "networkPolicy.metadataServer.to is required when the network policy is enabled and the store is gcs or pseudonymization.gcpSecret is set: Workload Identity's credentials come from GKE's metadata server (see docs/gcp.md)" -}}
 {{- end -}}
 {{- end -}}
 {{- with .Values.pseudonymization.secretArn -}}
@@ -100,15 +116,17 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{- fail "pseudonymization.secretArn must be a Secrets Manager secret's full ARN, ending in the six characters AWS adds to its name" -}}
 {{- end -}}
 {{- end -}}
-{{- if and .Values.pseudonymization.endpoint (not .Values.pseudonymization.secretArn) -}}
-{{- fail "pseudonymization.endpoint is set without pseudonymization.secretArn" -}}
+{{- with $p.gcpSecret -}}
+{{- if not (regexMatch "^projects/([a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]{1,20})/secrets/[A-Za-z0-9_-]{1,255}$" .) -}}
+{{- fail "pseudonymization.gcpSecret must be a Secret Manager secret's resource name, projects/PROJECT/secrets/NAME" -}}
+{{- end -}}
+{{- end -}}
+{{- if and $p.endpoint (not (or $p.secretArn $p.gcpSecret)) -}}
+{{- fail "pseudonymization.endpoint is set without pseudonymization.secretArn or gcpSecret" -}}
 {{- end -}}
 {{- with .Values.pseudonymization.kubernetesSecret -}}
-{{- if $.Values.pseudonymization.secretArn -}}
-{{- fail "pseudonymization sets both secretArn and kubernetesSecret; set one" -}}
-{{- end -}}
-{{- if not $.Values.store.endpoint -}}
-{{- fail "pseudonymization.kubernetesSecret is for deployments outside AWS, whose store is S3-compatible (store.endpoint); with AWS S3, use pseudonymization.secretArn" -}}
+{{- if or (ne $type "s3") (not $.Values.store.endpoint) -}}
+{{- fail "pseudonymization.kubernetesSecret is for deployments outside AWS and Google Cloud, whose store is S3-compatible (an s3 store with store.endpoint); in a cloud, use secretArn or gcpSecret" -}}
 {{- end -}}
 {{- if not (regexMatch "^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$" .) -}}
 {{- fail "pseudonymization.kubernetesSecret must be a Kubernetes Secret's name" -}}
@@ -118,12 +136,20 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 
 {{/* deployment.yaml: where runs keep everything. Every pod reads it. */}}
 {{- define "philter-batch.deployment" -}}
-{{- $store := dict "type" .Values.store.type "path_style" (.Values.store.path_style | default false) -}}
+{{- $store := dict "type" .Values.store.type -}}
+{{- if eq (toString .Values.store.type) "s3" -}}
+{{- $_ := set $store "path_style" (.Values.store.path_style | default false) -}}
 {{- with .Values.store.region }}{{ $_ := set $store "region" . }}{{ end -}}
+{{- end -}}
 {{- with .Values.store.endpoint }}{{ $_ := set $store "endpoint" . }}{{ end -}}
 {{- $deployment := dict "store" $store "output" (dict "bucket" .Values.output.bucket "prefix" (.Values.output.prefix | default "")) -}}
 {{- with .Values.pseudonymization.secretArn -}}
 {{- $p := dict "secret_arn" . -}}
+{{- with $.Values.pseudonymization.endpoint }}{{ $_ := set $p "endpoint" . }}{{ end -}}
+{{- $_ := set $deployment "pseudonymization" $p -}}
+{{- end -}}
+{{- with .Values.pseudonymization.gcpSecret -}}
+{{- $p := dict "gcp_secret" . -}}
 {{- with $.Values.pseudonymization.endpoint }}{{ $_ := set $p "endpoint" . }}{{ end -}}
 {{- $_ := set $deployment "pseudonymization" $p -}}
 {{- end -}}

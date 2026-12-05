@@ -1,0 +1,11 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+# An engagement's values stay out of the repository.
+*.tfvars
+!*.tfvars.example
+backend.hcl
+# scripts/aws-stack.sh: the port forward's PID and log, and the kubeconfig.
+.philter-batch/

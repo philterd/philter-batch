@@ -348,6 +348,27 @@ class ConfigLoaderTest {
     }
 
     @Test
+    void aGoogleSecretManagerSecretIsNamedByItsResourceName(@TempDir final Path dir) throws Exception {
+        final String name = "projects/example-project/secrets/philter-batch-pseudonymization";
+        final Path file = dir.resolve("deployment.yaml");
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: gcs}\npseudonymization: {gcp_secret: " + name + "}\n");
+        final RunConfig.Pseudonymization p = ConfigLoader.loadDeployment(file).pseudonymization();
+        assertTrue(p.configured() && p.gcp() && !p.aws() && !p.kubernetes());
+        assertEquals(name, p.describe());
+        // A project's number names it too.
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: gcs}\n"
+                + "pseudonymization: {gcp_secret: projects/123456789012/secrets/s}\n");
+        assertTrue(ConfigLoader.loadDeployment(file).pseudonymization().gcp());
+        for (final String bad : List.of("{gcp_secret: philter-batch-pseudonymization}",
+                "{gcp_secret: projects/example-project/secrets/s/versions/1}",
+                "{gcp_secret: \"projects/example-project/secrets/../other\"}",
+                "{gcp_secret: " + name + ", secret_arn: \"" + ARN + "\"}")) {
+            Files.writeString(file, "output: {bucket: b}\nstore: {type: gcs}\npseudonymization: " + bad + "\n");
+            assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file), bad);
+        }
+    }
+
+    @Test
     void thePseudonymizationSecretComesFromTheDeployment(@TempDir final Path dir) throws Exception {
         final Deployment keyed = new Deployment(DEPLOYMENT.store(), DEPLOYMENT.output(),
                 new RunConfig.Pseudonymization(ARN, null));

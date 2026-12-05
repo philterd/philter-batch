@@ -120,6 +120,10 @@ On AWS, the Terraform in `deploy/terraform/aws` creates a temporary environment 
 cluster with an on-demand and a Spot node group, the VPC endpoints, the IAM roles, Argo Workflows, and the chart) and
 destroys it afterwards without touching the data. See [AWS](docs/aws.md).
 
+On Google Cloud, the chart runs on GKE with Cloud Storage, Workload Identity, and the pseudonymization secret in
+Secret Manager, and the Terraform in `deploy/terraform/gcp` creates a temporary environment as the AWS one does. See
+[Google Cloud](docs/gcp.md).
+
 On another cluster, with an S3-compatible store, see [on premises](docs/on-premises.md): the store's checks and
 access key, copying the images to another registry or without a connection, and the pseudonymization secret as a
 Kubernetes Secret.

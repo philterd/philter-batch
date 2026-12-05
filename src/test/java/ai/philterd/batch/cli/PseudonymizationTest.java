@@ -405,6 +405,58 @@ class PseudonymizationTest {
     }
 
     @Test
+    void aGoogleSecretManagerSecretKeysARunAsSecretsManagerDoesAndPinsItsVersion() throws Exception {
+        input(28);
+        assertEquals(ExitCodes.OK, process("run", "-c", config("aws-run", "").toString()));
+        try (ai.philterd.batch.keys.FakeSecretManager google = new ai.philterd.batch.keys.FakeSecretManager()) {
+            google.versions.put("1", V1);
+            Secrets.factory = ai.philterd.batch.keys.FakeSecretManager::source;
+            Secrets.forget();
+            final Path policy = dir.resolve("gcp-run-policy.json");
+            Files.writeString(policy, KEYED_POLICY);
+            final Path config = dir.resolve("gcp-run.yaml");
+            Files.writeString(config, """
+                    run_id: gcp-run
+                    input: {bucket: input-bucket, prefix: in/}
+                    output: {bucket: output-bucket, prefix: out/}
+                    store: {type: gcs}
+                    policy: %s
+                    lease: {initial_seconds: 60, renew_seconds: 10}
+                    worker: {threads: 2, onnx_threads: 1}
+                    inventory: {shard_target_bytes: 200}
+                    sample: {enabled: false}
+                    pseudonymization: {gcp_secret: %s, endpoint: "%s"}
+                    """.formatted(policy, ai.philterd.batch.keys.FakeSecretManager.NAME, google.endpoint()));
+            final String c = config.toString();
+            assertEquals(ExitCodes.OK, process("inventory", "-c", c));
+            final RunLayout layout = new RunLayout("output-bucket", "out/", "gcp-run");
+            final ai.philterd.batch.run.Formats.KeyPin pin = Json.read(store.get(layout.bucket(), layout.settings())
+                    .orElseThrow().data(), RunSettings.class).key();
+            assertEquals(new ai.philterd.batch.run.Formats.KeyPin(null, null, "1", pin.fingerprint(),
+                    ai.philterd.batch.keys.FakeSecretManager.NAME), pin);
+
+            // A new version after the inventory: the run keeps version 1, and gives what Secrets Manager gave.
+            google.versions.put("2", V2);
+            assertEquals(ExitCodes.OK, process("run", "-c", c));
+            final Map<Integer, String[]> gcp = records("gcp-run");
+            assertEquals(28, gcp.size());
+            for (final Map.Entry<Integer, String[]> e : records("aws-run").entrySet()) {
+                assertEquals(e.getValue()[0], gcp.get(e.getKey())[0], "record " + e.getKey());
+            }
+            assertTrue(google.paths.stream().noneMatch(path -> path.endsWith("/versions/2:access")),
+                    "only the pinned version is read after the inventory");
+
+            // The pinned version gone: the run cannot resume, and says why without the value.
+            google.versions.remove("1");
+            Secrets.forget();
+            logs.getBuffer().setLength(0);
+            assertEquals(ExitCodes.ERROR, process("inventory", "-c", c));
+            assertTrue(logs.toString().contains("(version 1): 404 NOT_FOUND"), logs.toString());
+            assertFalse(logs.toString().contains(V1) || logs.toString().contains(V2), logs.toString());
+        }
+    }
+
+    @Test
     void aKubernetesSecretKeysARunAsSecretsManagerDoesAndPinsItsVersion() throws Exception {
         input(28);
         // The same value in Secrets Manager (the fake) and in a mounted Kubernetes Secret gives the same keys.

@@ -107,15 +107,17 @@ public record RunConfig(
     /**
      * The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE}, {@code HMAC_SHA256_REPLACE}, and a date
      * filter's {@code shiftKey}: one random value of at least 32 bytes, from which the keys are derived. A policy never
-     * holds a key. It is an AWS Secrets Manager secret ({@code secretArn}) or, for a deployment outside AWS, a
-     * Kubernetes Secret mounted into the pods ({@code kubernetesSecret}), never both. Neither: a policy using those
-     * strategies is refused.
+     * holds a key. It is an AWS Secrets Manager secret ({@code secretArn}), a Google Secret Manager secret
+     * ({@code gcpSecret}), or, for a deployment outside both clouds, a Kubernetes Secret mounted into the pods
+     * ({@code kubernetesSecret}): one of the three. None: a policy using those strategies is refused.
      * @param secretArn The Secrets Manager secret's ARN.
-     * @param endpoint A Secrets Manager endpoint instead of AWS's, for testing.
+     * @param endpoint The secrets service's endpoint instead of the cloud's, for testing.
      * @param kubernetesSecret The Kubernetes Secret's name, which holds one key per version and {@code current}.
      * @param directory Where the Kubernetes Secret is mounted; {@link #DEFAULT_DIRECTORY} when unset.
+     * @param gcpSecret The Secret Manager secret's resource name, {@code projects/PROJECT/secrets/SECRET}.
      */
-    public record Pseudonymization(String secretArn, String endpoint, String kubernetesSecret, String directory) {
+    public record Pseudonymization(String secretArn, String endpoint, String kubernetesSecret, String directory,
+                                   String gcpSecret) {
 
         /** Where the Helm chart mounts the Kubernetes Secret. */
         public static final String DEFAULT_DIRECTORY = "/var/run/philter-batch/pseudonymization";
@@ -124,17 +126,26 @@ public record RunConfig(
             if (kubernetesSecret != null && kubernetesSecret.isBlank()) {
                 kubernetesSecret = null;
             }
+            if (gcpSecret != null && gcpSecret.isBlank()) {
+                gcpSecret = null;
+            }
             directory = kubernetesSecret != null && (directory == null || directory.isBlank()) ? DEFAULT_DIRECTORY
                     : directory;
         }
 
         /** A Secrets Manager secret. */
         public Pseudonymization(final String secretArn, final String endpoint) {
-            this(secretArn, endpoint, null, null);
+            this(secretArn, endpoint, null, null, null);
+        }
+
+        /** A Secrets Manager secret or a Kubernetes Secret. */
+        public Pseudonymization(final String secretArn, final String endpoint, final String kubernetesSecret,
+                                final String directory) {
+            this(secretArn, endpoint, kubernetesSecret, directory, null);
         }
 
         public boolean configured() {
-            return aws() || kubernetes();
+            return aws() || kubernetes() || gcp();
         }
 
         /** Whether the secret is in Secrets Manager. */
@@ -147,9 +158,14 @@ public record RunConfig(
             return kubernetesSecret != null;
         }
 
-        /** The secret, for messages: its ARN, or the Kubernetes Secret's name. */
+        /** Whether the secret is in Google Secret Manager. */
+        public boolean gcp() {
+            return gcpSecret != null;
+        }
+
+        /** The secret, for messages: its ARN, its Secret Manager name, or the Kubernetes Secret's name. */
         public String describe() {
-            return aws() ? secretArn : "Kubernetes Secret " + kubernetesSecret;
+            return aws() ? secretArn : gcp() ? gcpSecret : "Kubernetes Secret " + kubernetesSecret;
         }
 
         /** The region in the ARN. */

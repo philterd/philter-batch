@@ -169,14 +169,16 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
-| `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
-| `pseudonymization.kubernetes_secret` | none | Outside AWS and Google Cloud only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused unless the store is `s3` with a `store.endpoint`, and with `secret_arn`. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
+| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without one of `secret_arn`, `gcp_secret`, and `kubernetes_secret`, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
+| `pseudonymization.gcp_secret` | none | The Google Secret Manager secret the keys come from, by resource name: `projects/PROJECT/secrets/NAME`, with the project's ID or number. Read with Application Default Credentials (on GKE, the pod's Google service account through Workload Identity). In a deployment the chart sets it (`pseudonymization.gcpSecret`). See [Google Cloud](gcp.md#the-pseudonymization-secret). |
+| `pseudonymization.endpoint` | the cloud's | The secrets service's endpoint instead of the cloud's, for testing. With `secret_arn` or `gcp_secret` only. |
+| `pseudonymization.kubernetes_secret` | none | Outside AWS and Google Cloud only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused unless the store is `s3` with a `store.endpoint`, and with `secret_arn` or `gcp_secret`. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
 | `pseudonymization.directory` | `/var/run/philter-batch/pseudonymization` | Where the Kubernetes Secret is mounted. |
 
 The secret holds one random value of at least 32 bytes: its binary value, or its string's UTF-8 bytes. The Terraform
-can create one (`create_pseudonymization_secret`, see [AWS](aws.md#variables)); to make one yourself, store a random
-value such as `openssl rand -base64 48`. Turn off automatic rotation: a new version gives later runs other keys, and
+can create one (`create_pseudonymization_secret`, see [AWS](aws.md#variables) and [Google Cloud](gcp.md#deploy-with-terraform));
+to make one yourself, store a random value such as `openssl rand -base64 48`. A Secret Manager version's data is used
+exactly as stored, and its checksum is checked. Turn off automatic rotation: a new version gives later runs other keys, and
 Philter Batch has no rotation function.
 
 Philter Batch derives each key from the value with HKDF-SHA256 (RFC 5869), with no salt and one `info` label per
@@ -198,16 +200,19 @@ How the key is handled:
   never holds a key. Leave the blocks and the `shiftKey`'s `key` out.
   A policy may not name an environment variable at all: Phileas's policy environment is restricted to none.
 - **Read once per process.** Each process that redacts (the sample, each worker, `run`) and the inventory calls
-  `GetSecretValue` once, with the pod's IAM role (or reads the mounted Kubernetes Secret), holds the value in
+  `GetSecretValue` once with the pod's IAM role (or Secret Manager's `versions.access` with the pod's Google
+  service account, or reads the mounted Kubernetes Secret), holds the value in
   memory, and sets the keys on the loaded policy. Requests grow with process starts, not with the number of documents. A policy without a keyed strategy
   reads no secret.
-- **Pinned per run.** The inventory records the secret's ARN (or the Kubernetes Secret's name), the `VersionId` it
-  read (the current one), and the fingerprint in `run.json`. Every later process of the run, a resumed one included, reads that version and checks
+- **Pinned per run.** The inventory records the secret's ARN (or its Secret Manager name, or the Kubernetes Secret's
+  name), the version it read (the current `VersionId`, the `latest` Secret Manager version's number, or the
+  Kubernetes Secret's `current` key), and the fingerprint in `run.json`. Every later process of the run, a resumed one included, reads that version and checks
   the fingerprint, and stops before writing output if the deployment names another secret, the version cannot be
   read, or its value gives another fingerprint. A rotation during a run therefore cannot mix two keys, and a run
   whose version was deleted cannot resume.
 - **Nowhere else.** The key and the value are not written to the bucket, logs, reports, `run.json`, the output,
-  environment variables, or Kubernetes objects. With Secrets Manager, the chart holds only the ARN. With a
+  environment variables, or Kubernetes objects. With Secrets Manager or Secret Manager, the chart holds only the
+  secret's name. With a
   Kubernetes Secret, the value is in that Secret, which you create; Philter Batch writes it nowhere else.
 
 To reverse a run's FPE values elsewhere, such as with Phileas or Philter, `fpe-key` prints the run's FPE key and

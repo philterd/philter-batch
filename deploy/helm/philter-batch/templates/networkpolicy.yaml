@@ -42,11 +42,19 @@ spec:
         {{- toYaml .Values.networkPolicy.objectStore.to | nindent 8 }}
       ports:
         {{- toYaml .Values.networkPolicy.objectStore.ports | nindent 8 }}
-    {{- if .Values.pseudonymization.secretArn }}
+    {{- if or .Values.pseudonymization.secretArn .Values.pseudonymization.gcpSecret }}
     - to:
         {{- toYaml .Values.networkPolicy.secretsManager.to | nindent 8 }}
       ports:
         {{- toYaml .Values.networkPolicy.secretsManager.ports | nindent 8 }}
+    {{- end }}
+    {{- if .Values.networkPolicy.metadataServer.to }}
+    - to:
+        {{- toYaml .Values.networkPolicy.metadataServer.to | nindent 8 }}
+      {{- with .Values.networkPolicy.metadataServer.ports }}
+      ports:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     {{- end }}
     {{- with .Values.networkPolicy.extraEgress }}
     {{- toYaml . | nindent 4 }}

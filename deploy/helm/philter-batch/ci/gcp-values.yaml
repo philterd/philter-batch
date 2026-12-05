@@ -1,0 +1,34 @@
+# Added to test-values.yaml in CI: a GKE deployment with a GCS store and a Secret Manager secret. Invented names;
+# nothing is deployed.
+image:
+  registry: us-central1-docker.pkg.dev/example-project/philter-batch
+store:
+  type: gcs
+  region: ""
+pseudonymization:
+  gcpSecret: projects/example-project/secrets/philter-batch-pseudonymization
+serviceAccount:
+  annotations:
+    iam.gke.io/gcp-service-account: philter-batch-workers@example-project.iam.gserviceaccount.com
+console:
+  serviceAccount:
+    annotations:
+      iam.gke.io/gcp-service-account: philter-batch-console@example-project.iam.gserviceaccount.com
+networkPolicy:
+  objectStore:
+    to:
+      - ipBlock:
+          cidr: 199.36.153.8/30
+  secretsManager:
+    to:
+      - ipBlock:
+          cidr: 199.36.153.8/30
+  metadataServer:
+    to:
+      - ipBlock:
+          cidr: 169.254.169.254/32
+    ports:
+      - port: 80
+        protocol: TCP
+      - port: 8080
+        protocol: TCP

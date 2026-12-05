@@ -15,21 +15,24 @@ imagePullSecrets: []
 # pod reads these from deployment.yaml in the ConfigMap; a run's own configuration (from the console's configure)
 # names its input and output mode.
 store:
-  type: s3
-  region: ""                # the SDK's default when empty
-  endpoint: ""              # an S3-compatible store, such as http://s3.example.internal:9000
-  path_style: false
+  type: s3                  # s3 (AWS S3 or S3-compatible) or gcs (Google Cloud Storage)
+  region: ""                # s3 only; the SDK's default when empty
+  endpoint: ""              # an S3-compatible store, such as http://s3.example.internal:9000; for gcs, rarely needed
+  path_style: false         # s3 only
 output:
   bucket: ""                # required
   prefix: philter-batch/
 
 # The secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey
-# (docs/configuration.md). Set one of the two, or neither: then a policy using those strategies is refused.
+# (docs/configuration.md). Set one of the three, or none: then a policy using those strategies is refused.
 pseudonymization:
   # On AWS: a Secrets Manager secret. The chart holds only its ARN: each pod reads the value with its own IAM role,
   # and the value is never in a Kubernetes object.
   secretArn: ""             # for example arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf
-  endpoint: ""              # a Secrets Manager endpoint instead of AWS's, for testing
+  # On Google Cloud: a Secret Manager secret, by resource name. Each pod reads the value with its own Google service
+  # account through Workload Identity, and the value is never in a Kubernetes object.
+  gcpSecret: ""             # for example projects/example-project/secrets/philter-batch-pseudonymization
+  endpoint: ""              # the secrets service's endpoint instead of the cloud's, for testing
   # Outside AWS only (store.endpoint set): the name of an existing Secret in the release namespace, with one key per
   # version (v1, v2, ...) and current, naming the version in use. It is mounted read-only into every pod. Its value
   # is in etcd: see docs/kubernetes.md for encryption at rest and access.
@@ -42,11 +45,13 @@ serviceAccount:
   name: ""
   # Annotations for workload identity, for example IRSA:
   #   eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/philter-batch
+  # or GKE Workload Identity with a Google service account:
+  #   iam.gke.io/gcp-service-account: philter-batch-workers@example-project.iam.gserviceaccount.com
   # EKS Pod Identity needs no annotation: associate the role with this service account's name.
   annotations: {}
 
-# Fallback when workload identity is not set up: the name of an existing Secret in the release namespace holding
-# AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Its keys are passed to every pod, the console's included.
+# Fallback when workload identity is not set up, s3 stores only: the name of an existing Secret in the release
+# namespace holding AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Its keys are passed to every pod, the console's included.
 credentialsSecret: ""
 
 # The console: a pod running the philter-batch image idle, in which the operator configures, submits, follows, and
@@ -134,13 +139,17 @@ workflow:
 # it needs a CNI that implements NetworkPolicy. Install Argo Workflows in another namespace.
 networkPolicy:
   enabled: true
+  # Cluster DNS, and NodeLocal DNSCache where it runs (GKE turns it on by default from 1.36, and with Dataplane V2 a
+  # pod's queries to the DNS service go to the node-local-dns pod).
   dns:
     namespaceSelector:
       matchLabels:
         kubernetes.io/metadata.name: kube-system
     podSelector:
-      matchLabels:
-        k8s-app: kube-dns
+      matchExpressions:
+        - key: k8s-app
+          operator: In
+          values: [kube-dns, node-local-dns]
   # The Kubernetes API server, which Argo's wait container in every pod calls. NetworkPolicy sees the API server's
   # endpoint addresses (kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes), not the
   # service IP. Required when enabled. For example:
@@ -152,18 +161,26 @@ networkPolicy:
       - port: 443
         protocol: TCP
   # The object store. Required when enabled. For S3 through a gateway endpoint, the CIDRs of the region's S3
-  # prefix list; for an in-cluster store, a namespaceSelector and podSelector.
+  # prefix list; for an in-cluster store, a namespaceSelector and podSelector; for GCS through Private Google
+  # Access with private.googleapis.com, 199.36.153.8/30 (docs/gcp.md).
   objectStore:
     to: []
     ports:
       - port: 443
         protocol: TCP
-  # Secrets Manager, when pseudonymization.secretArn is set; required then. For its interface endpoint, the CIDRs of
-  # the subnets the endpoint is in.
+  # The secrets service, when pseudonymization.secretArn or gcpSecret is set; required then. For Secrets Manager's
+  # interface endpoint, the CIDRs of the subnets the endpoint is in; for Secret Manager through Private Google
+  # Access, the same range as the object store.
   secretsManager:
     to: []
     ports:
       - port: 443
         protocol: TCP
+  # GKE's metadata server, which Workload Identity's credentials come from. Required when the store is gcs or
+  # pseudonymization.gcpSecret is set. With GKE Dataplane V2: 169.254.169.254/32 on ports 80 and 8080; otherwise
+  # 169.254.169.252/32 on ports 987 and 988 (docs/gcp.md).
+  metadataServer:
+    to: []
+    ports: []
   # Further egress rules, appended as written.
   extraEgress: []

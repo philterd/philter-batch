@@ -304,13 +304,22 @@ public final class ConfigLoader {
         }
     }
 
+    /** A Secret Manager secret's resource name: a project's ID or number, and the secret's ID. */
+    static final Pattern GCP_SECRET = Pattern.compile(
+            "projects/([a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]{1,20})/secrets/[A-Za-z0-9_-]{1,255}");
+
     /** A Kubernetes Secret's name: a DNS subdomain. */
     static final Pattern KUBERNETES_NAME = Pattern.compile("[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?");
 
     private static void validatePseudonymization(final String what, final RunConfig.Pseudonymization p,
                                                  final RunConfig.Store store) {
-        if (p.aws() && p.kubernetes()) {
-            throw new ConfigException(what + " sets both secret_arn and kubernetes_secret; set one.");
+        if ((p.aws() ? 1 : 0) + (p.kubernetes() ? 1 : 0) + (p.gcp() ? 1 : 0) > 1) {
+            throw new ConfigException(what + " sets more than one of secret_arn, gcp_secret, and kubernetes_secret; "
+                    + "set one.");
+        }
+        if (p.gcp() && !GCP_SECRET.matcher(p.gcpSecret()).matches()) {
+            throw new ConfigException(what + ".gcp_secret must be a Secret Manager secret's resource name, such as "
+                    + "projects/example-project/secrets/philter-batch-pseudonymization.");
         }
         if (p.kubernetes()) {
             if (!KUBERNETES_NAME.matcher(p.kubernetesSecret()).matches()) {
@@ -335,7 +344,7 @@ public final class ConfigLoader {
                     + "arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf.");
         }
         if (p.endpoint() != null && !p.configured()) {
-            throw new ConfigException(what + ".endpoint is set without secret_arn.");
+            throw new ConfigException(what + ".endpoint is set without secret_arn or gcp_secret.");
         }
     }
 
