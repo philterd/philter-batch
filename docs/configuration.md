@@ -95,7 +95,14 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
   the SSN filter in text get different tokens. Two values can share a token, more likely the shorter it is: at 16
   characters (64 bits), a billion distinct values would be expected to have about 0.03 pairs sharing one; at 64
   characters, practically none. A token cannot be reversed: use `FPE_ENCRYPT_REPLACE` for values that must be
-  recoverable. `examples/policy-consistent.json` uses it for names and email addresses, with 16-character tokens.
+  recoverable. `hmacFormat` writes the token in a template, so it can carry the type of the value it replaced: `%h`
+  is the token, `%t` the filter type, and `%l` the label, replaced in one pass. With `[%t-%h]`, an SSN becomes
+  `[ssn-<token>]` and an email address `[email-address-<token>]`. A PhEye span's `%t` and `%l`
+  are both its label, lowercased, and a `tabular` column rule's `%t` is `full-column`. The default, `%h`, is the
+  token alone. Phileas refuses a format without `%h`, or with `%v` (the original value). Philter Batch does not check
+  it before the run: `set-policy` and the inventory accept the policy, and each worker then stops before redacting
+  anything, logging only the exception's class.
+  `examples/policy-consistent.json` uses it for names and email addresses, with 16-character tokens and `[%t-%h]`.
 - A date filter's `SHIFT` with a `shiftKey` moves every date in a document by an offset computed from an identifier
   found in it, such as an SSN or medical record number, under a key from the pseudonymization secret. A subject's
   dates move by the same number of days in every document, on every worker, and in every run keyed from the same

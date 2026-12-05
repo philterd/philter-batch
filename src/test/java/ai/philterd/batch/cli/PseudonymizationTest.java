@@ -233,11 +233,11 @@ class PseudonymizationTest {
         assertNoKeyMaterial();
     }
 
-    /** SSNs and email addresses by keyed hash: a short token for the SSNs, the full one for the addresses. */
+    /** SSNs and email addresses by keyed hash: a short bare token for the SSNs, the full one with its type for the addresses. */
     static final String HMAC_POLICY = """
             {"name":"hmac","identifiers":{
               "ssn":{"ssnFilterStrategies":[{"strategy":"HMAC_SHA256_REPLACE","hmacLength":16}]},
-              "emailAddress":{"emailAddressFilterStrategies":[{"strategy":"HMAC_SHA256_REPLACE"}]}}}
+              "emailAddress":{"emailAddressFilterStrategies":[{"strategy":"HMAC_SHA256_REPLACE","hmacFormat":"[%t-%h]"}]}}}
             """;
 
     /**
@@ -289,7 +289,7 @@ class PseudonymizationTest {
         for (final Map.Entry<Integer, String[]> e : records.entrySet()) {
             // The SSN filter keeps only an SSN's digits before hashing.
             assertEquals(token(V1, ssn(e.getKey() % 7).replace("-", ""), 16), e.getValue()[0]);
-            assertEquals(token(V1, email(e.getKey() % 5), 64), e.getValue()[1]);
+            assertEquals("[email-address-" + token(V1, email(e.getKey() % 5), 64) + "]", e.getValue()[1]);
             ssnTokens.add(e.getValue()[0]);
             emailTokens.add(e.getValue()[1]);
         }
@@ -301,7 +301,7 @@ class PseudonymizationTest {
         assertEquals(records.get(3)[1], records("hmac-run-again").get(3)[1]);
         secrets.put("v2", V2);
         assertEquals(ExitCodes.OK, process("run", "-c", config("hmac-run-v2", "", HMAC_POLICY).toString()));
-        assertEquals(token(V2, email(3), 64), records("hmac-run-v2").get(3)[1]);
+        assertEquals("[email-address-" + token(V2, email(3), 64) + "]", records("hmac-run-v2").get(3)[1]);
         assertNotEquals(records.get(3)[1], records("hmac-run-v2").get(3)[1]);
         assertNoKeyMaterial();
     }

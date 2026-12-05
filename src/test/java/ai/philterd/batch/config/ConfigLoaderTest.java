@@ -135,8 +135,9 @@ class ConfigLoaderTest {
                 || one.contains("4111 1111 1111 1111") || one.contains("a@example.com"), one);
         assertEquals(found.get(0), found.get(1), "the same SSN, the same replacement: " + one);
         assertNotEquals(found.get(0), found.get(2), "another SSN, another replacement: " + one);
-        final java.util.regex.Matcher mail = java.util.regex.Pattern.compile("mail ([0-9a-f]{16})\\.").matcher(one);
-        assertTrue(mail.find(), "the address becomes a 16-character token: " + one);
+        final java.util.regex.Matcher mail = java.util.regex.Pattern.compile("mail \\[email-address-([0-9a-f]{16})]\\.")
+                .matcher(one);
+        assertTrue(mail.find(), "the address becomes a 16-character token labeled with its type: " + one);
         final String other = new ai.philterd.batch.redaction.PhileasRedactor(keyed.apply(
                 "another invented secret for the FPE example, over 32 bytes"),
                 ai.philterd.batch.redaction.LoadedPolicy.phileasConfiguration(java.util.List.of())).redact(text).text();

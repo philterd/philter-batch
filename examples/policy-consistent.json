@@ -3,9 +3,9 @@
   "identifiers": {
     "person": {
       "phEyeConfiguration": {"modelPath": "ph-eye-pii-en-small"},
-      "phEyeFilterStrategies": [{"strategy": "HMAC_SHA256_REPLACE", "hmacLength": 16}]
+      "phEyeFilterStrategies": [{"strategy": "HMAC_SHA256_REPLACE", "hmacLength": 16, "hmacFormat": "[%t-%h]"}]
     },
-    "emailAddress": {"emailAddressFilterStrategies": [{"strategy": "HMAC_SHA256_REPLACE", "hmacLength": 16}]},
+    "emailAddress": {"emailAddressFilterStrategies": [{"strategy": "HMAC_SHA256_REPLACE", "hmacLength": 16, "hmacFormat": "[%t-%h]"}]},
     "phoneNumber": {"phoneNumberFilterStrategies": [{"strategy": "FPE_ENCRYPT_REPLACE"}]},
     "ssn": {"ssnFilterStrategies": [{"strategy": "FPE_ENCRYPT_REPLACE"}]},
     "creditCard": {"creditCardFilterStrategies": [{"strategy": "FPE_ENCRYPT_REPLACE"}]}
