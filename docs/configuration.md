@@ -46,13 +46,13 @@ input and read, write, and delete access under the output prefix.
 
 ## Strategies and keys
 
-Philter Batch runs any strategy Phileas accepts, in the filters and in `tabular` column rules. Three need a key,
+Philter Batch runs any strategy Phileas accepts, in the filters and in `tabular` column rules. Four need a key,
 and three weaken the output in a way the sample's reviewer should see:
 
 | Strategies | In Philter Batch |
 | --- | --- |
-| `REDACT`, `MASK`, `STATIC_REPLACE`, `TRUNCATE`, `TRUNCATE_TO_YEAR`, `ABBREVIATE`, `MAP_REPLACE`, `RANDOM_REPLACE`, `SHIFT` | Run as in Phileas. |
-| `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE` | Keyed from the [pseudonymization secret](#pseudonymization-secret). A policy may not hold their key. |
+| `REDACT`, `MASK`, `STATIC_REPLACE`, `TRUNCATE`, `TRUNCATE_TO_YEAR`, `ABBREVIATE`, `MAP_REPLACE`, `RANDOM_REPLACE`, `SHIFT` without `shiftKey` | Run as in Phileas. |
+| `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, a date filter's `SHIFT` with `shiftKey` | Keyed from the [pseudonymization secret](#pseudonymization-secret). A policy may not hold their key. |
 | `CRYPTO_REPLACE`, `HASH_SHA256_REPLACE` without `salt`, `LAST_4` | Warned about by `set-policy`, the inventory's log, and the sample report. Not refused. |
 
 The warnings:
@@ -65,7 +65,7 @@ The warnings:
 ### Consistency of replacements
 
 Matching is on the exact string, so `Avery Example` and `A. Example` get different replacements. Only
-`HMAC_SHA256_REPLACE` normalizes a value first, as below.
+`HMAC_SHA256_REPLACE` and a `shiftKey`'s identifier are normalized first, as below.
 
 - `RANDOM_REPLACE`, a `MAP_REPLACE` generator, and a random `SHIFT` give every occurrence of a value in one
   document the same replacement, with either `replacementScope` (`DOCUMENT`, the default, or `CONTEXT`), and a
@@ -96,6 +96,18 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
   characters (64 bits), a billion distinct values would be expected to have about 0.03 pairs sharing one; at 64
   characters, practically none. A token cannot be reversed: use `FPE_ENCRYPT_REPLACE` for values that must be
   recoverable. `examples/policy-consistent.json` uses it for names and email addresses, with 16-character tokens.
+- A date filter's `SHIFT` with a `shiftKey` moves every date in a document by an offset computed from an identifier
+  found in it, such as an SSN or medical record number, under a key from the pseudonymization secret. A subject's
+  dates move by the same number of days in every document, on every worker, and in every run keyed from the same
+  secret version, so their intervals survive, and different subjects' dates move by different amounts. Leave out
+  the `shiftKey`'s `key`; set `filter` or `classification`, `minDays`, and `maxDays` as in Phileas's
+  [date filter](https://github.com/philterd/phileas/blob/main/docs/docs/filter_policies/filters/common_filters/dates.md#shifting-dates-by-an-identifier),
+  which also gives the recipe and its normalization. A document is the unit: a date with no identifier in its
+  document, or with two different ones, is redacted by default, and so is a date in a segment of a large plain-text
+  file whose identifier is in another segment. Each row of a CSV file or an Excel worksheet is a unit of its own.
+  Anyone who knows one of a subject's original dates can work out that subject's offset, and anyone with the key
+  and an identifier can compute it. Its key is derived apart from the `HMAC_SHA256_REPLACE` key, as Phileas
+  advises: a token under the same key would reveal the offset. Philter Batch has no command to print it yet.
 - Names have no strategy that gives a realistic, consistent replacement across documents. `HMAC_SHA256_REPLACE`
   gives a consistent token. `FPE_ENCRYPT_REPLACE` is consistent and one-to-one, but replaces letters with other
   letters (`Avery Example` might become `Fntue Wialvkp`), and a name with fewer than 5 letters is redacted.
@@ -107,7 +119,7 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, or `HMAC_SHA256_REPLACE` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
+| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
 | `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
 
 The secret holds one random value of at least 32 bytes: its binary value, or its string's UTF-8 bytes. The Terraform
@@ -124,12 +136,14 @@ use, so a secret version always gives the same keys:
 | `philter-batch/v1/fpe-tweak` | 7 | The FF3-1 tweak. |
 | `philter-batch/v1/crypto-key` | 32 | The AES-256 key of `CRYPTO_REPLACE`. |
 | `philter-batch/v1/hmac-key` | 32 | The key of `HMAC_SHA256_REPLACE`: Phileas takes the key's text as UTF-8, so the key is these bytes as 64 lowercase hex characters. |
+| `philter-batch/v1/shift-key` | 32 | The key of a date filter's `shiftKey`, as 64 lowercase hex characters, as with the HMAC key. |
 | `philter-batch/v1/fingerprint` | 32 | Recorded in `run.json` to check the key with. It reveals neither the value nor a key. |
 
 How the key is handled:
 
-- **Never in the policy.** A policy with an `fpe`, `crypto`, or `hmac` block holding a key, tweak, or IV, whether
-  literal, `env:NAME`, or `${NAME}`, is refused, so the stored `policy.json` never holds a key. Leave the blocks out.
+- **Never in the policy.** A policy with an `fpe`, `crypto`, or `hmac` block holding a key, tweak, or IV, or a
+  `shiftKey` holding a `key`, whether literal, `env:NAME`, or `${NAME}`, is refused, so the stored `policy.json`
+  never holds a key. Leave the blocks and the `shiftKey`'s `key` out.
   A policy may not name an environment variable at all: Phileas's policy environment is restricted to none.
 - **Read once per process.** Each process that redacts (the sample, each worker, `run`) and the inventory calls
   `GetSecretValue` once, with the pod's IAM role, holds the value in memory, and sets the keys on the loaded
@@ -155,7 +169,7 @@ reverse the run's FPE values. In the EKS stack, the console's role reads the sec
 `console_reads_pseudonymization_secret`; otherwise run `fpe-key` with credentials that can.
 
 Deleting the secret (or the version a run pinned) makes that run's FPE and `CRYPTO_REPLACE` values irreversible,
-later runs cannot give its values the same `HMAC_SHA256_REPLACE` tokens, and the run cannot be resumed. Secrets
+later runs cannot give its values the same `HMAC_SHA256_REPLACE` tokens or its subjects the same date offsets, and the run cannot be resumed. Secrets
 Manager keeps a deleted secret for its recovery window (7 to 30 days) first.
 
 ## Plain text

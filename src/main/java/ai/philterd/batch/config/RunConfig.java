@@ -105,8 +105,9 @@ public record RunConfig(
     }
 
     /**
-     * The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE}, and {@code HMAC_SHA256_REPLACE}: an AWS Secrets Manager secret
-     * holding one random value of at least 32 bytes, from which the keys are derived. A policy never holds a key.
+     * The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE}, {@code HMAC_SHA256_REPLACE}, and a date
+     * filter's {@code shiftKey}: an AWS Secrets Manager secret holding one random value of at least 32 bytes, from
+     * which the keys are derived. A policy never holds a key.
      * @param secretArn The secret's ARN. Unset: a policy using those strategies is refused.
      * @param endpoint A Secrets Manager endpoint instead of AWS's, for testing.
      */

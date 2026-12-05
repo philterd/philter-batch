@@ -10,7 +10,9 @@ import ai.philterd.phileas.PhileasConfiguration;
 import ai.philterd.phileas.policy.Identifiers;
 import ai.philterd.phileas.policy.Policy;
 import ai.philterd.phileas.policy.PolicyEnvironment;
+import ai.philterd.phileas.policy.filters.Date;
 import ai.philterd.phileas.policy.filters.PhEye;
+import ai.philterd.phileas.services.strategies.rules.DateFilterStrategy;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
@@ -31,8 +33,9 @@ import java.util.regex.Pattern;
  * under the models directory. Every PhEye filter must name a local model: Philter Batch runs models in-process and
  * calls no PhEye service.
  *
- * <p>A policy may not hold a key ({@code fpe} or {@code crypto}): keys are set on the loaded policy from the run's
- * pseudonymization secret ({@link #applyKeys(RunKeys)}), so the stored policy never holds one. And a policy may not
+ * <p>A policy may not hold a key ({@code fpe}, {@code crypto}, {@code hmac}, or a date filter's {@code shiftKey}):
+ * keys are set on the loaded policy from the run's pseudonymization secret ({@link #applyKeys(RunKeys)}), so the
+ * stored policy never holds one. And a policy may not
  * name an environment variable ({@code env:NAME} or {@code ${NAME}}): Phileas's {@link PolicyEnvironment} is
  * restricted to none before any policy is read.
  */
@@ -145,6 +148,14 @@ public final class LoadedPolicy {
         policy.setFpe(keys.fpe());
         policy.setCrypto(keys.crypto());
         policy.setHmac(keys.hmac());
+        final Date date = policy.getIdentifiers().getDate();
+        if (date != null && date.getDateFilterStrategies() != null) {
+            for (final DateFilterStrategy strategy : date.getDateFilterStrategies()) {
+                if (strategy != null && strategy.getShiftKey() != null) {
+                    strategy.getShiftKey().setKey(keys.shiftKey());
+                }
+            }
+        }
         keyed = true;
     }
 

@@ -63,7 +63,8 @@ retry's record replaces the source's when both have one
 
 Whether a value gets the same replacement each time depends on the policy's strategies. `RANDOM_REPLACE` and a
 random `SHIFT` are consistent within one record, with either `replacementScope`, and not across records or segments.
-`FPE_ENCRYPT_REPLACE` is consistent across records and runs keyed from the same secret version. See
+`FPE_ENCRYPT_REPLACE`, `HMAC_SHA256_REPLACE`, and a date filter's `shiftKey` are consistent across records and runs
+keyed from the same secret version. See
 [Consistency of replacements](configuration.md#consistency-of-replacements).
 
 Redaction is probabilistic: a record can still contain sensitive values the policy did not detect. Validate

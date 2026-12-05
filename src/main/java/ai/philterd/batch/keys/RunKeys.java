@@ -27,6 +27,8 @@ import java.util.Optional;
  *   <li>{@code philter-batch/v1/fpe-tweak}: 7 bytes, the FF3-1 tweak.</li>
  *   <li>{@code philter-batch/v1/crypto-key}: 32 bytes, the AES-256 key ({@code CRYPTO_REPLACE}).</li>
  *   <li>{@code philter-batch/v1/hmac-key}: 32 bytes, whose hex is the HMAC-SHA256 key ({@code HMAC_SHA256_REPLACE}).</li>
+ *   <li>{@code philter-batch/v1/shift-key}: 32 bytes, whose hex is the key of a date filter's {@code shiftKey}. It must
+ *   differ from the HMAC key: a token under the same key would reveal an identifier's date offset.</li>
  *   <li>{@code philter-batch/v1/fingerprint}: 32 bytes, recorded in {@code run.json} to check the key with.</li>
  * </ul>
  * Phileas takes keys as hex. {@link #toString()} leaves every key out.
@@ -42,14 +44,16 @@ public final class RunKeys {
     private final String fpeTweak;
     private final String cryptoKey;
     private final String hmacKey;
+    private final String shiftKey;
     private final KeyPin pin;
 
     private RunKeys(final String fpeKey, final String fpeTweak, final String cryptoKey, final String hmacKey,
-                    final KeyPin pin) {
+                    final String shiftKey, final KeyPin pin) {
         this.fpeKey = fpeKey;
         this.fpeTweak = fpeTweak;
         this.cryptoKey = cryptoKey;
         this.hmacKey = hmacKey;
+        this.shiftKey = shiftKey;
         this.pin = pin;
     }
 
@@ -65,6 +69,7 @@ public final class RunKeys {
                 hex.formatHex(derive(secret.value(), "fpe-tweak", 7)),
                 hex.formatHex(derive(secret.value(), "crypto-key", 32)),
                 hex.formatHex(derive(secret.value(), "hmac-key", 32)),
+                hex.formatHex(derive(secret.value(), "shift-key", 32)),
                 new KeyPin(secretArn, secret.versionId(), hex.formatHex(derive(secret.value(), "fingerprint", 32))));
     }
 
@@ -93,6 +98,14 @@ public final class RunKeys {
      */
     public Hmac hmac() {
         return new Hmac(hmacKey);
+    }
+
+    /**
+     * The key of a date filter's {@code shiftKey}. Like the HMAC key, Phileas uses its text as UTF-8 bytes, so it is the
+     * 64 lowercase hex characters of the derived bytes.
+     */
+    public String shiftKey() {
+        return shiftKey;
     }
 
     @Override

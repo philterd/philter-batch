@@ -306,6 +306,92 @@ class PseudonymizationTest {
         assertNoKeyMaterial();
     }
 
+    /** Dates shifted by an offset keyed from the SSN found with them. */
+    static final String SHIFT_POLICY = """
+            {"name":"shift","identifiers":{
+              "ssn":{"ssnFilterStrategies":[{"strategy":"REDACT"}]},
+              "date":{"dateFilterStrategies":[{"strategy":"SHIFT",
+                "shiftKey":{"filter":"ssn","minDays":1,"maxDays":365}}]}}}
+            """;
+
+    /**
+     * The date docs/configuration.md says a date moves to, computed apart from Philter Batch's code: HKDF-SHA256 of the
+     * secret with the shift-key label, as lowercase hex, is the key, and the offset is Phileas's recipe over the SSN's
+     * digits with 1 to 365 days.
+     */
+    private static String shifted(final String secret, final String ssnDigits, final java.time.LocalDate date)
+            throws Exception {
+        final javax.crypto.KDF hkdf = javax.crypto.KDF.getInstance("HKDF-SHA256");
+        final byte[] key = hkdf.deriveData(javax.crypto.spec.HKDFParameterSpec.ofExtract()
+                .addIKM(secret.getBytes(StandardCharsets.UTF_8))
+                .thenExpand("philter-batch/v1/shift-key".getBytes(StandardCharsets.US_ASCII), 32));
+        final javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(java.util.HexFormat.of().formatHex(key)
+                .getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        final java.math.BigInteger n = new java.math.BigInteger(1, java.util.Arrays.copyOf(
+                mac.doFinal(ssnDigits.getBytes(StandardCharsets.UTF_8)), 8));
+        final java.math.BigInteger w = java.math.BigInteger.valueOf(365);
+        final long offset = 1 + n.mod(w).longValueExact();
+        final long days = n.divide(w).testBit(0) ? -offset : offset;
+        return date.plusDays(days).format(java.time.format.DateTimeFormatter.ofPattern("MM/dd/yyyy"));
+    }
+
+    @Test
+    void datesMoveByTheirSsnsKeyedOffsetAcrossShardsWorkersAndRuns() throws Exception {
+        final java.time.LocalDate seen = java.time.LocalDate.of(2020, 3, 15);
+        for (int i = 0; i < 28; i++) {
+            Fixtures.put(store, "in/record-" + i + ".txt", "Record " + i + ": SSN " + ssn(i % 7) + " for 03/15/2020 end\n");
+        }
+        final String c = config("shift-run", "", SHIFT_POLICY).toString();
+        assertEquals(ExitCodes.OK, process("inventory", "-c", c));
+        final List<Thread> workers = new ArrayList<>();
+        final List<Integer> exits = java.util.Collections.synchronizedList(new ArrayList<>());
+        for (int i = 0; i < 3; i++) {
+            workers.add(Thread.ofPlatform().start(() -> exits.add(PhilterBatch.execute("work", "-c", c,
+                    "--threads", "1", "--wait"))));
+        }
+        for (final Thread t : workers) {
+            t.join();
+        }
+        assertEquals(List.of(0, 0, 0), exits);
+        final RunLayout layout = new RunLayout("output-bucket", "out/", "shift-run");
+        final Set<String> holders = new HashSet<>();
+        for (final ObjectInfo done : store.list(layout.bucket(), layout.donePrefix())) {
+            holders.add(Json.read(store.get(layout.bucket(), done.key()).orElseThrow().data(),
+                    ai.philterd.batch.run.Formats.DoneMarker.class).holder());
+        }
+        assertTrue(holders.size() > 1, "the shards were shared: " + holders);
+        assertEquals(ExitCodes.OK, process("finalize", "-c", c));
+
+        // Every record's date is where the documented recipe puts it: one SSN, one offset, everywhere.
+        final Map<Integer, String[]> records = records("shift-run");
+        assertEquals(28, records.size());
+        final Set<String> dates = new HashSet<>();
+        for (final Map.Entry<Integer, String[]> e : records.entrySet()) {
+            assertEquals("{{{REDACTED-ssn}}}", e.getValue()[0]);
+            assertEquals(shifted(V1, ssn(e.getKey() % 7).replace("-", ""), seen), e.getValue()[1]);
+            dates.add(e.getValue()[1]);
+        }
+        assertTrue(dates.size() > 1, "different SSNs move dates differently: " + dates);
+
+        // Another version of the secret gives other offsets.
+        secrets.put("v2", V2);
+        assertEquals(ExitCodes.OK, process("run", "-c", config("shift-run-v2", "", SHIFT_POLICY).toString()));
+        assertEquals(shifted(V2, ssn(3).replace("-", ""), seen), records("shift-run-v2").get(3)[1]);
+
+        // A shiftKey may not hold a key, in any form.
+        for (final String key : List.of("an invented key written in the policy", "env:HOME")) {
+            final String policy = SHIFT_POLICY.replace("\"minDays\"", "\"key\":\"" + key + "\",\"minDays\"");
+            assertEquals(ExitCodes.ERROR, process("inventory", "-c", config("shift-with-key", "", policy).toString()));
+        }
+        assertTrue(logs.toString().contains("The policy sets identifiers.date.dateFilterStrategies[0].shiftKey.key."),
+                logs.toString());
+        assertFalse(logs.toString().contains("an invented key written in the policy"), "the refused key is not echoed");
+        assertFalse(store.get(layout.bucket(), new RunLayout("output-bucket", "out/", "shift-with-key").settings())
+                .isPresent());
+        assertNoKeyMaterial();
+    }
+
     @Test
     void aWorkerStoppedMidShardAndAnotherProcessResumingItGiveTheSameReplacements() throws Exception {
         input(28);
@@ -545,7 +631,7 @@ class PseudonymizationTest {
             forbidden.add(value);
             final RunKeys keys = RunKeys.derive(FakeSecrets.ARN, new MasterSecret(value.getBytes(StandardCharsets.UTF_8), "v"));
             for (final String hex : List.of(keys.fpe().getKey(), keys.fpe().getTweak(), keys.crypto().getKey(),
-                    keys.hmac().getKeyAsWritten())) {
+                    keys.hmac().getKeyAsWritten(), keys.shiftKey())) {
                 forbidden.add(hex);
                 forbidden.add(hex.toUpperCase(Locale.ROOT));
                 forbidden.add(new String(java.util.HexFormat.of().parseHex(hex), StandardCharsets.ISO_8859_1));

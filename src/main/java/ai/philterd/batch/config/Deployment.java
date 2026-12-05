@@ -9,7 +9,8 @@ package ai.philterd.batch.config;
  * {@code <output.prefix>runs/<run_id>/config/}. See {@code docs/kubernetes.md}.
  * @param store The object store, as in a run's configuration.
  * @param output The output bucket and prefix. A run's {@code output.mode} stays in the run's configuration.
- * @param pseudonymization The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE}, and {@code HMAC_SHA256_REPLACE}, if any.
+ * @param pseudonymization The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE},
+ *     {@code HMAC_SHA256_REPLACE}, and a date filter's {@code shiftKey}, if any.
  */
 public record Deployment(RunConfig.Store store, RunConfig.Location output,
                          RunConfig.Pseudonymization pseudonymization) {

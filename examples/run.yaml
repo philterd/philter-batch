@@ -77,7 +77,7 @@ quarantine:
 #   run_id: pilot-2026-11
 #   reasons: [TIMEOUT, REDACTION_FAILED]
 
-# The Secrets Manager secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE. None by
-# default: a policy using them is refused. See docs/configuration.md#pseudonymization-secret.
+# The Secrets Manager secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's
+# shiftKey. None by default: a policy using them is refused. See docs/configuration.md#pseudonymization-secret.
 # pseudonymization:
 #   secret_arn: arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf

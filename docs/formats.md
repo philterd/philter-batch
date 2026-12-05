@@ -72,7 +72,7 @@ reason codes it retries (empty for every reason):
 "retry_of": {"run_id": "pilot-2026-11", "reasons": ["TIMEOUT"]}
 ```
 
-A run whose policy uses `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, or `HMAC_SHA256_REPLACE` also records `key`, the
+A run whose policy uses `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` also records `key`, the
 pseudonymization secret's version its keys come from:
 
 ```json

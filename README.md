@@ -35,9 +35,10 @@ the run's manifest. Logs carry IDs, counts, and reason codes, never text or dete
 node's logs are shipped to CloudWatch Logs by default, so they outlive the run's pods and the cluster
 ([pod logs](docs/aws.md#pod-logs)).
 
-Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, and `HMAC_SHA256_REPLACE` are keyed from
-an AWS Secrets Manager secret, never from the policy, so an identifier such as an SSN gets the same format-preserving
-replacement, or a name the same keyed token, in every document; see
+Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a date
+filter's `shiftKey` are keyed from an AWS Secrets Manager secret, never from the policy, so an identifier such as an
+SSN gets the same format-preserving replacement, a name the same keyed token, or a patient's dates the same shift, in
+every document; see
 [strategies and keys](docs/configuration.md#strategies-and-keys).
 
 Redaction is probabilistic and does not catch every value; validate output against your own data before use.

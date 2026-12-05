@@ -25,9 +25,12 @@ public final class PolicyStrategies {
     public static final String HMAC_SHA256_REPLACE = "HMAC_SHA256_REPLACE";
     public static final String HASH_SHA256_REPLACE = "HASH_SHA256_REPLACE";
     public static final String LAST_4 = "LAST_4";
+    /** A date filter's {@code SHIFT} with a {@code shiftKey}, which moves dates by an offset keyed from an identifier. */
+    public static final String KEYED_SHIFT = "SHIFT with shiftKey";
 
     /** The strategies that need a key. */
-    public static final Set<String> KEYED = Set.of(FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE);
+    public static final Set<String> KEYED = Set.of(FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE,
+            KEYED_SHIFT);
 
     /** The policy's top-level key blocks and their fields, none of which a policy may set in Philter Batch. */
     static final Map<String, List<String>> KEY_FIELDS = Map.of("fpe", List.of("key", "tweak"),
@@ -70,6 +73,10 @@ public final class PolicyStrategies {
                     uses.add(new Use(where, value.getAsString(), salted));
                 }
             }
+            final JsonElement shiftKey = object.get("shiftKey");
+            if (shiftKey != null && !shiftKey.isJsonNull()) {
+                uses.add(new Use(where, KEYED_SHIFT, false));
+            }
             for (final Map.Entry<String, JsonElement> e : object.entrySet()) {
                 walk(e.getValue(), where + "." + e.getKey(), uses);
             }
@@ -101,6 +108,31 @@ public final class PolicyStrategies {
                             + block.getKey() + " block. FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE "
                             + "are keyed from the deployment's pseudonymization secret (docs/configuration.md).");
                 }
+            }
+        }
+        refuseShiftKeys(policy, "policy");
+    }
+
+    /** Refuses a {@code shiftKey} with a {@code key}, wherever it is: its key comes from the secret too. */
+    private static void refuseShiftKeys(final JsonElement element, final String where) {
+        if (element.isJsonArray()) {
+            final JsonArray array = element.getAsJsonArray();
+            for (int i = 0; i < array.size(); i++) {
+                refuseShiftKeys(array.get(i), where + "[" + i + "]");
+            }
+        } else if (element.isJsonObject()) {
+            for (final Map.Entry<String, JsonElement> e : element.getAsJsonObject().entrySet()) {
+                final String path = where + "." + e.getKey();
+                if (e.getKey().equals("shiftKey") && e.getValue().isJsonObject()) {
+                    final JsonElement key = e.getValue().getAsJsonObject().get("key");
+                    if (key != null && !key.isJsonNull()) {
+                        throw new PolicyException("The policy sets " + path.substring("policy.".length()) + ".key. "
+                                + "Philter Batch does not take keys in a policy, which is stored in the bucket: remove "
+                                + "the key. A shiftKey is keyed from the deployment's pseudonymization secret "
+                                + "(docs/configuration.md).");
+                    }
+                }
+                refuseShiftKeys(e.getValue(), path);
             }
         }
     }

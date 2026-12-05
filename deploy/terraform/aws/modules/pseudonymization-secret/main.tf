@@ -29,7 +29,7 @@ ephemeral "random_password" "value" {
 
 resource "aws_secretsmanager_secret" "this" {
   name                    = var.name
-  description             = "Philter Batch pseudonymization secret: the keys of FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE are derived from it. Deleting it makes FPE values irreversible. Do not rotate it."
+  description             = "Philter Batch pseudonymization secret: the keys of FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and date shiftKeys are derived from it. Deleting it makes FPE values irreversible. Do not rotate it."
   kms_key_id              = var.kms_key_arn
   recovery_window_in_days = 30
   tags                    = var.tags
