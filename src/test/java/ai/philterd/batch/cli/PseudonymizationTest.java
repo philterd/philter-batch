@@ -393,6 +393,46 @@ class PseudonymizationTest {
     }
 
     @Test
+    void aPolicyPhileasWouldRefuseIsRefusedWithItsReason() throws Exception {
+        input(3);
+        // The schema describes it: the inventory refuses it, naming the setting, and stores nothing.
+        final String c = config("bad-format", "", HMAC_POLICY.replace("[%t-%h]", "[%t]")).toString();
+        assertEquals(ExitCodes.ERROR, process("inventory", "-c", c));
+        assertTrue(logs.toString().contains(
+                "/identifiers/emailAddress/emailAddressFilterStrategies/0/hmacFormat does not match \"%h\""),
+                logs.toString());
+        assertTrue(store.list("output-bucket", "out/").isEmpty());
+
+        // The schema cannot describe it: the worker refuses it as a policy error, without quoting the policy.
+        final String regex = """
+                {"identifiers":{"identifiers":[{"classification":"invented","pattern":"(an invented unclosed group"}]}}
+                """;
+        assertEquals(ExitCodes.ERROR, process("run", "-c", config("bad-regex", "", regex).toString()));
+        assertTrue(logs.toString().contains("Phileas could not build the policy's filters ("), logs.toString());
+        assertFalse(logs.toString().contains("an invented unclosed group"), logs.toString());
+        final RunLayout layout = new RunLayout("output-bucket", "out/", "bad-regex");
+        assertTrue(store.list(layout.bucket(), layout.partsPrefix()).isEmpty());
+    }
+
+    @Test
+    void aRunStartedBeforeTheSchemaCheckIsResumed() throws Exception {
+        input(3);
+        // Accepted by Phileas, which ignores the misspelling, and not by the schema: as a run an earlier version
+        // inventoried, with no check.
+        final String policy = """
+                {"identifiers":{"ssn":{"ssnFilterStrategies":[{"strategy":"REDACT"}]},
+                  "date":{"dateFilterStrategies":[{"strategy":"REDACT","shiftDayz":3}]}}}
+                """;
+        final Path c = config("before-check", "", policy);
+        assertEquals(ExitCodes.ERROR, process("inventory", "-c", c.toString()), "a new run is checked");
+        new ai.philterd.batch.inventory.Inventory(store, ai.philterd.batch.config.ConfigLoader.load(c),
+                java.time.Clock.systemUTC()).run(policy.getBytes(StandardCharsets.UTF_8), null);
+        // Resumed by this version, it is not checked again, and finishes.
+        assertEquals(ExitCodes.OK, process("run", "-c", c.toString()));
+        assertEquals(3, records("before-check").size());
+    }
+
+    @Test
     void aWorkerStoppedMidShardAndAnotherProcessResumingItGiveTheSameReplacements() throws Exception {
         input(28);
         final Path c = config("resumed-run", "");

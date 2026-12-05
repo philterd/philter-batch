@@ -136,6 +136,7 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
    output mode. Leave out `store`, `output.bucket`, and `output.prefix` (the deployment sets them), and `policy`,
    `worker.threads`, `worker.onnx_threads`, and `worker.shutdown_grace_seconds` (the chart's `workers` values set
    them). Both are checked before anything is stored, and can be replaced until the run starts. `set-policy`
+   refuses a policy that does not match the redaction policy schema ([policy checks](configuration.md#policy-checks)),
    refuses a policy holding a key, refuses `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a `shiftKey`
    when the deployment has no pseudonymization secret, and prints a warning for `CRYPTO_REPLACE`, unsalted
    `HASH_SHA256_REPLACE`, and `LAST_4` ([strategies and keys](configuration.md#strategies-and-keys)).

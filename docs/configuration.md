@@ -44,6 +44,29 @@ input and read, write, and delete access under the output prefix.
 | `models_directory` | `/opt/philter-batch/models` | Where PhEye models are. A policy's `phEyeConfiguration.modelPath` that is a bare name (such as `ph-eye-pii-en-small`) is a subdirectory here. Every PhEye filter must name a local model: Philter Batch runs models in-process and calls no PhEye service. |
 | `policy_files_directories` | none | Directories a policy may read files from (dictionaries, ignore lists). A policy naming a file elsewhere is refused. |
 
+### Policy checks
+
+`set-policy`, `submit`, and the inventory (so `run` too) check the policy against the redaction policy schema that
+Phileas ships (from PhiSQL), and refuse it before anything is stored when it does not match. A run's stored policy
+is not checked again, by the sample, the workers, or an inventory resuming the run, so a run started by an earlier
+version of Philter Batch finishes under a later one. Each
+error names the setting's location and the rule it breaks, such as
+`/identifiers/ssn/ssnFilterStrategies/0/hmacLength is less than 16`, without the value found there; the name of a
+setting the schema does not define is given. Two differences from the schema are allowed: a top-level `name`, which
+Phileas ignores, and a `shiftKey` without its `key`, which Philter Batch sets from the
+[pseudonymization secret](#pseudonymization-secret).
+
+The schema does not find everything Phileas refuses:
+
+- Most filters' strategies allow settings the schema does not define, so a misspelled setting there, which
+  Phileas ignores, is not found. Where the schema defines every setting, as at the top level, in `identifiers`, and
+  in a date strategy or a `shiftKey`, it is.
+- Phileas also refuses an invalid regular expression, a `shiftKey` naming a filter the policy does not configure, a
+  missing policy file, and a `tabular` column rule naming an undefined filter. These are found when the first
+  process that redacts (the sample, a worker, or `run`) builds the policy's filters, before it redacts anything. It
+  stops with `Phileas could not build the policy's filters` and the exception's class, without Phileas's message,
+  which can quote the policy.
+
 ## Strategies and keys
 
 Philter Batch runs any strategy Phileas accepts, in the filters and in `tabular` column rules. Four need a key,
@@ -99,9 +122,8 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
   is the token, `%t` the filter type, and `%l` the label, replaced in one pass. With `[%t-%h]`, an SSN becomes
   `[ssn-<token>]` and an email address `[email-address-<token>]`. A PhEye span's `%t` and `%l`
   are both its label, lowercased, and a `tabular` column rule's `%t` is `full-column`. The default, `%h`, is the
-  token alone. Phileas refuses a format without `%h`, or with `%v` (the original value). Philter Batch does not check
-  it before the run: `set-policy` and the inventory accept the policy, and each worker then stops before redacting
-  anything, logging only the exception's class.
+  token alone. A format without `%h`, or with `%v` (the original value), is refused by the
+  [policy checks](#policy-checks).
   `examples/policy-consistent.json` uses it for names and email addresses, with 16-character tokens and `[%t-%h]`.
 - A date filter's `SHIFT` with a `shiftKey` moves every date in a document by an offset computed from an identifier
   found in it, such as an SSN or medical record number, under a key from the pseudonymization secret. A subject's

@@ -9,6 +9,7 @@ import ai.philterd.batch.inventory.Inventory;
 import ai.philterd.batch.keys.RunKeys;
 import ai.philterd.batch.redaction.LoadedPolicy;
 import ai.philterd.batch.run.Formats.PolicyWarning;
+import ai.philterd.batch.run.RunLayout;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import ai.philterd.batch.store.ObjectStore;
@@ -40,8 +41,12 @@ public class InventoryCommand implements Callable<Integer> {
     }
 
     static void inventory(final ObjectStore store, final RunConfig config, final byte[] policy) {
-        // Refuse a policy the workers could not load, before any shard is written.
-        final LoadedPolicy loaded = LoadedPolicy.load(policy, Path.of(config.modelsDirectory()));
+        // Refuse a policy the workers could not load, before any shard is written. A run already inventoried, being
+        // resumed, keeps the policy it was checked with, so a run started by an earlier version still finishes.
+        final RunLayout layout = new RunLayout(config);
+        final boolean started = store.get(layout.bucket(), layout.settings()).isPresent();
+        final LoadedPolicy loaded = started ? LoadedPolicy.loadStored(policy, Path.of(config.modelsDirectory()))
+                : LoadedPolicy.load(policy, Path.of(config.modelsDirectory()));
         for (final PolicyWarning w : loaded.strategies().warnings()) {
             LOGGER.warn("The policy's {} uses {}: {}", w.where(), w.strategy(), w.message());
         }

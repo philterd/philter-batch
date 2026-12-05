@@ -62,7 +62,20 @@ public final class LoadedPolicy {
         this.strategies = strategies;
     }
 
+    /** Loads a policy, checked against the redaction policy schema, as before a run is started. */
     public static LoadedPolicy load(final byte[] json, final Path modelsDirectory) {
+        return load(json, modelsDirectory, true);
+    }
+
+    /**
+     * Loads a run's stored policy, which the inventory checked against the schema. It is not checked again, so a run
+     * started by an earlier version finishes under a later one.
+     */
+    public static LoadedPolicy loadStored(final byte[] json, final Path modelsDirectory) {
+        return load(json, modelsDirectory, false);
+    }
+
+    private static LoadedPolicy load(final byte[] json, final Path modelsDirectory, final boolean checkSchema) {
         final JsonElement element;
         try {
             element = JsonParser.parseString(new String(json, StandardCharsets.UTF_8));
@@ -73,6 +86,9 @@ public final class LoadedPolicy {
             throw new PolicyException("The policy must be a JSON object with an identifiers object.");
         }
         PolicyStrategies.refuseKeys(element.getAsJsonObject());
+        if (checkSchema) {
+            PolicySchemaCheck.check(element.getAsJsonObject());
+        }
         final PolicyStrategies strategies = PolicyStrategies.of(element.getAsJsonObject());
         final Policy policy;
         try {

@@ -358,6 +358,10 @@ class ConsoleTest {
         assertEquals(ExitCodes.ERROR, execIn("{\"identifiers\":{\"person\":{\"phEyeConfiguration\":{\"modelPath\":"
                 + "\"not-in-this-image\"}}}}", "set-policy", RUN, "--stdin"));
         assertEquals(ExitCodes.ERROR, execIn(Fixtures.REGEX_POLICY, "set-policy", "other-run", "--stdin"));
+        // A setting the schema refuses, here an HMAC length Phileas would refuse only in the workers, is refused
+        // before anything is stored.
+        assertEquals(ExitCodes.ERROR, execIn("{\"identifiers\":{\"ssn\":{\"ssnFilterStrategies\":[{\"strategy\":"
+                + "\"REDACT\",\"hmacLength\":8}]}}}", "set-policy", RUN, "--stdin"));
         assertEquals(ExitCodes.ERROR, exec("status", "bad/run"));
         assertEquals(ExitCodes.ERROR, exec("sample-report", RUN), "no report yet");
         assertEquals(ExitCodes.ERROR, exec("approve", RUN, "nonsense"));
