@@ -359,7 +359,9 @@ aws logs tail "$(terraform output -raw pod_log_group)" --follow --log-stream-nam
 ```
 
 What is in them: Philter Batch's own logs carry IDs, counts, and reason codes, never document text, detected values,
-or input keys, and a library's exception is logged by its class only, since its message could quote the text. A test
+or input keys, and a library's exception is logged by its class only, since its message could quote the text. One
+case differs: when Phileas refuses a policy while building its filters, before any document is read, its message is
+logged, since it names the policy's settings, with any regular expression cut from it. A test
 (`LogContentTest`) runs a whole run with the shipped logging configuration and checks this. A container that is not
 Philter Batch's logs what it logs.
 

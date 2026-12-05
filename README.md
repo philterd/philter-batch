@@ -31,7 +31,8 @@ entries, optionally for some reason codes, and keeps their document IDs so the t
 ([retrying quarantined entries](docs/configuration.md#retrying-quarantined-entries)).
 
 Output never carries input keys or file names: records use an opaque ID, and the mapping back to keys is only in
-the run's manifest. Logs carry IDs, counts, and reason codes, never text or detected values. On AWS, every pod's and
+the run's manifest. Logs carry IDs, counts, and reason codes, never document text or detected values; a refused
+policy is reported by the settings it names, without its patterns. On AWS, every pod's and
 node's logs are shipped to CloudWatch Logs by default, so they outlive the run's pods and the cluster
 ([pod logs](docs/aws.md#pod-logs)).
 

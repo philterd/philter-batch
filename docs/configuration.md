@@ -64,8 +64,10 @@ The schema does not find everything Phileas refuses:
 - Phileas also refuses an invalid regular expression, a `shiftKey` naming a filter the policy does not configure, a
   missing policy file, and a `tabular` column rule naming an undefined filter. These are found when the first
   process that redacts (the sample, a worker, or `run`) builds the policy's filters, before it redacts anything. It
-  stops with `Phileas could not build the policy's filters` and the exception's class, without Phileas's message,
-  which can quote the policy.
+  stops with `Phileas could not build the policy's filters:` and Phileas's reason, such as `The identifier
+  'account' pattern is not a valid regular expression: Unclosed group`. A regular expression is not logged: the
+  pattern Phileas quotes, and the part of a slow pattern it repeated, are cut, and a pattern error Philter Batch
+  does not recognize is reported without its message.
 
 ## Strategies and keys
 

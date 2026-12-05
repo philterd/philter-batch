@@ -403,12 +403,14 @@ class PseudonymizationTest {
                 logs.toString());
         assertTrue(store.list("output-bucket", "out/").isEmpty());
 
-        // The schema cannot describe it: the worker refuses it as a policy error, without quoting the policy.
+        // The schema cannot describe it: the first process that redacts refuses it as a policy error, with Phileas's
+        // reason and without the pattern.
         final String regex = """
                 {"identifiers":{"identifiers":[{"classification":"invented","pattern":"(an invented unclosed group"}]}}
                 """;
         assertEquals(ExitCodes.ERROR, process("run", "-c", config("bad-regex", "", regex).toString()));
-        assertTrue(logs.toString().contains("Phileas could not build the policy's filters ("), logs.toString());
+        assertTrue(logs.toString().contains("Phileas could not build the policy's filters: The identifier 'invented' "
+                + "pattern is not a valid regular expression: Unclosed group. The pattern is not logged."), logs.toString());
         assertFalse(logs.toString().contains("an invented unclosed group"), logs.toString());
         final RunLayout layout = new RunLayout("output-bucket", "out/", "bad-regex");
         assertTrue(store.list(layout.bucket(), layout.partsPrefix()).isEmpty());

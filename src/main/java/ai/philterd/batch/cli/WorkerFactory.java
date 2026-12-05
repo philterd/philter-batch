@@ -8,6 +8,7 @@ import ai.philterd.batch.config.RunConfig;
 import ai.philterd.batch.keys.RunKeys;
 import ai.philterd.batch.redaction.LoadedPolicy;
 import ai.philterd.batch.redaction.PhileasRedactor;
+import ai.philterd.batch.redaction.PolicyBuildError;
 import ai.philterd.batch.redaction.PolicyException;
 import ai.philterd.batch.run.Formats.RunSettings;
 import ai.philterd.batch.run.RunLayout;
@@ -52,12 +53,8 @@ final class WorkerFactory {
         try {
             redactor = new PhileasRedactor(policy, LoadedPolicy.phileasConfiguration(config.policyFilesDirectories()));
         } catch (final Exception e) {
-            // The class only: Phileas's message can quote the policy, such as a pattern.
-            throw new PolicyException("Phileas could not build the policy's filters (" + e.getClass().getName()
-                    + "; its message is not logged, since it can quote the policy). The policy matches the schema, so "
-                    + "the cause is most likely a setting the schema cannot express, such as an invalid regular "
-                    + "expression, a shiftKey naming a filter the policy does not configure, a missing policy file, or "
-                    + "a column rule naming an undefined filter, or a model that could not be loaded.");
+            // No document is read yet, so the message names the policy's settings; a pattern is cut from it.
+            throw new PolicyException("Phileas could not build the policy's filters: " + PolicyBuildError.describe(e));
         }
         LOGGER.info("Loaded policy sha256:{} with {} model(s); output mode {}.",
                 policy.sha256(), policy.models().size(), config.output().mode().json());
