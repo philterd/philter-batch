@@ -9,6 +9,8 @@
     <Loggers>
         <!-- Phileas's own logging is kept to warnings, so its debug output (which can include spans) never appears. -->
         <Logger name="ai.philterd.phileas" level="warn"/>
+        <!-- Its warning that an ignored pattern was slow on a token quotes the pattern, which can hold a literal value. -->
+        <Logger name="ai.philterd.phileas.policy.IgnoredPattern" level="error"/>
         <Logger name="software.amazon.awssdk" level="warn"/>
         <Logger name="org.apache.http" level="warn"/>
         <Root level="info">

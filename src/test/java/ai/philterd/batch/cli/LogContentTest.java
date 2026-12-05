@@ -135,4 +135,18 @@ class LogContentTest {
         }
     }
 
+    @Test
+    void phileasDoesNotLogAnIgnoredPattern() {
+        // Phileas warns that an ignored pattern was slow on a token with the pattern, which can hold a literal value.
+        final LoggerContext context = (LoggerContext) LogManager.getContext(false);
+        assertEquals(org.apache.logging.log4j.Level.ERROR, context.getConfiguration()
+                .getLoggerConfig(ai.philterd.phileas.policy.IgnoredPattern.class.getName()).getLevel());
+        LogManager.getLogger(ai.philterd.phileas.policy.IgnoredPattern.class).warn("Ignored pattern took longer than "
+                + "1000 ms on a 30 character token, so the token is not ignored. Pattern: Quillfeather");
+        assertFalse(logs.toString().contains("Quillfeather"), logs.toString());
+        // Phileas's other warnings are still logged.
+        LogManager.getLogger(ai.philterd.phileas.policy.Policy.class).warn("A warning from Phileas.");
+        assertTrue(logs.toString().contains("A warning from Phileas."), logs.toString());
+    }
+
 }
