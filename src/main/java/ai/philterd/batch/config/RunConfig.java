@@ -216,7 +216,7 @@ public record RunConfig(
     public record Store(String type, String region, String endpoint, Boolean pathStyle) {
 
         /** The store types, each built by {@code ObjectStores}. */
-        public static final List<String> TYPES = List.of("s3", "gcs");
+        public static final List<String> TYPES = List.of("s3", "gcs", "azure");
 
         public Store {
             type = type == null ? "s3" : type.toLowerCase(Locale.ROOT);

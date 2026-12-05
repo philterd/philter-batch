@@ -83,7 +83,7 @@ class ConfigLoaderTest {
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "lease: {initial_seconds: 60, renew_seconds: 30}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "lease: {initial_seconds: 600, max_seconds: 60}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "worker: {threads: 0}\n"));
-        assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "store: {type: azure}\n"));
+        assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "store: {type: ftp}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL + "output: {bucket: x, mode: pdf}\n"));
         assertThrows(ConfigException.class, () -> ConfigLoader.load(Path.of("/nonexistent/run.yaml")));
     }
@@ -266,7 +266,7 @@ class ConfigLoaderTest {
     void theStoreTypeAndItsSettingsAreChecked(@TempDir final Path dir) throws Exception {
         final java.util.function.Function<String, String> refused = store -> assertThrows(ConfigException.class,
                 () -> ConfigLoader.parse(MINIMAL + "store: " + store + "\n")).getMessage();
-        assertEquals("store.type 'azure' is not a store type; use s3 or gcs.", refused.apply("{type: azure}"));
+        assertEquals("store.type 'ftp' is not a store type; use s3, gcs, or azure.", refused.apply("{type: ftp}"));
         assertEquals("s3", ConfigLoader.parse(MINIMAL + "store: {type: S3}\n").store().type());
         assertEquals("store.endpoint must be an http or https URL, such as https://s3.storage.example.test.",
                 refused.apply("{endpoint: s3.storage.example.test}"));
@@ -290,9 +290,29 @@ class ConfigLoaderTest {
         assertEquals("store.endpoint must be an http or https URL, such as https://storage-example.p.googleapis.com.",
                 refused.apply("{type: gcs, endpoint: storage.example.test}"));
 
+        // An azure store needs its account's blob endpoint, and container names for buckets.
+        final String azure = "store: {type: azure, endpoint: \"https://examplestorage.blob.core.windows.net\"}\n";
+        assertEquals("azure", ConfigLoader.parse(MINIMAL + azure).store().type());
+        assertEquals("store.endpoint is required for an azure store: the storage account's blob endpoint, such as "
+                + "https://examplestorage.blob.core.windows.net.", refused.apply("{type: azure}"));
+        assertEquals("store.region and store.path_style are for s3 stores; an azure store takes only endpoint.",
+                refused.apply("{type: azure, endpoint: \"https://examplestorage.blob.core.windows.net\", region: eastus}"));
+        for (final String bad : new String[]{"In-Bucket", "ab", "in--bucket", "-in", "in-", "in_bucket"}) {
+            final String message = assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL.replace(
+                    "in-bucket", bad) + azure), bad).getMessage();
+            assertTrue(message.startsWith("input.bucket must be an Azure container's name"), message);
+        }
+        assertTrue(assertThrows(ConfigException.class, () -> ConfigLoader.parse(MINIMAL.replace("out-bucket",
+                "out.bucket") + azure)).getMessage().startsWith("output.bucket must be an Azure container's name"));
+        // Container rules apply only to azure.
+        assertEquals("in_bucket", ConfigLoader.parse(MINIMAL.replace("in-bucket", "in_bucket")).input().bucket());
+
         final Path file = dir.resolve("deployment.yaml");
-        Files.writeString(file, "output: {bucket: b}\nstore: {type: azure}\n");
-        assertEquals("The deployment's store.type 'azure' is not a store type; use s3 or gcs.",
+        Files.writeString(file, "output: {bucket: Out}\n" + azure);
+        assertTrue(assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file)).getMessage()
+                .startsWith("The deployment's output.bucket must be an Azure container's name"));
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: ftp}\n");
+        assertEquals("The deployment's store.type 'ftp' is not a store type; use s3, gcs, or azure.",
                 assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file)).getMessage());
         Files.writeString(file, "output: {bucket: b}\nstore: {endpoint: \"not a url\"}\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
@@ -309,7 +329,7 @@ class ConfigLoaderTest {
         assertEquals("pb/", d.output().prefix());
         Files.writeString(file, "output: {prefix: pb/}\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
-        Files.writeString(file, "output: {bucket: b}\nstore: {type: azure}\n");
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: ftp}\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
         Files.writeString(file, "output: {bucket: b}\nextra: 1\n");
         assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));

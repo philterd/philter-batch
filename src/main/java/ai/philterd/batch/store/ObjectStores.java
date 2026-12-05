@@ -3,6 +3,12 @@
  */
 package ai.philterd.batch.store;
 
+import com.azure.core.credential.TokenCredential;
+import com.azure.core.http.jdk.httpclient.JdkHttpClientBuilder;
+import com.azure.identity.DefaultAzureCredentialBuilder;
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+
 import ai.philterd.batch.config.RunConfig;
 import com.google.cloud.storage.HttpStorageOptions;
 import com.google.cloud.storage.StorageOptions;
@@ -25,6 +31,7 @@ public final class ObjectStores {
         return switch (store.type()) {
             case "s3" -> s3(store, connections);
             case "gcs" -> gcs(store);
+            case "azure" -> azure(store);
             default -> throw new IllegalArgumentException("Unknown store type " + store.type());
         };
     }
@@ -34,6 +41,7 @@ public final class ObjectStores {
         return switch (store.type()) {
             case "s3" -> "s3://" + bucket + "/" + key;
             case "gcs" -> "gs://" + bucket + "/" + key;
+            case "azure" -> store.endpoint().replaceAll("/+$", "") + "/" + bucket + "/" + key;
             default -> store.type() + "://" + bucket + "/" + key;
         };
     }
@@ -48,6 +56,18 @@ public final class ObjectStores {
             builder.setHost(store.endpoint());
         }
         return new GcsObjectStore(builder.build().getService());
+    }
+
+    /**
+     * An Azure Blob Storage store at the account's endpoint with {@code DefaultAzureCredential}, so AKS Workload
+     * Identity, a managed identity, environment variables, and the Azure CLI's sign-in all work with no settings
+     * here, and no key is ever configured. The JDK's HTTP client carries the requests.
+     */
+    private static ObjectStore azure(final RunConfig.Store store) {
+        final TokenCredential credential = new DefaultAzureCredentialBuilder().build();
+        final BlobServiceClient client = new BlobServiceClientBuilder().endpoint(store.endpoint())
+                .credential(credential).httpClient(new JdkHttpClientBuilder().build()).buildClient();
+        return new AzureObjectStore(client, credential);
     }
 
     /**

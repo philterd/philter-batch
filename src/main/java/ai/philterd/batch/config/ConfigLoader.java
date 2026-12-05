@@ -149,6 +149,7 @@ public final class ConfigLoader {
             throw new ConfigException("The deployment file " + path + " needs output.bucket.");
         }
         validateStore("The deployment's store", deployment.store());
+        validateContainer("The deployment's output.bucket", deployment.store(), deployment.output().bucket());
         validatePseudonymization("The deployment's pseudonymization", deployment.pseudonymization(), deployment.store());
         return deployment;
     }
@@ -169,6 +170,8 @@ public final class ConfigLoader {
         if (blank(c.output().bucket())) {
             throw new ConfigException("output.bucket is required.");
         }
+        validateContainer("input.bucket", c.store(), c.input().bucket());
+        validateContainer("output.bucket", c.store(), c.output().bucket());
         if (c.input().bucket().equals(c.output().bucket())
                 && (c.input().prefix().startsWith(c.output().prefix()) || c.output().prefix().startsWith(c.input().prefix()))) {
             throw new ConfigException("The input and output prefixes overlap in one bucket, so a run would read its own output.");
@@ -268,7 +271,7 @@ public final class ConfigLoader {
     private static void validateStore(final String what, final RunConfig.Store store) {
         if (!RunConfig.Store.TYPES.contains(store.type())) {
             throw new ConfigException(what + ".type '" + store.type() + "' is not a store type; use "
-                    + String.join(" or ", RunConfig.Store.TYPES) + ".");
+                    + "s3, gcs, or azure.");
         }
         switch (store.type()) {
             case "s3" -> {
@@ -290,7 +293,27 @@ public final class ConfigLoader {
                             + "https://storage-example.p.googleapis.com.");
                 }
             }
+            case "azure" -> {
+                if (store.region() != null || store.pathStyle()) {
+                    throw new ConfigException(what + ".region and " + what + ".path_style are for s3 stores; an azure "
+                            + "store takes only endpoint.");
+                }
+                if (store.endpoint() == null || !httpUrl(store.endpoint())) {
+                    throw new ConfigException(what + ".endpoint is required for an azure store: the storage account's "
+                            + "blob endpoint, such as https://examplestorage.blob.core.windows.net.");
+                }
+            }
             default -> throw new IllegalStateException(store.type());
+        }
+    }
+
+    /** A container's name: 3 to 63 lowercase letters, digits, and single hyphens, starting with a letter or digit. */
+    static final Pattern AZURE_CONTAINER = Pattern.compile("(?=.{3,63}$)[a-z0-9]+(-[a-z0-9]+)*");
+
+    private static void validateContainer(final String what, final RunConfig.Store store, final String bucket) {
+        if (store.type().equals("azure") && !AZURE_CONTAINER.matcher(bucket).matches()) {
+            throw new ConfigException(what + " must be an Azure container's name (3 to 63 lowercase letters, digits, "
+                    + "and single hyphens, starting and ending with a letter or digit), such as philter-batch-output.");
         }
     }
 

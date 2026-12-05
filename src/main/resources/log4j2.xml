@@ -12,6 +12,9 @@
         <!-- Its warning that an ignored pattern was slow on a token quotes the pattern, which can hold a literal value. -->
         <Logger name="ai.philterd.phileas.policy.IgnoredPattern" level="error"/>
         <Logger name="software.amazon.awssdk" level="warn"/>
+        <Logger name="com.azure" level="warn"/>
+        <!-- Warns on every request that the JDK's HTTP client sets Content-Length itself, which it does. -->
+        <Logger name="com.azure.core.http.jdk.httpclient" level="error"/>
         <Logger name="org.apache.http" level="warn"/>
         <Root level="info">
             <AppenderRef ref="Console"/>

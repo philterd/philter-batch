@@ -22,9 +22,9 @@ Workers check their configuration against the settings the run was inventoried w
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `store.type` | `s3` | The object store: `s3`, for Amazon S3 or an S3-compatible store, or `gcs`, for Google Cloud Storage. Each type takes its own settings below. |
+| `store.type` | `s3` | The object store: `s3`, for Amazon S3 or an S3-compatible store, `gcs`, for Google Cloud Storage, or `azure`, for Azure Blob Storage. Each type takes its own settings below. |
 | `store.region` | the SDK's default | `s3`: the region, such as `us-east-1`, or the name an S3-compatible store uses. |
-| `store.endpoint` | the service's | `s3`: an S3-compatible endpoint instead of AWS, as an `http` or `https` URL. `gcs`: an endpoint instead of `https://storage.googleapis.com`, such as a Private Service Connect endpoint. |
+| `store.endpoint` | the service's | `s3`: an S3-compatible endpoint instead of AWS, as an `http` or `https` URL. `gcs`: an endpoint instead of `https://storage.googleapis.com`, such as a Private Service Connect endpoint. `azure`: required, the storage account's blob endpoint, such as `https://examplestorage.blob.core.windows.net`. |
 | `store.path_style` | `false` | `s3`: path-style addressing, which S3-compatible stores usually need. |
 
 With `s3`, credentials come from the AWS SDK's default chain: EKS Pod Identity, IRSA, an instance profile, or the
@@ -37,15 +37,27 @@ file named by `GOOGLE_APPLICATION_CREDENTIALS`, or `gcloud auth application-defa
 replacing an object needs `storage.objects.delete`, which `roles/storage.objectCreator` lacks). The console needs
 `roles/storage.objectUser` on the output bucket as well. An object's ETag in a run's files is its GCS generation.
 
+With `azure`, a bucket is a container in the endpoint's account, so `input.bucket` and `output.bucket` must be
+container names. Credentials come from `DefaultAzureCredential`: AKS Workload Identity, a managed identity, the
+`AZURE_CLIENT_ID` family of environment variables, or `az login`. No key or connection string is configured. The
+identity needs Storage Blob Data Reader on the input container and Storage Blob Data Contributor on the output
+container; the console needs Storage Blob Data Contributor on the output container. Assign the roles at the
+containers, not the account. Composing a document copies its pieces server-side with Put Block From URL, authorized
+with the identity's own token, so no SAS or key is involved. One blob takes at most 50,000 blocks, so a document
+may have at most 50,000 pieces (segments, or parts of a JSONL file), with each piece over 4000 MiB counting as
+several; past that, finalize stops with an error naming the limit. Keyed strategies on Azure need a pseudonymization
+secret, which Philter Batch cannot yet read from Azure Key Vault.
+
 Workers coordinate through the store alone, so a store must:
 
-- refuse a create-if-absent write (`If-None-Match: *` on S3, `ifGenerationMatch=0` on GCS) when the object exists;
-- refuse a write-if-match (`If-Match` on S3, `ifGenerationMatch` on GCS) when the object has changed or does not
+- refuse a create-if-absent write (`If-None-Match: *` on S3 and Azure, `ifGenerationMatch=0` on GCS) when the object
+  exists;
+- refuse a write-if-match (`If-Match` on S3 and Azure, `ifGenerationMatch` on GCS) when the object has changed or does not
   exist, and let only one of two concurrent conditional writes to an object succeed;
 - refuse to read an object, whole or a byte range, by an ETag its listing returned once the object has changed;
 - compose an object from others in one step, so it appears only whole;
-- give its time, which leases are timed by (the `Date` header on S3; on GCS, a write's time and a listing's `Date`
-  header).
+- give its time, which leases are timed by (the `Date` header on S3 and Azure; on GCS, a write's time and a listing's
+  `Date` header).
 
 `check-store` checks the conditional writes and the clock difference. Deletes are not conditional, and the same
 bytes written again may or may not keep their ETag; Philter Batch depends on neither.
