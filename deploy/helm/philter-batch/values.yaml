@@ -23,12 +23,17 @@ output:
   bucket: ""                # required
   prefix: philter-batch/
 
-# The AWS Secrets Manager secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey (docs/configuration.md). The chart
-# holds only its ARN: each pod reads the value with its own IAM role, and the value is never in a Kubernetes object.
-# Empty: a policy using those strategies is refused.
+# The secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey
+# (docs/configuration.md). Set one of the two, or neither: then a policy using those strategies is refused.
 pseudonymization:
+  # On AWS: a Secrets Manager secret. The chart holds only its ARN: each pod reads the value with its own IAM role,
+  # and the value is never in a Kubernetes object.
   secretArn: ""             # for example arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf
   endpoint: ""              # a Secrets Manager endpoint instead of AWS's, for testing
+  # Outside AWS only (store.endpoint set): the name of an existing Secret in the release namespace, with one key per
+  # version (v1, v2, ...) and current, naming the version in use. It is mounted read-only into every pod. Its value
+  # is in etcd: see docs/kubernetes.md for encryption at rest and access.
+  kubernetesSecret: ""      # for example philter-batch-pseudonymization
 
 # The service account of the workflow's pods: read on the input, write under the output prefix.
 serviceAccount:

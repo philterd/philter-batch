@@ -152,6 +152,8 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
 | --- | --- | --- |
 | `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without it, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
 | `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
+| `pseudonymization.kubernetes_secret` | none | Outside AWS only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused with AWS S3 (no `store.endpoint`) and with `secret_arn`. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
+| `pseudonymization.directory` | `/var/run/philter-batch/pseudonymization` | Where the Kubernetes Secret is mounted. |
 
 The secret holds one random value of at least 32 bytes: its binary value, or its string's UTF-8 bytes. The Terraform
 can create one (`create_pseudonymization_secret`, see [AWS](aws.md#variables)); to make one yourself, store a random
@@ -177,16 +179,17 @@ How the key is handled:
   never holds a key. Leave the blocks and the `shiftKey`'s `key` out.
   A policy may not name an environment variable at all: Phileas's policy environment is restricted to none.
 - **Read once per process.** Each process that redacts (the sample, each worker, `run`) and the inventory calls
-  `GetSecretValue` once, with the pod's IAM role, holds the value in memory, and sets the keys on the loaded
-  policy. Requests grow with process starts, not with the number of documents. A policy without a keyed strategy
+  `GetSecretValue` once, with the pod's IAM role (or reads the mounted Kubernetes Secret), holds the value in
+  memory, and sets the keys on the loaded policy. Requests grow with process starts, not with the number of documents. A policy without a keyed strategy
   reads no secret.
-- **Pinned per run.** The inventory records the secret's ARN, the `VersionId` it read (the current one), and the
-  fingerprint in `run.json`. Every later process of the run, a resumed one included, reads that version and checks
+- **Pinned per run.** The inventory records the secret's ARN (or the Kubernetes Secret's name), the `VersionId` it
+  read (the current one), and the fingerprint in `run.json`. Every later process of the run, a resumed one included, reads that version and checks
   the fingerprint, and stops before writing output if the deployment names another secret, the version cannot be
   read, or its value gives another fingerprint. A rotation during a run therefore cannot mix two keys, and a run
   whose version was deleted cannot resume.
 - **Nowhere else.** The key and the value are not written to the bucket, logs, reports, `run.json`, the output,
-  environment variables, or Kubernetes objects. The chart holds only the ARN.
+  environment variables, or Kubernetes objects. With Secrets Manager, the chart holds only the ARN. With a
+  Kubernetes Secret, the value is in that Secret, which you create; Philter Batch writes it nowhere else.
 
 To reverse a run's FPE values elsewhere, such as with Phileas or Philter, `fpe-key` prints the run's FPE key and
 tweak as a policy's `fpe` block, to standard output only:
@@ -202,6 +205,29 @@ reverse the run's FPE values. In the EKS stack, the console's role reads the sec
 Deleting the secret (or the version a run pinned) makes that run's FPE and `CRYPTO_REPLACE` values irreversible,
 later runs cannot give its values the same `HMAC_SHA256_REPLACE` tokens or its subjects the same date offsets, and the run cannot be resumed. Secrets
 Manager keeps a deleted secret for its recovery window (7 to 30 days) first.
+
+### A Kubernetes Secret
+
+On a cluster outside AWS, with an S3-compatible store, the secret can be a Kubernetes Secret instead. With AWS S3 it
+is refused, so the value stays out of etcd where Secrets Manager is available. Keys come from the value as above: the
+same value in either gives the same keys.
+
+The Secret holds one key per version, such as `v1` and `v2`, and `current`, naming the version in use. A version's
+key is letters, digits, dots, underscores, and hyphens, not starting with a dot. Its value is the file's bytes
+exactly, so a trailing newline is part of it; `current` is read without surrounding whitespace. To create one with a
+random value:
+
+```sh
+kubectl create secret generic philter-batch-pseudonymization -n philter-batch \
+  --from-literal=v1="$(openssl rand -base64 48)" --from-literal=current=v1
+```
+
+To rotate, add a version and point `current` at it, and keep the older versions while a run keyed from them might be
+resumed or retried, or its values reversed with `fpe-key`. Removing a version has the effects of deleting a secret
+version above, with no recovery window.
+
+The value is in etcd and readable by anyone who can read the Secret. [Kubernetes](kubernetes.md#a-kubernetes-secret-for-the-keys)
+lists what to set up.
 
 ## Plain text
 
@@ -431,6 +457,14 @@ The deployment file (`deployment.yaml`, written by the chart; named by `--deploy
 store: {type: s3, region: us-east-1}
 output: {bucket: example-output-bucket, prefix: philter-batch/}
 pseudonymization: {secret_arn: "arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf"}
+```
+
+Outside AWS, with a Kubernetes Secret:
+
+```yaml
+store: {type: s3, endpoint: "https://s3.storage.example.test", path_style: true}
+output: {bucket: example-output-bucket, prefix: philter-batch/}
+pseudonymization: {kubernetes_secret: philter-batch-pseudonymization, directory: /var/run/philter-batch/pseudonymization}
 ```
 
 ## Leftover check

@@ -80,6 +80,13 @@ pseudonymization secret's version its keys come from:
         "version_id": "0d0f2c4e-0000-4000-8000-000000000000", "fingerprint": "b0f7..."}
 ```
 
+With a Kubernetes Secret, `kubernetes_secret` (its name) replaces `secret_arn`, and `version_id` is the version's
+key in it:
+
+```json
+"key": {"kubernetes_secret": "philter-batch-pseudonymization", "version_id": "v1", "fingerprint": "b0f7..."}
+```
+
 `fingerprint` is 32 bytes derived from the secret's value with HKDF-SHA256 and its own label, in hex; it reveals
 neither the value nor a key. Every process reads `version_id` and stops if the value does not give `fingerprint`
 ([configuration](configuration.md#pseudonymization-secret)). `run.json` never holds a key.

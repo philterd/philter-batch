@@ -14,6 +14,9 @@ On AWS, `deploy/terraform/aws` does everything on this page up to [Run a job fro
 the cluster, Argo Workflows, the chart, the IAM roles with EKS Pod Identity, and the network policy's destinations. See
 [AWS](aws.md); the console steps below are the same.
 
+On a cluster outside AWS, [on premises](on-premises.md) covers what differs: an S3-compatible store and its access
+key, a registry other than ECR, the pseudonymization secret, and logs.
+
 ## Images
 
 Every image a run needs is pinned by digest in `deploy/helm/philter-batch/images.yaml`: `philter-batch` (workers
@@ -22,7 +25,7 @@ Argo's chart runs before installing, to apply its CRDs). The chart reads the phi
 from it. Argo's server (`argocli`) is not used: the console replaces it.
 
 `scripts/push-images.sh` copies the images, by digest, into the private ECR of the account your AWS CLI credentials
-belong to. It needs the AWS CLI and [crane](https://github.com/google/go-containerregistry), and permission to
+belong to. For another registry, see [on premises](on-premises.md#images). It needs the AWS CLI and [crane](https://github.com/google/go-containerregistry), and permission to
 create ECR repositories and push to them:
 
 ```sh
@@ -121,6 +124,31 @@ the console's included, gets it.
 The chart writes the store and output location to `deployment.yaml` in its ConfigMap. Every pod reads it, so a run
 is named by its ID alone. One release holds any number of runs, one running at a time (an Argo mutex; a second
 submission waits).
+
+### A Kubernetes Secret for the keys
+
+On AWS, the keys for `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a `shiftKey` come from a
+Secrets Manager secret (`pseudonymization.secretArn`). On a cluster outside AWS, with an S3-compatible store
+(`store.endpoint`), they can come from a Kubernetes Secret in the release namespace instead. Its layout, and how to
+create and rotate it, are in [configuration](configuration.md#a-kubernetes-secret). Then set:
+
+```yaml
+pseudonymization:
+  kubernetesSecret: philter-batch-pseudonymization
+```
+
+The chart mounts it read-only at `/var/run/philter-batch/pseudonymization` in the console and in every workflow pod
+that reads keys. The chart refuses it without `store.endpoint`, and with `pseudonymization.secretArn`.
+
+The value is in etcd. Before putting a real one there:
+
+- **Encrypt Secrets at rest.** Configure the API server's `EncryptionConfiguration` for `secrets`, with `secretbox`
+  or a KMS provider, then rewrite the existing Secrets so they are stored encrypted. Distributions have their own
+  switch for it, such as k3s's `--secrets-encryption`. etcd backups hold the Secret too, encrypted only if this is set.
+- **Limit who can read it.** Anyone who can `get`, `list`, or `watch` Secrets in the namespace can read the value,
+  and so can anyone who can create pods or Argo workflows there, since a pod can mount it. Give those rights only to
+  the operators who run Philter Batch. The chart's service accounts need no access to Secrets: the kubelet mounts it.
+- **Keep the namespace to Philter Batch**, so no other workload's operators get those rights.
 
 ## Run a job from the console
 
@@ -328,7 +356,8 @@ are per-cluster and required:
   `namespaceSelector` and `podSelector` if it runs in the cluster.
 
 With a pseudonymization secret (`pseudonymization.secretArn`), `networkPolicy.secretsManager.to` is required too:
-the addresses of the VPC's `secretsmanager` interface endpoint, such as the VPC's CIDR.
+the addresses of the VPC's `secretsmanager` interface endpoint, such as the VPC's CIDR. A Kubernetes Secret
+(`pseudonymization.kubernetesSecret`) is mounted, so it needs no egress.
 
 With EKS Pod Identity, pods get credentials from the agent on each node at `169.254.170.23`, port 80: add it to
 `networkPolicy.extraEgress`. The AWS Terraform sets all of these.
@@ -372,6 +401,7 @@ because Argo's executor does not read it from the image.
 | `credentialsSecret` | none | A Secret with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, when workload identity is not used. |
 | `pseudonymization.secretArn` | none | The Secrets Manager secret that keys `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a date filter's `shiftKey`, by full ARN ([configuration](configuration.md#pseudonymization-secret)). The chart holds only the ARN; the workflow's service account needs `secretsmanager:GetSecretValue` on it. |
 | `pseudonymization.endpoint` | AWS | A Secrets Manager endpoint instead of AWS's, for testing. |
+| `pseudonymization.kubernetesSecret` | none | Outside AWS only (`store.endpoint` set): an existing Secret in the release namespace that keys those strategies instead, mounted read-only into the pods ([a Kubernetes Secret for the keys](#a-kubernetes-secret-for-the-keys)). |
 | `console.enabled` | `true` | |
 | `console.serviceAccount.create`, `name`, `annotations` | `true`, `<full name>-console`, `{}` | The console. |
 | `console.cpu`, `memory` | `1`, `1Gi` | |

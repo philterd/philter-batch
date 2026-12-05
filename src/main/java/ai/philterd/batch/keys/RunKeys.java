@@ -57,10 +57,21 @@ public final class RunKeys {
         this.pin = pin;
     }
 
-    /** The keys of a secret version. */
+    /** The keys of a Secrets Manager secret's version. */
     public static RunKeys derive(final String secretArn, final MasterSecret secret) {
+        return derive(secretArn, null, secret);
+    }
+
+    /** The keys of a version of the deployment's secret. */
+    public static RunKeys derive(final RunConfig.Pseudonymization settings, final MasterSecret secret) {
+        return settings.aws() ? derive(settings.secretArn(), null, secret)
+                : derive(null, settings.kubernetesSecret(), secret);
+    }
+
+    private static RunKeys derive(final String secretArn, final String kubernetesSecret, final MasterSecret secret) {
+        final String described = secretArn != null ? secretArn : "Kubernetes Secret " + kubernetesSecret;
         if (secret.value().length < MIN_SECRET_BYTES) {
-            throw new ConfigException("The pseudonymization secret " + secretArn + " (version " + secret.versionId()
+            throw new ConfigException("The pseudonymization secret " + described + " (version " + secret.versionId()
                     + ") holds " + secret.value().length + " bytes; it needs a random value of at least "
                     + MIN_SECRET_BYTES + ".");
         }
@@ -70,7 +81,8 @@ public final class RunKeys {
                 hex.formatHex(derive(secret.value(), "crypto-key", 32)),
                 hex.formatHex(derive(secret.value(), "hmac-key", 32)),
                 hex.formatHex(derive(secret.value(), "shift-key", 32)),
-                new KeyPin(secretArn, secret.versionId(), hex.formatHex(derive(secret.value(), "fingerprint", 32))));
+                new KeyPin(secretArn, kubernetesSecret, secret.versionId(),
+                        hex.formatHex(derive(secret.value(), "fingerprint", 32))));
     }
 
     static byte[] derive(final byte[] secret, final String label, final int length) {
@@ -119,7 +131,7 @@ public final class RunKeys {
             throw new ConfigException("The policy uses " + String.join(" and ", policy.strategies().keyed())
                     + (policy.strategies().keyed().size() == 1 ? ", which needs" : ", which need")
                     + " a key, and the deployment has no pseudonymization secret (pseudonymization."
-                    + "secret_arn; see docs/configuration.md).");
+                    + "secret_arn, or kubernetes_secret outside AWS; see docs/configuration.md).");
         }
     }
 
@@ -138,7 +150,6 @@ public final class RunKeys {
         if (pinned.isPresent()) {
             return forPin(config, pinned.get());
         }
-        final String arn = config.pseudonymization().secretArn();
         // A retry keyed from its source run's secret version gives each value the replacement the source gave it,
         // so the two runs' output agrees. Another secret, or a source without keys, gives the current version.
         if (config.retryOf() != null) {
@@ -146,7 +157,7 @@ public final class RunKeys {
                     config.retryOf().runId());
             final Optional<KeyPin> sourcePin = store.get(source.bucket(), source.settings())
                     .map(o -> Json.read(o.data(), RunSettings.class).key());
-            if (sourcePin.isPresent() && sourcePin.get().secretArn().equals(arn)) {
+            if (sourcePin.isPresent() && names(sourcePin.get(), config.pseudonymization())) {
                 try {
                     return forPin(config, sourcePin.get());
                 } catch (final ConfigException e) {
@@ -156,7 +167,14 @@ public final class RunKeys {
                 }
             }
         }
-        return derive(arn, Secrets.get(config.pseudonymization(), arn, null));
+        return derive(config.pseudonymization(), Secrets.current(config.pseudonymization()));
+    }
+
+    /** Whether a pin is of the deployment's secret. */
+    private static boolean names(final KeyPin pin, final RunConfig.Pseudonymization settings) {
+        return settings.aws() ? settings.secretArn().equals(pin.secretArn())
+                : settings.kubernetes() && pin.secretArn() == null
+                && settings.kubernetesSecret().equals(pin.kubernetesSecret());
     }
 
     /**
@@ -165,19 +183,20 @@ public final class RunKeys {
      * not give the pinned fingerprint.
      */
     public static RunKeys forPin(final RunConfig config, final KeyPin pin) {
-        if (!pin.secretArn().equals(config.pseudonymization().secretArn())) {
+        if (!names(pin, config.pseudonymization())) {
             throw new ConfigException("Run " + config.runId() + " was started with the pseudonymization secret "
-                    + pin.secretArn() + ", and its configuration now names "
-                    + (config.pseudonymization().configured() ? config.pseudonymization().secretArn() : "none")
+                    + pin.describe() + ", and its configuration now names "
+                    + (config.pseudonymization().configured() ? config.pseudonymization().describe() : "none")
                     + ". Its keys cannot change during a run.");
         }
-        final MasterSecret secret = Secrets.get(config.pseudonymization(), pin.secretArn(), pin.versionId());
+        final MasterSecret secret = Secrets.get(config.pseudonymization(), Secrets.secretId(config.pseudonymization()),
+                pin.versionId());
         if (!pin.versionId().equals(secret.versionId())) {
-            throw new ConfigException("Secrets Manager returned version " + secret.versionId() + " of the "
+            throw new ConfigException("The secret store returned version " + secret.versionId() + " of the "
                     + "pseudonymization secret, not version " + pin.versionId() + ", which run " + config.runId()
                     + " was started with.");
         }
-        final RunKeys keys = derive(pin.secretArn(), secret);
+        final RunKeys keys = derive(config.pseudonymization(), secret);
         if (!keys.pin().fingerprint().equals(pin.fingerprint())) {
             throw new ConfigException("Version " + pin.versionId() + " of the pseudonymization secret does not give "
                     + "the key run " + config.runId() + " was started with (its fingerprint differs). Stopping "

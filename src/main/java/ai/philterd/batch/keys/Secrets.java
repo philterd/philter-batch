@@ -16,7 +16,12 @@ import java.util.function.Function;
 public final class Secrets {
 
     /** Builds the source; tests replace it. */
-    public static Function<RunConfig.Pseudonymization, SecretSource> factory = SecretsManagerSource::new;
+    public static Function<RunConfig.Pseudonymization, SecretSource> factory = Secrets::source;
+
+    /** The source the deployment's settings name. */
+    public static SecretSource source(final RunConfig.Pseudonymization settings) {
+        return settings.kubernetes() ? new KubernetesSecretSource(settings) : new SecretsManagerSource(settings);
+    }
 
     private static final Map<String, MasterSecret> READ = new ConcurrentHashMap<>();
 
@@ -45,7 +50,15 @@ public final class Secrets {
 
     /** The secret's current version. */
     public static MasterSecret current(final RunConfig.Pseudonymization settings) {
-        return get(settings, settings.secretArn(), null);
+        return get(settings, secretId(settings), null);
+    }
+
+    /**
+     * The secret's identity, which the source is asked for and what is read is held under: the ARN, or the Kubernetes
+     * Secret's name.
+     */
+    public static String secretId(final RunConfig.Pseudonymization settings) {
+        return settings.aws() ? settings.secretArn() : settings.kubernetesSecret();
     }
 
 }

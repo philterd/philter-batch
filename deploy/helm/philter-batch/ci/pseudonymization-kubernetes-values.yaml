@@ -1,0 +1,7 @@
+# Added to test-values.yaml in CI: a deployment outside AWS whose pseudonymization secret is a Kubernetes Secret.
+# Invented names; nothing is deployed.
+store:
+  endpoint: https://s3.storage.example.test
+  path_style: true
+pseudonymization:
+  kubernetesSecret: philter-batch-pseudonymization

@@ -103,6 +103,17 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{- if and .Values.pseudonymization.endpoint (not .Values.pseudonymization.secretArn) -}}
 {{- fail "pseudonymization.endpoint is set without pseudonymization.secretArn" -}}
 {{- end -}}
+{{- with .Values.pseudonymization.kubernetesSecret -}}
+{{- if $.Values.pseudonymization.secretArn -}}
+{{- fail "pseudonymization sets both secretArn and kubernetesSecret; set one" -}}
+{{- end -}}
+{{- if not $.Values.store.endpoint -}}
+{{- fail "pseudonymization.kubernetesSecret is for deployments outside AWS, whose store is S3-compatible (store.endpoint); with AWS S3, use pseudonymization.secretArn" -}}
+{{- end -}}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$" .) -}}
+{{- fail "pseudonymization.kubernetesSecret must be a Kubernetes Secret's name" -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{/* deployment.yaml: where runs keep everything. Every pod reads it. */}}
@@ -115,6 +126,9 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{- $p := dict "secret_arn" . -}}
 {{- with $.Values.pseudonymization.endpoint }}{{ $_ := set $p "endpoint" . }}{{ end -}}
 {{- $_ := set $deployment "pseudonymization" $p -}}
+{{- end -}}
+{{- with .Values.pseudonymization.kubernetesSecret -}}
+{{- $_ := set $deployment "pseudonymization" (dict "kubernetes_secret" . "directory" (include "philter-batch.pseudonymizationDirectory" $)) -}}
 {{- end -}}
 {{- toYaml $deployment -}}
 {{- end -}}
@@ -174,6 +188,31 @@ volumeMounts:
     readOnly: true
   - name: tmp
     mountPath: /tmp
+{{- include "philter-batch.pseudonymizationMount" $ctx }}
+{{- end -}}
+
+{{/* Where the pseudonymization Kubernetes Secret is mounted (RunConfig.Pseudonymization.DEFAULT_DIRECTORY). */}}
+{{- define "philter-batch.pseudonymizationDirectory" -}}
+/var/run/philter-batch/pseudonymization
+{{- end -}}
+
+{{/* The pseudonymization Kubernetes Secret's mount, when one is set: a volumeMounts entry. */}}
+{{- define "philter-batch.pseudonymizationMount" -}}
+{{- if .Values.pseudonymization.kubernetesSecret }}
+  - name: pseudonymization
+    mountPath: {{ include "philter-batch.pseudonymizationDirectory" . }}
+    readOnly: true
+{{- end }}
+{{- end -}}
+
+{{/* The pseudonymization Kubernetes Secret's volume, when one is set: a volumes entry. */}}
+{{- define "philter-batch.pseudonymizationVolume" -}}
+{{- with .Values.pseudonymization.kubernetesSecret }}
+- name: pseudonymization
+  secret:
+    secretName: {{ . }}
+    defaultMode: 0444
+{{- end }}
 {{- end -}}
 
 {{/* The memory-backed /tmp. Kubernetes mounts emptyDir without noexec, which ONNX Runtime needs. */}}

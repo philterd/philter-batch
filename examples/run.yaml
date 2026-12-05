@@ -81,3 +81,5 @@ quarantine:
 # shiftKey. None by default: a policy using them is refused. See docs/configuration.md#pseudonymization-secret.
 # pseudonymization:
 #   secret_arn: arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf
+# Outside AWS, with an S3-compatible store (store.endpoint), a mounted Kubernetes Secret instead:
+#   kubernetes_secret: philter-batch-pseudonymization

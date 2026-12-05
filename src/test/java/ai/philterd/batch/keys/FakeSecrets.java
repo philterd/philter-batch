@@ -53,7 +53,7 @@ public final class FakeSecrets implements SecretSource {
     }
 
     public static void uninstall() {
-        Secrets.factory = SecretsManagerSource::new;
+        Secrets.factory = Secrets::source;
         Secrets.forget();
     }
 

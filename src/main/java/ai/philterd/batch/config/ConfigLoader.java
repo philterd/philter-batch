@@ -149,7 +149,7 @@ public final class ConfigLoader {
         if (!deployment.store().type().equals("s3")) {
             throw new ConfigException("The deployment's store.type must be s3 (the only store in this version).");
         }
-        validatePseudonymization("The deployment's pseudonymization", deployment.pseudonymization());
+        validatePseudonymization("The deployment's pseudonymization", deployment.pseudonymization(), deployment.store());
         return deployment;
     }
 
@@ -233,7 +233,7 @@ public final class ConfigLoader {
         if (!sample.currency().matches("[A-Za-z]{1,10}")) {
             throw new ConfigException("sample.currency must be 1 to 10 letters, such as USD.");
         }
-        validatePseudonymization("pseudonymization", c.pseudonymization());
+        validatePseudonymization("pseudonymization", c.pseudonymization(), c.store());
         validateRetryOf(c);
     }
 
@@ -263,7 +263,30 @@ public final class ConfigLoader {
     public static final Pattern SECRET_ARN = Pattern.compile(
             "arn:aws[a-z-]*:secretsmanager:[a-z]{2}(-[a-z]+)+-[0-9]:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}");
 
-    private static void validatePseudonymization(final String what, final RunConfig.Pseudonymization p) {
+    /** A Kubernetes Secret's name: a DNS subdomain. */
+    static final Pattern KUBERNETES_NAME = Pattern.compile("[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?");
+
+    private static void validatePseudonymization(final String what, final RunConfig.Pseudonymization p,
+                                                 final RunConfig.Store store) {
+        if (p.aws() && p.kubernetes()) {
+            throw new ConfigException(what + " sets both secret_arn and kubernetes_secret; set one.");
+        }
+        if (p.kubernetes()) {
+            if (!KUBERNETES_NAME.matcher(p.kubernetesSecret()).matches()) {
+                throw new ConfigException(what + ".kubernetes_secret must be a Kubernetes Secret's name, such as "
+                        + "philter-batch-pseudonymization.");
+            }
+            if (!p.directory().startsWith("/")) {
+                throw new ConfigException(what + ".directory must be an absolute path.");
+            }
+            // On AWS the secret stays in Secrets Manager, out of etcd: a Kubernetes Secret is for clusters outside it.
+            if (store.endpoint() == null || store.endpoint().isBlank()) {
+                throw new ConfigException(what + ".kubernetes_secret is for deployments outside AWS, whose store is "
+                        + "S3-compatible (store.endpoint). With AWS S3, use secret_arn, a Secrets Manager secret.");
+            }
+        } else if (p.directory() != null) {
+            throw new ConfigException(what + ".directory is set without kubernetes_secret.");
+        }
         if (p.secretArn() != null && !SECRET_ARN.matcher(p.secretArn()).matches()) {
             throw new ConfigException(what + ".secret_arn must be a Secrets Manager secret's full ARN, such as "
                     + "arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf.");

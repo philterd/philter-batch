@@ -59,7 +59,7 @@ public class SetPolicyCommand implements Callable<Integer> {
                 Console.out.println("Warning: " + w.where() + " uses " + w.strategy() + ". " + w.message());
             }
             if (policy.strategies().needsKey()) {
-                Console.out.println("Keyed from the pseudonymization secret " + config.pseudonymization().secretArn()
+                Console.out.println("Keyed from the pseudonymization secret " + config.pseudonymization().describe()
                         + ": " + String.join(", ", policy.strategies().keyed()) + ".");
             }
             final String check = WorkerFactory.leftoverCheck(policy);

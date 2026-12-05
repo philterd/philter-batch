@@ -71,13 +71,13 @@ public class FpeKeyCommand implements Callable<Integer> {
             final Optional<KeyPin> pin = store.get(layout.bucket(), layout.settings())
                     .map(o -> Json.read(o.data(), RunSettings.class).key());
             final RunKeys keys = pin.isPresent() ? RunKeys.forPin(run, pin.get())
-                    : RunKeys.derive(run.pseudonymization().secretArn(), ai.philterd.batch.keys.Secrets.current(
+                    : RunKeys.derive(run.pseudonymization(), ai.philterd.batch.keys.Secrets.current(
                             run.pseudonymization()));
             final FPE fpe = keys.fpe();
             final Map<String, String> block = new LinkedHashMap<>();
             block.put("key", fpe.getKey());
             block.put("tweak", fpe.getTweak());
-            System.err.println("Version " + keys.pin().versionId() + " of " + keys.pin().secretArn()
+            System.err.println("Version " + keys.pin().versionId() + " of " + keys.pin().describe()
                     + (pin.isPresent() ? ", which run " + run.runId() + " was started with."
                     : ", the current version: run " + run.runId() + " has not started, and pins the version current "
                     + "when it does."));

@@ -89,7 +89,8 @@ jobs:
     - name: Render the chart
       run: |
         for values in "" "--set console.enabled=false" "--set networkPolicy.enabled=false" \
-            "-f deploy/helm/philter-batch/ci/pseudonymization-values.yaml"; do
+            "-f deploy/helm/philter-batch/ci/pseudonymization-values.yaml" \
+            "-f deploy/helm/philter-batch/ci/pseudonymization-kubernetes-values.yaml"; do
           helm template ci deploy/helm/philter-batch -f deploy/helm/philter-batch/ci/test-values.yaml $values > /dev/null
         done
 

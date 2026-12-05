@@ -178,12 +178,23 @@ public final class Formats {
     /**
      * The version of the pseudonymization secret a run's keys are derived from, pinned when the run is inventoried so
      * that a rotation cannot give part of a run another key.
-     * @param secretArn The secret.
-     * @param versionId The secret's {@code VersionId}.
+     * @param secretArn The Secrets Manager secret, or null.
+     * @param kubernetesSecret The Kubernetes Secret, or null. Exactly one of the two is set.
+     * @param versionId The secret's {@code VersionId}, or the Kubernetes Secret's key for the version.
      * @param fingerprint A value derived from the secret with its own HKDF label, so it identifies the key without
      *                    revealing it or any key derived from it. Hex.
      */
-    public record KeyPin(String secretArn, String versionId, String fingerprint) {
+    public record KeyPin(String secretArn, String kubernetesSecret, String versionId, String fingerprint) {
+
+        /** A Secrets Manager secret's version. */
+        public KeyPin(final String secretArn, final String versionId, final String fingerprint) {
+            this(secretArn, null, versionId, fingerprint);
+        }
+
+        /** The secret, for messages: its ARN, or the Kubernetes Secret's name. */
+        public String describe() {
+            return secretArn != null ? secretArn : "Kubernetes Secret " + kubernetesSecret;
+        }
     }
 
     /** Counts and bytes for one extension in the input. */

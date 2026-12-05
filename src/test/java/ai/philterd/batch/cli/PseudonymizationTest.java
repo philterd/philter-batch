@@ -10,6 +10,7 @@ import ai.philterd.batch.config.RunConfig;
 import ai.philterd.batch.keys.FakeSecrets;
 import ai.philterd.batch.keys.MasterSecret;
 import ai.philterd.batch.keys.RunKeys;
+import ai.philterd.batch.keys.Secrets;
 import ai.philterd.batch.run.Formats.RunSettings;
 import ai.philterd.batch.run.Formats.SampleReport;
 import ai.philterd.batch.run.Formats.TextRecord;
@@ -401,6 +402,61 @@ class PseudonymizationTest {
         assertFalse(store.get(layout.bucket(), new RunLayout("output-bucket", "out/", "shift-with-key").settings())
                 .isPresent());
         assertNoKeyMaterial();
+    }
+
+    @Test
+    void aKubernetesSecretKeysARunAsSecretsManagerDoesAndPinsItsVersion() throws Exception {
+        input(28);
+        // The same value in Secrets Manager (the fake) and in a mounted Kubernetes Secret gives the same keys.
+        assertEquals(ExitCodes.OK, process("run", "-c", config("aws-run", "").toString()));
+        final Path secret = dir.resolve("pseudonymization");
+        Files.createDirectories(secret);
+        Files.writeString(secret.resolve("v1"), V1);
+        Files.writeString(secret.resolve("current"), "v1\n");
+        Secrets.factory = Secrets::source;
+        Secrets.forget();
+        final Path policy = dir.resolve("kube-run-policy.json");
+        Files.writeString(policy, KEYED_POLICY);
+        final Path config = dir.resolve("kube-run.yaml");
+        Files.writeString(config, """
+                run_id: kube-run
+                input: {bucket: input-bucket, prefix: in/}
+                output: {bucket: output-bucket, prefix: out/}
+                store: {endpoint: "https://s3.storage.example.test", path_style: true}
+                policy: %s
+                lease: {initial_seconds: 60, renew_seconds: 10}
+                worker: {threads: 2, onnx_threads: 1}
+                inventory: {shard_target_bytes: 200}
+                sample: {enabled: false}
+                pseudonymization: {kubernetes_secret: philter-batch-pseudonymization, directory: "%s"}
+                """.formatted(policy, secret));
+        final String c = config.toString();
+        assertEquals(ExitCodes.OK, process("inventory", "-c", c));
+        final RunLayout layout = new RunLayout("output-bucket", "out/", "kube-run");
+        final ai.philterd.batch.run.Formats.KeyPin pin = Json.read(store.get(layout.bucket(), layout.settings())
+                .orElseThrow().data(), RunSettings.class).key();
+        assertEquals(new ai.philterd.batch.run.Formats.KeyPin(null, "philter-batch-pseudonymization", "v1",
+                pin.fingerprint()), pin);
+
+        // A rotation after the inventory: the run keeps v1.
+        Files.writeString(secret.resolve("v2"), V2);
+        Files.writeString(secret.resolve("current"), "v2");
+        assertEquals(ExitCodes.OK, process("run", "-c", c));
+        final Map<Integer, String[]> kube = records("kube-run");
+        assertEquals(28, kube.size());
+        final Map<Integer, String[]> aws = records("aws-run");
+        // FPE_ENCRYPT_REPLACE is deterministic under its key; CRYPTO_REPLACE draws a new nonce each time.
+        for (final Map.Entry<Integer, String[]> e : aws.entrySet()) {
+            assertEquals(e.getValue()[0], kube.get(e.getKey())[0], "record " + e.getKey());
+        }
+
+        // The pinned version gone: the run cannot resume, and says why without the value.
+        Files.delete(secret.resolve("v1"));
+        Secrets.forget();
+        logs.getBuffer().setLength(0);
+        assertEquals(ExitCodes.ERROR, process("inventory", "-c", c));
+        assertTrue(logs.toString().contains("it has no key v1"), logs.toString());
+        assertFalse(logs.toString().contains(V1) || logs.toString().contains(V2), logs.toString());
     }
 
     @Test

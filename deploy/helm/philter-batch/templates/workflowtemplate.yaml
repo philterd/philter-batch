@@ -54,6 +54,7 @@ spec:
     - name: config
       configMap:
         name: {{ $fullname }}
+    {{- include "philter-batch.pseudonymizationVolume" . | nindent 4 }}
 
   templates:
     - name: main

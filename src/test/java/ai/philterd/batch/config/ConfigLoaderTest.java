@@ -283,6 +283,31 @@ class ConfigLoaderTest {
     private static final String ARN = "arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf";
 
     @Test
+    void aKubernetesSecretIsForADeploymentOutsideAws(@TempDir final Path dir) throws Exception {
+        final String s3Compatible = "store: {type: s3, endpoint: http://store.example.test:9000, path_style: true}\n";
+        final Path file = dir.resolve("deployment.yaml");
+        Files.writeString(file, "output: {bucket: b}\n" + s3Compatible
+                + "pseudonymization: {kubernetes_secret: philter-batch-pseudonymization}\n");
+        final RunConfig.Pseudonymization p = ConfigLoader.loadDeployment(file).pseudonymization();
+        assertEquals("philter-batch-pseudonymization", p.kubernetesSecret());
+        assertEquals(RunConfig.Pseudonymization.DEFAULT_DIRECTORY, p.directory());
+        assertTrue(p.configured() && p.kubernetes() && !p.aws());
+
+        // With AWS S3, the secret stays in Secrets Manager.
+        Files.writeString(file, "output: {bucket: b}\npseudonymization: {kubernetes_secret: philter-batch-pseudonymization}\n");
+        assertTrue(assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file)).getMessage()
+                .contains("for deployments outside AWS"));
+        for (final String bad : List.of(
+                "{kubernetes_secret: philter-batch-pseudonymization, secret_arn: \"" + ARN + "\"}",
+                "{kubernetes_secret: Not_A_Name}",
+                "{kubernetes_secret: philter-batch-pseudonymization, directory: relative/path}",
+                "{directory: /var/run/elsewhere}")) {
+            Files.writeString(file, "output: {bucket: b}\n" + s3Compatible + "pseudonymization: " + bad + "\n");
+            assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file), bad);
+        }
+    }
+
+    @Test
     void thePseudonymizationSecretComesFromTheDeployment(@TempDir final Path dir) throws Exception {
         final Deployment keyed = new Deployment(DEPLOYMENT.store(), DEPLOYMENT.output(),
                 new RunConfig.Pseudonymization(ARN, null));

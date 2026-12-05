@@ -37,10 +37,9 @@ node's logs are shipped to CloudWatch Logs by default, so they outlive the run's
 ([pod logs](docs/aws.md#pod-logs)).
 
 Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a date
-filter's `shiftKey` are keyed from an AWS Secrets Manager secret, never from the policy, so an identifier such as an
-SSN gets the same format-preserving replacement, a name the same keyed token, or a patient's dates the same shift, in
-every document; see
-[strategies and keys](docs/configuration.md#strategies-and-keys).
+filter's `shiftKey` are keyed from an AWS Secrets Manager secret (outside AWS, a Kubernetes Secret), never from the
+policy, so an identifier such as an SSN gets the same format-preserving replacement, a name the same keyed token, or
+a patient's dates the same shift, in every document; see [strategies and keys](docs/configuration.md#strategies-and-keys).
 
 Redaction is probabilistic and does not catch every value; validate output against your own data before use.
 Phileas's leftover check is not run for now; see [configuration](docs/configuration.md).
@@ -118,6 +117,10 @@ line per step: `configure`, `set-policy`, `submit`, `status`, `sample-report`, `
 On AWS, the Terraform in `deploy/terraform/aws` creates a temporary environment for a run (a private VPC, an EKS
 cluster with an on-demand and a Spot node group, the VPC endpoints, the IAM roles, Argo Workflows, and the chart) and
 destroys it afterwards without touching the data. See [AWS](docs/aws.md).
+
+On another cluster, with an S3-compatible store, see [on premises](docs/on-premises.md): the store's checks and
+access key, copying the images to another registry or without a connection, and the pseudonymization secret as a
+Kubernetes Secret.
 
 `work` exits 0 when no work is left, 4 when work remains but every shard is claimed by another worker, 3
 when stopped by SIGTERM after saving progress, and 7 when the store kept failing, as in an outage. The [formats](docs/formats.md) page lists every exit code.

@@ -106,15 +106,50 @@ public record RunConfig(
 
     /**
      * The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE}, {@code HMAC_SHA256_REPLACE}, and a date
-     * filter's {@code shiftKey}: an AWS Secrets Manager secret holding one random value of at least 32 bytes, from
-     * which the keys are derived. A policy never holds a key.
-     * @param secretArn The secret's ARN. Unset: a policy using those strategies is refused.
+     * filter's {@code shiftKey}: one random value of at least 32 bytes, from which the keys are derived. A policy never
+     * holds a key. It is an AWS Secrets Manager secret ({@code secretArn}) or, for a deployment outside AWS, a
+     * Kubernetes Secret mounted into the pods ({@code kubernetesSecret}), never both. Neither: a policy using those
+     * strategies is refused.
+     * @param secretArn The Secrets Manager secret's ARN.
      * @param endpoint A Secrets Manager endpoint instead of AWS's, for testing.
+     * @param kubernetesSecret The Kubernetes Secret's name, which holds one key per version and {@code current}.
+     * @param directory Where the Kubernetes Secret is mounted; {@link #DEFAULT_DIRECTORY} when unset.
      */
-    public record Pseudonymization(String secretArn, String endpoint) {
+    public record Pseudonymization(String secretArn, String endpoint, String kubernetesSecret, String directory) {
+
+        /** Where the Helm chart mounts the Kubernetes Secret. */
+        public static final String DEFAULT_DIRECTORY = "/var/run/philter-batch/pseudonymization";
+
+        public Pseudonymization {
+            if (kubernetesSecret != null && kubernetesSecret.isBlank()) {
+                kubernetesSecret = null;
+            }
+            directory = kubernetesSecret != null && (directory == null || directory.isBlank()) ? DEFAULT_DIRECTORY
+                    : directory;
+        }
+
+        /** A Secrets Manager secret. */
+        public Pseudonymization(final String secretArn, final String endpoint) {
+            this(secretArn, endpoint, null, null);
+        }
 
         public boolean configured() {
+            return aws() || kubernetes();
+        }
+
+        /** Whether the secret is in Secrets Manager. */
+        public boolean aws() {
             return secretArn != null && !secretArn.isBlank();
+        }
+
+        /** Whether the secret is a Kubernetes Secret. */
+        public boolean kubernetes() {
+            return kubernetesSecret != null;
+        }
+
+        /** The secret, for messages: its ARN, or the Kubernetes Secret's name. */
+        public String describe() {
+            return aws() ? secretArn : "Kubernetes Secret " + kubernetesSecret;
         }
 
         /** The region in the ARN. */
