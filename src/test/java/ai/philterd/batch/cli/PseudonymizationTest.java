@@ -140,6 +140,44 @@ class PseudonymizationTest {
         return config;
     }
 
+    /**
+     * Runs three workers at once, each with one thread. Each worker's first done marker waits until all three have
+     * reached theirs (or a minute passes), holding its shard's claim, so the other workers take other shards: the
+     * shards are shared however fast the first worker is. Gives the workers' exit codes.
+     */
+    private List<Integer> threeWorkers(final String config) throws InterruptedException {
+        final Set<Thread> arrived = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        final java.util.concurrent.CountDownLatch all = new java.util.concurrent.CountDownLatch(3);
+        final ObjectStore gated = (ObjectStore) java.lang.reflect.Proxy.newProxyInstance(
+                ObjectStore.class.getClassLoader(), new Class<?>[]{ObjectStore.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("putIfAbsent") && ((String) args[1]).contains("/done/")
+                            && arrived.add(Thread.currentThread())) {
+                        all.countDown();
+                        all.await(60, java.util.concurrent.TimeUnit.SECONDS);
+                    }
+                    try {
+                        return method.invoke(store, args);
+                    } catch (final java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+        Common.storeFactory = s -> gated;
+        try {
+            final List<Thread> workers = new ArrayList<>();
+            final List<Integer> exits = java.util.Collections.synchronizedList(new ArrayList<>());
+            for (int i = 0; i < 3; i++) {
+                workers.add(Thread.ofPlatform().start(() -> exits.add(PhilterBatch.execute("work", "-c", config,
+                        "--threads", "1", "--wait"))));
+            }
+            for (final Thread t : workers) {
+                t.join();
+            }
+            return exits;
+        } finally {
+            Common.storeFactory = s -> store;
+        }
+    }
+
     /** Runs a command as its own process would. */
     private static int process(final String... args) {
         ai.philterd.batch.keys.Secrets.forget();
@@ -177,22 +215,13 @@ class PseudonymizationTest {
         secrets.put("v2", V2);
 
         // Three workers at once, sharing the shards, then a resumed run that finds them done.
-        final List<Thread> workers = new ArrayList<>();
-        final List<Integer> exits = java.util.Collections.synchronizedList(new ArrayList<>());
-        for (int i = 0; i < 3; i++) {
-            workers.add(Thread.ofPlatform().start(() -> exits.add(PhilterBatch.execute("work", "-c", c,
-                    "--threads", "1", "--wait"))));
-        }
-        for (final Thread t : workers) {
-            t.join();
-        }
-        assertEquals(List.of(0, 0, 0), exits);
+        assertEquals(List.of(0, 0, 0), threeWorkers(c));
         final Set<String> holders = new HashSet<>();
         for (final ObjectInfo done : store.list(layout.bucket(), layout.donePrefix())) {
             holders.add(Json.read(store.get(layout.bucket(), done.key()).orElseThrow().data(),
                     ai.philterd.batch.run.Formats.DoneMarker.class).holder());
         }
-        assertTrue(holders.size() > 1, "the shards were shared: " + holders);
+        assertEquals(3, holders.size(), "each worker did a shard: " + holders);
         assertEquals(ExitCodes.OK, process("run", "-c", c));
 
         final Map<Integer, String[]> records = records("keyed-run");
@@ -262,23 +291,14 @@ class PseudonymizationTest {
         input(28);
         final String c = config("hmac-run", "", HMAC_POLICY).toString();
         assertEquals(ExitCodes.OK, process("inventory", "-c", c));
-        final List<Thread> workers = new ArrayList<>();
-        final List<Integer> exits = java.util.Collections.synchronizedList(new ArrayList<>());
-        for (int i = 0; i < 3; i++) {
-            workers.add(Thread.ofPlatform().start(() -> exits.add(PhilterBatch.execute("work", "-c", c,
-                    "--threads", "1", "--wait"))));
-        }
-        for (final Thread t : workers) {
-            t.join();
-        }
-        assertEquals(List.of(0, 0, 0), exits);
+        assertEquals(List.of(0, 0, 0), threeWorkers(c));
         final RunLayout layout = new RunLayout("output-bucket", "out/", "hmac-run");
         final Set<String> holders = new HashSet<>();
         for (final ObjectInfo done : store.list(layout.bucket(), layout.donePrefix())) {
             holders.add(Json.read(store.get(layout.bucket(), done.key()).orElseThrow().data(),
                     ai.philterd.batch.run.Formats.DoneMarker.class).holder());
         }
-        assertTrue(holders.size() > 1, "the shards were shared: " + holders);
+        assertEquals(3, holders.size(), "each worker did a shard: " + holders);
         assertEquals(ExitCodes.OK, process("finalize", "-c", c));
 
         // Every record's tokens are the ones the documented recipe gives: the same value, the same token, everywhere.
@@ -344,23 +364,14 @@ class PseudonymizationTest {
         }
         final String c = config("shift-run", "", SHIFT_POLICY).toString();
         assertEquals(ExitCodes.OK, process("inventory", "-c", c));
-        final List<Thread> workers = new ArrayList<>();
-        final List<Integer> exits = java.util.Collections.synchronizedList(new ArrayList<>());
-        for (int i = 0; i < 3; i++) {
-            workers.add(Thread.ofPlatform().start(() -> exits.add(PhilterBatch.execute("work", "-c", c,
-                    "--threads", "1", "--wait"))));
-        }
-        for (final Thread t : workers) {
-            t.join();
-        }
-        assertEquals(List.of(0, 0, 0), exits);
+        assertEquals(List.of(0, 0, 0), threeWorkers(c));
         final RunLayout layout = new RunLayout("output-bucket", "out/", "shift-run");
         final Set<String> holders = new HashSet<>();
         for (final ObjectInfo done : store.list(layout.bucket(), layout.donePrefix())) {
             holders.add(Json.read(store.get(layout.bucket(), done.key()).orElseThrow().data(),
                     ai.philterd.batch.run.Formats.DoneMarker.class).holder());
         }
-        assertTrue(holders.size() > 1, "the shards were shared: " + holders);
+        assertEquals(3, holders.size(), "each worker did a shard: " + holders);
         assertEquals(ExitCodes.OK, process("finalize", "-c", c));
 
         // Every record's date is where the documented recipe puts it: one SSN, one offset, everywhere.

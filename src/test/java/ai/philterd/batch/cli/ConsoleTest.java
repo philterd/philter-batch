@@ -697,10 +697,26 @@ class ConsoleTest {
                 }
                 return pending[at++];
             }
+
+            // One byte at a time: the default fills the buffer, waiting for keys the screen has not asked for yet.
+            @Override
+            public int read(final byte[] b, final int off, final int len) throws java.io.IOException {
+                if (len == 0) {
+                    return 0;
+                }
+                final int c = read();
+                if (c < 0) {
+                    return -1;
+                }
+                b[off] = (byte) c;
+                return 1;
+            }
         };
-        final org.jline.terminal.Terminal terminal = org.jline.terminal.TerminalBuilder.builder().system(false)
-                .streams(keys, screen)
-                .type("xterm-256color").size(new org.jline.terminal.Size(100, 30)).build();
+        // Built directly, so output is written to the stream as it is flushed. TerminalBuilder can give a terminal on a
+        // pseudo-terminal whose output a thread copies to the stream, and closing it can lose what is not yet copied.
+        final org.jline.terminal.Terminal terminal = new org.jline.terminal.impl.ExternalTerminal("test",
+                "xterm-256color", keys, screen, StandardCharsets.UTF_8);
+        terminal.setSize(new org.jline.terminal.Size(100, 30));
         final TuiCommand.Terminals original = TuiCommand.terminals;
         TuiCommand.terminals = () -> terminal;
         Console.terminal = () -> true;
@@ -708,11 +724,6 @@ class ConsoleTest {
             assertEquals(ExitCodes.OK, exec("tui", "--interval", "2"));
         } finally {
             TuiCommand.terminals = original;
-        }
-        // The test terminal copies output to the stream on its own thread, which can lag the command's return.
-        final long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
-        while (!screen.toString(StandardCharsets.UTF_8).contains("\u001b[?1049l") && System.nanoTime() < deadline) {
-            Thread.sleep(20);
         }
         final String drawn = screen.toString(StandardCharsets.UTF_8);
         assertTrue(drawn.contains("Philter Batch: runs in s3://output-bucket/out/runs/"), drawn);
