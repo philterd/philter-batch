@@ -263,6 +263,31 @@ class ConfigLoaderTest {
     }
 
     @Test
+    void theStoreTypeAndItsSettingsAreChecked(@TempDir final Path dir) throws Exception {
+        final java.util.function.Function<String, String> refused = store -> assertThrows(ConfigException.class,
+                () -> ConfigLoader.parse(MINIMAL + "store: " + store + "\n")).getMessage();
+        assertEquals("store.type 'gcs' is not a store type; use s3.", refused.apply("{type: gcs}"));
+        assertEquals("s3", ConfigLoader.parse(MINIMAL + "store: {type: S3}\n").store().type());
+        assertEquals("store.endpoint must be an http or https URL, such as https://s3.storage.example.test.",
+                refused.apply("{endpoint: s3.storage.example.test}"));
+        assertEquals("store.endpoint must be an http or https URL, such as https://s3.storage.example.test.",
+                refused.apply("{endpoint: \"ftp://s3.storage.example.test\"}"));
+        assertEquals("store.endpoint must be an http or https URL, such as https://s3.storage.example.test.",
+                refused.apply("{endpoint: \"https://bad host\"}"));
+        assertEquals("store.region must be a region's name, such as us-east-1.", refused.apply("{region: \"us east\"}"));
+        // An S3-compatible store may name its own region.
+        assertEquals("garage", ConfigLoader.parse(MINIMAL
+                + "store: {region: garage, endpoint: \"http://garage.storage:3900\", path_style: true}\n").store().region());
+
+        final Path file = dir.resolve("deployment.yaml");
+        Files.writeString(file, "output: {bucket: b}\nstore: {type: azure}\n");
+        assertEquals("The deployment's store.type 'azure' is not a store type; use s3.",
+                assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file)).getMessage());
+        Files.writeString(file, "output: {bucket: b}\nstore: {endpoint: \"not a url\"}\n");
+        assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file));
+    }
+
+    @Test
     void readsADeploymentFile(@TempDir final Path dir) throws Exception {
         final Path file = dir.resolve("deployment.yaml");
         Files.writeString(file, "store: {type: s3, endpoint: http://store.example.test:9000, path_style: true}\n"

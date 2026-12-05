@@ -24,13 +24,11 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -43,18 +41,16 @@ import java.util.concurrent.Future;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the S3 store, the coordination, and a whole run against RustFS, an S3-compatible server that enforces
  * conditional PutObject the way S3 does. MinIO also enforced it when checked on 2026-11-25 (412 on a repeated
  * {@code If-None-Match: *} and on a stale {@code If-Match}), but its images are no longer publicly pullable, so CI
- * cannot use it.
+ * cannot use it. The store contract runs against it too.
  */
 @Testcontainers
-class S3ObjectStoreIT {
+class S3ObjectStoreIT extends ObjectStoreContract {
 
     private static final String IMAGE = "rustfs/rustfs:1.0.6";
     private static final String ACCESS = "testaccesskey";
@@ -104,65 +100,24 @@ class S3ObjectStoreIT {
         }
     }
 
+    @Override
+    protected ObjectStore store() {
+        return store;
+    }
+
+    @Override
+    protected String bucket() {
+        return "scratch";
+    }
+
     private static byte[] b(final String s) {
         return s.getBytes(StandardCharsets.UTF_8);
     }
 
     @Test
-    void enforcesConditionalWrites() {
-        final PutResult first = store.putIfAbsent("scratch", "cond/a", b("one"), "text/plain");
-        assertNotNull(first.etag());
-        assertNotNull(first.serverTime(), "the store's Date header is the lease clock");
-        assertThrows(PreconditionFailedException.class, () -> store.putIfAbsent("scratch", "cond/a", b("two"), "text/plain"));
-        assertThrows(PreconditionFailedException.class, () -> store.putIfMatch("scratch", "cond/a", b("two"), "text/plain",
-                "\"00000000000000000000000000000000\""));
-        assertThrows(PreconditionFailedException.class, () -> store.putIfMatch("scratch", "cond/absent", b("two"),
-                "text/plain", first.etag()));
-        final PutResult second = store.putIfMatch("scratch", "cond/a", b("two"), "text/plain", first.etag());
-        assertThrows(PreconditionFailedException.class, () -> store.putIfMatch("scratch", "cond/a", b("three"),
-                "text/plain", first.etag()));
-        assertEquals("two", new String(store.get("scratch", "cond/a").orElseThrow().data(), StandardCharsets.UTF_8));
-        assertEquals(second.etag(), store.get("scratch", "cond/a").orElseThrow().etag());
-        assertTrue(store.get("scratch", "cond/missing").isEmpty());
-        assertThrows(PreconditionFailedException.class, () -> store.getIfMatch("scratch", "cond/a", first.etag()));
-        assertThrows(ObjectNotFoundException.class, () -> store.getIfMatch("scratch", "cond/missing", first.etag()));
-        final Instant serverTime = store.serverTime("scratch");
-        assertTrue(Duration.between(Instant.now(), serverTime).abs().toSeconds() < 30);
-    }
-
-    @Test
-    void readsRangesAndLists() throws Exception {
-        final String etag = store.put("scratch", "range/k", b("0123456789"), "text/plain").etag();
-        try (InputStream in = store.openRange("scratch", "range/k", etag, 2, 4)) {
-            assertEquals("234", new String(in.readAllBytes(), StandardCharsets.UTF_8));
-        }
-        try (InputStream in = store.openRange("scratch", "range/k", etag, 8, 100)) {
-            assertEquals("89", new String(in.readAllBytes(), StandardCharsets.UTF_8));
-        }
-        assertThrows(PreconditionFailedException.class, () -> store.openRange("scratch", "range/k", "\"stale\"", 0, 1));
-        store.put("scratch", "range/j", b("x"), "text/plain");
-        assertEquals(List.of("range/j", "range/k"), store.list("scratch", "range/").stream().map(ObjectInfo::key).toList());
-        store.delete("scratch", "range/j");
-        store.delete("scratch", "range/never-existed");
-        assertEquals(1, store.list("scratch", "range/").size());
-
-        // Only the folders directly under the prefix, from the server's delimiter listing.
-        store.put("scratch", "runs/b/x/y", b("x"), "text/plain");
-        store.put("scratch", "runs/a/x", b("x"), "text/plain");
-        store.put("scratch", "runs/loose", b("x"), "text/plain");
-        assertEquals(List.of("runs/a/", "runs/b/"), store.listPrefixes("scratch", "runs/"));
-    }
-
-    @Test
-    void composesSmallAndLargeSources() {
-        // Small sources: streamed through this process.
-        store.put("scratch", "compose/a", b("alpha,"), "text/plain");
-        store.put("scratch", "compose/b", b(""), "text/plain");
-        store.put("scratch", "compose/c", b("gamma"), "text/plain");
-        store.compose("scratch", "compose/out", List.of("compose/a", "compose/b", "compose/c"), "text/plain");
-        assertEquals("alpha,gamma", new String(store.get("scratch", "compose/out").orElseThrow().data(),
-                StandardCharsets.UTF_8));
+    void composesLargeSourcesServerSide() {
         // One source: a server-side copy.
+        store.put("scratch", "compose/c", b("gamma"), "text/plain");
         store.compose("scratch", "compose/one", List.of("compose/c"), "text/plain");
         assertEquals("gamma", new String(store.get("scratch", "compose/one").orElseThrow().data(), StandardCharsets.UTF_8));
         // Sources over S3's minimum part size: copied server-side as parts.
@@ -177,10 +132,6 @@ class S3ObjectStoreIT {
         assertEquals(big.length * 2 + 3, out.length);
         assertArrayEquals(big, Arrays.copyOfRange(out, 0, big.length));
         assertArrayEquals(big, Arrays.copyOfRange(out, big.length, big.length * 2));
-        assertThrows(ObjectNotFoundException.class, () -> store.compose("scratch", "compose/x",
-                List.of("compose/missing"), "text/plain"));
-        store.compose("scratch", "compose/empty", List.of(), "text/plain");
-        assertEquals(0, store.get("scratch", "compose/empty").orElseThrow().data().length);
     }
 
     @Test

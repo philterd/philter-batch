@@ -14,6 +14,7 @@ import ai.philterd.batch.gate.Gates.Gate;
 import ai.philterd.batch.run.Formats.SampleReport;
 import ai.philterd.batch.run.RunLayout;
 import ai.philterd.batch.store.ObjectStore;
+import ai.philterd.batch.store.ObjectStores;
 import ai.philterd.batch.tui.Key;
 import ai.philterd.batch.tui.KeyReader;
 import ai.philterd.batch.tui.Tui;
@@ -178,7 +179,8 @@ public class TuiCommand implements Callable<Integer> {
 
         @Override
         public String where() {
-            return "s3://" + deployment.output().bucket() + "/" + RunLayout.runsPrefix(deployment.output().prefix());
+            return ObjectStores.uri(deployment.store(), deployment.output().bucket(),
+                    RunLayout.runsPrefix(deployment.output().prefix()));
         }
 
         @Override

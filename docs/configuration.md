@@ -22,14 +22,26 @@ Workers check their configuration against the settings the run was inventoried w
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `store.type` | `s3` | The object store. S3 is the only one in this version. |
-| `store.region` | the SDK's default | The AWS region. |
-| `store.endpoint` | AWS | An S3-compatible endpoint instead of AWS. The store must enforce `If-None-Match: *` and `If-Match` on PutObject; check it with `check-store`. |
-| `store.path_style` | `false` | Path-style addressing, which S3-compatible stores usually need. |
+| `store.type` | `s3` | The object store: `s3`, for Amazon S3 or an S3-compatible store, is the only one in this version. Each type takes its own settings below. |
+| `store.region` | the SDK's default | `s3`: the region, such as `us-east-1`, or the name an S3-compatible store uses. |
+| `store.endpoint` | AWS | `s3`: an S3-compatible endpoint instead of AWS, as an `http` or `https` URL. |
+| `store.path_style` | `false` | `s3`: path-style addressing, which S3-compatible stores usually need. |
 
 Credentials come from the AWS SDK's default chain: EKS Pod Identity, IRSA, an instance profile, or the
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` environment variables. The identity needs read access to the
 input and read, write, and delete access under the output prefix.
+
+Workers coordinate through the store alone, so a store must:
+
+- refuse a create-if-absent write (`If-None-Match: *` on S3) when the object exists;
+- refuse a write-if-match (`If-Match`) when the object has changed or does not exist, and let only one of two
+  concurrent conditional writes to an object succeed;
+- refuse a read with `If-Match` once the object has changed, for whole objects and byte ranges, with the ETags its
+  listing returns;
+- give its time in each response (the `Date` header), which leases are timed by.
+
+`check-store` checks the conditional writes and the clock difference. Deletes are not conditional, and the same
+bytes written again may or may not keep their ETag; Philter Batch depends on neither.
 
 ## Output
 

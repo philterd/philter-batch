@@ -8,6 +8,7 @@ import ai.philterd.batch.config.Deployment;
 import ai.philterd.batch.console.KubernetesWorkflows;
 import ai.philterd.batch.console.Workflows;
 import ai.philterd.batch.store.ObjectStore;
+import ai.philterd.batch.store.ObjectStores;
 import picocli.CommandLine.Option;
 
 import java.io.IOException;
@@ -66,7 +67,7 @@ public class Console {
 
     /** The bucket URI of a key, for messages. */
     static String uri(final Deployment d, final String key) {
-        return "s3://" + d.output().bucket() + "/" + key;
+        return ObjectStores.uri(d.store(), d.output().bucket(), key);
     }
 
 }

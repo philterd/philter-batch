@@ -49,9 +49,10 @@ public class CheckStoreCommand implements Callable<Integer> {
             final PutResult first = store.putIfAbsent(layout.bucket(), key, one, "text/plain");
             ok &= expectRefused("create-if-absent on an existing object",
                     () -> store.putIfAbsent(layout.bucket(), key, two, "text/plain"));
-            ok &= expectRefused("write-if-match with a stale ETag", () -> store.putIfMatch(layout.bucket(), key, two,
-                    "text/plain", "\"00000000000000000000000000000000\""));
+            // A stale ETag the store itself issued, since each store has its own form of ETag.
             store.putIfMatch(layout.bucket(), key, two, "text/plain", first.etag());
+            ok &= expectRefused("write-if-match with a stale ETag", () -> store.putIfMatch(layout.bucket(), key, one,
+                    "text/plain", first.etag()));
             ok &= expectRefused("write-if-match on a missing object", () -> store.putIfMatch(layout.bucket(),
                     key + "-absent", two, "text/plain", first.etag()));
             final StoreClock storeClock = new StoreClock(store, layout.bucket(), clock, Duration.ofDays(3650));

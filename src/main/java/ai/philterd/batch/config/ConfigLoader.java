@@ -15,6 +15,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -146,9 +148,7 @@ public final class ConfigLoader {
         if (deployment == null || deployment.output() == null || blank(deployment.output().bucket())) {
             throw new ConfigException("The deployment file " + path + " needs output.bucket.");
         }
-        if (!deployment.store().type().equals("s3")) {
-            throw new ConfigException("The deployment's store.type must be s3 (the only store in this version).");
-        }
+        validateStore("The deployment's store", deployment.store());
         validatePseudonymization("The deployment's pseudonymization", deployment.pseudonymization(), deployment.store());
         return deployment;
     }
@@ -162,9 +162,7 @@ public final class ConfigLoader {
         if (c.runId() == null || !RUN_ID.matcher(c.runId()).matches()) {
             throw new ConfigException("run_id is required: letters, digits, '.', '_', and '-', up to 64 characters.");
         }
-        if (!c.store().type().equals("s3")) {
-            throw new ConfigException("store.type must be s3 (the only store in this version).");
-        }
+        validateStore("store", c.store());
         if (c.input() == null || blank(c.input().bucket())) {
             throw new ConfigException("input.bucket is required.");
         }
@@ -262,6 +260,39 @@ public final class ConfigLoader {
     /** A Secrets Manager secret's ARN, as AWS gives it: the name ends in a hyphen and six random characters. */
     public static final Pattern SECRET_ARN = Pattern.compile(
             "arn:aws[a-z-]*:secretsmanager:[a-z]{2}(-[a-z]+)+-[0-9]:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}");
+
+    /** An S3 region's name. AWS's look like us-east-1; an S3-compatible store may use its own, such as garage. */
+    private static final Pattern S3_REGION = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    /** The store's type, and the settings that type takes. */
+    private static void validateStore(final String what, final RunConfig.Store store) {
+        if (!RunConfig.Store.TYPES.contains(store.type())) {
+            throw new ConfigException(what + ".type '" + store.type() + "' is not a store type; use "
+                    + String.join(" or ", RunConfig.Store.TYPES) + ".");
+        }
+        switch (store.type()) {
+            case "s3" -> {
+                if (store.region() != null && !S3_REGION.matcher(store.region()).matches()) {
+                    throw new ConfigException(what + ".region must be a region's name, such as us-east-1.");
+                }
+                if (store.endpoint() != null && !httpUrl(store.endpoint())) {
+                    throw new ConfigException(what + ".endpoint must be an http or https URL, such as "
+                            + "https://s3.storage.example.test.");
+                }
+            }
+            default -> throw new IllegalStateException(store.type());
+        }
+    }
+
+    private static boolean httpUrl(final String value) {
+        try {
+            final URI uri = new URI(value);
+            return ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost() != null;
+        } catch (final URISyntaxException e) {
+            return false;
+        }
+    }
 
     /** A Kubernetes Secret's name: a DNS subdomain. */
     static final Pattern KUBERNETES_NAME = Pattern.compile("[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?");

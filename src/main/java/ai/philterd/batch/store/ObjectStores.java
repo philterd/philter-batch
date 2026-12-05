@@ -18,11 +18,27 @@ public final class ObjectStores {
     private ObjectStores() {
     }
 
+    /** The configured store, of one of {@link RunConfig.Store#TYPES}. */
+    public static ObjectStore create(final RunConfig.Store store, final int connections) {
+        return switch (store.type()) {
+            case "s3" -> s3(store, connections);
+            default -> throw new IllegalArgumentException("Unknown store type " + store.type());
+        };
+    }
+
+    /** A key's URI in the store, for messages, such as {@code s3://bucket/key}. */
+    public static String uri(final RunConfig.Store store, final String bucket, final String key) {
+        return switch (store.type()) {
+            case "s3" -> "s3://" + bucket + "/" + key;
+            default -> store.type() + "://" + bucket + "/" + key;
+        };
+    }
+
     /**
      * An S3 store with the SDK's default credentials chain, so EKS Pod Identity, IRSA, instance profiles, and
      * environment variables all work with no settings here.
      */
-    public static ObjectStore create(final RunConfig.Store store, final int connections) {
+    private static ObjectStore s3(final RunConfig.Store store, final int connections) {
         final S3ClientBuilder builder = S3Client.builder()
                 .httpClientBuilder(ApacheHttpClient.builder().maxConnections(Math.max(50, connections))
                         .connectionTimeout(Duration.ofSeconds(10)).socketTimeout(Duration.ofMinutes(2)))
