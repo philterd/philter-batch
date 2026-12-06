@@ -69,6 +69,10 @@ The image bundles the model at a pinned revision:
 docker build -t philter-batch:dev .
 ```
 
+A release image is pushed to Docker Hub by hand, never from CI, with `scripts/publish-image.sh <version>`. It refuses
+snapshot dependencies (except for a pre-release version such as `0.1.0-rc1`) or a tag already published, and scans the image with trivy before pushing. Set the digest it
+prints in `deploy/helm/philter-batch/images.yaml`.
+
 ## Run
 
 Write a configuration ([reference](docs/configuration.md), [example](examples/run.yaml)) and a Phileas policy
