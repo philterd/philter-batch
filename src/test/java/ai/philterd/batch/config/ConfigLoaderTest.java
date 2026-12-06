@@ -389,6 +389,33 @@ class ConfigLoaderTest {
     }
 
     @Test
+    void aKeyVaultSecretIsNamedByItsIdentifierWithoutAVersion(@TempDir final Path dir) throws Exception {
+        final String id = "https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization";
+        final Path file = dir.resolve("deployment.yaml");
+        final String store = "store: {type: azure, endpoint: \"https://examplestorage.blob.core.windows.net\"}\n";
+        Files.writeString(file, "output: {bucket: output}\n" + store + "pseudonymization: {azure_secret: \"" + id + "\"}\n");
+        final RunConfig.Pseudonymization p = ConfigLoader.loadDeployment(file).pseudonymization();
+        assertTrue(p.configured() && p.azure() && !p.aws() && !p.gcp() && !p.kubernetes());
+        assertEquals(id, p.describe());
+        // The sovereign clouds' Key Vault domains.
+        for (final String good : List.of("https://example-vault.vault.azure.cn/secrets/s",
+                "https://example-vault.vault.usgovcloudapi.net/secrets/s")) {
+            Files.writeString(file, "output: {bucket: output}\n" + store + "pseudonymization: {azure_secret: \"" + good + "\"}\n");
+            assertTrue(ConfigLoader.loadDeployment(file).pseudonymization().azure(), good);
+        }
+        for (final String bad : List.of("{azure_secret: philter-batch-pseudonymization}",
+                "{azure_secret: \"" + id + "/0123456789abcdef0123456789abcdef\"}",
+                "{azure_secret: \"http://example-vault.vault.azure.net/secrets/s\"}",
+                "{azure_secret: \"https://example-vault.example.com/secrets/s\"}",
+                "{azure_secret: \"https://example-vault.vault.azure.net/keys/s\"}",
+                "{azure_secret: \"https://example-vault.vault.azure.net/secrets/../other\"}",
+                "{azure_secret: \"" + id + "\", gcp_secret: projects/example-project/secrets/s}")) {
+            Files.writeString(file, "output: {bucket: output}\n" + store + "pseudonymization: " + bad + "\n");
+            assertThrows(ConfigException.class, () -> ConfigLoader.loadDeployment(file), bad);
+        }
+    }
+
+    @Test
     void thePseudonymizationSecretComesFromTheDeployment(@TempDir final Path dir) throws Exception {
         final Deployment keyed = new Deployment(DEPLOYMENT.store(), DEPLOYMENT.output(),
                 new RunConfig.Pseudonymization(ARN, null));

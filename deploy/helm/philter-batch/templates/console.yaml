@@ -71,6 +71,9 @@ spec:
       labels:
         {{- include "philter-batch.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: console
+        {{- if include "philter-batch.azure" . }}
+        azure.workload.identity/use: "true"
+        {{- end }}
     spec:
       serviceAccountName: {{ include "philter-batch.consoleServiceAccountName" . }}
       # sleep ignores SIGTERM, and there is nothing to save.

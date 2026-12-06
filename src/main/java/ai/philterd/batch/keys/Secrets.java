@@ -21,7 +21,8 @@ public final class Secrets {
     /** The source the deployment's settings name. */
     public static SecretSource source(final RunConfig.Pseudonymization settings) {
         return settings.kubernetes() ? new KubernetesSecretSource(settings)
-                : settings.gcp() ? new GoogleSecretManagerSource(settings) : new SecretsManagerSource(settings);
+                : settings.gcp() ? new GoogleSecretManagerSource(settings)
+                : settings.azure() ? new AzureKeyVaultSource(settings) : new SecretsManagerSource(settings);
     }
 
     private static final Map<String, MasterSecret> READ = new ConcurrentHashMap<>();
@@ -56,11 +57,12 @@ public final class Secrets {
 
     /**
      * The secret's identity, which the source is asked for and what is read is held under: the ARN, the Secret
-     * Manager name, or the Kubernetes Secret's name.
+     * Manager name, the Key Vault identifier, or the Kubernetes Secret's name.
      */
     public static String secretId(final RunConfig.Pseudonymization settings) {
         return settings.aws() ? settings.secretArn()
-                : settings.gcp() ? settings.gcpSecret() : settings.kubernetesSecret();
+                : settings.gcp() ? settings.gcpSecret()
+                : settings.azure() ? settings.azureSecret() : settings.kubernetesSecret();
     }
 
 }

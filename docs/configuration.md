@@ -45,8 +45,8 @@ container; the console needs Storage Blob Data Contributor on the output contain
 containers, not the account. Composing a document copies its pieces server-side with Put Block From URL, authorized
 with the identity's own token, so no SAS or key is involved. One blob takes at most 50,000 blocks, so a document
 may have at most 50,000 pieces (segments, or parts of a JSONL file), with each piece over 4000 MiB counting as
-several; past that, finalize stops with an error naming the limit. Keyed strategies on Azure need a pseudonymization
-secret, which Philter Batch cannot yet read from Azure Key Vault.
+several; past that, finalize stops with an error naming the limit. On AKS, see [Azure](azure.md), which also limits
+each role to its prefix with a condition.
 
 Workers coordinate through the store alone, so a store must:
 
@@ -181,16 +181,17 @@ Matching is on the exact string, so `Avery Example` and `A. Example` get differe
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without one of `secret_arn`, `gcp_secret`, and `kubernetes_secret`, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
+| `pseudonymization.secret_arn` | none | The AWS Secrets Manager secret the keys come from, by its full ARN. Without one of `secret_arn`, `gcp_secret`, `azure_secret`, and `kubernetes_secret`, a policy using `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, or a `shiftKey` is refused. In a deployment the chart sets it (`pseudonymization.secretArn`). |
 | `pseudonymization.gcp_secret` | none | The Google Secret Manager secret the keys come from, by resource name: `projects/PROJECT/secrets/NAME`, with the project's ID or number. Read with Application Default Credentials (on GKE, the pod's Google service account through Workload Identity). In a deployment the chart sets it (`pseudonymization.gcpSecret`). See [Google Cloud](gcp.md#the-pseudonymization-secret). |
-| `pseudonymization.endpoint` | the cloud's | The secrets service's endpoint instead of the cloud's, for testing. With `secret_arn` or `gcp_secret` only. |
-| `pseudonymization.kubernetes_secret` | none | Outside AWS and Google Cloud only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused unless the store is `s3` with a `store.endpoint`, and with `secret_arn` or `gcp_secret`. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
+| `pseudonymization.azure_secret` | none | The Azure Key Vault secret the keys come from, by its identifier without a version: `https://VAULT.vault.azure.net/secrets/NAME` (or the Azure China or Azure Government Key Vault domain). Read with `DefaultAzureCredential` (on AKS, the pod's managed identity through Workload Identity). In a deployment the chart sets it (`pseudonymization.azureSecret`). See [Azure](azure.md#the-pseudonymization-secret). |
+| `pseudonymization.endpoint` | the cloud's | The secrets service's endpoint instead of the cloud's, for testing. With `secret_arn`, `gcp_secret`, or `azure_secret` only. |
+| `pseudonymization.kubernetes_secret` | none | Outside AWS, Google Cloud, and Azure only: a Kubernetes Secret the keys come from, by name, mounted into the pods. Refused unless the store is `s3` with a `store.endpoint`, and with any of the others. In a deployment the chart sets it (`pseudonymization.kubernetesSecret`). See [A Kubernetes Secret](#a-kubernetes-secret). |
 | `pseudonymization.directory` | `/var/run/philter-batch/pseudonymization` | Where the Kubernetes Secret is mounted. |
 
 The secret holds one random value of at least 32 bytes: its binary value, or its string's UTF-8 bytes. The Terraform
 can create one (`create_pseudonymization_secret`, see [AWS](aws.md#variables) and [Google Cloud](gcp.md#deploy-with-terraform));
 to make one yourself, store a random value such as `openssl rand -base64 48`. A Secret Manager version's data is used
-exactly as stored, and its checksum is checked. Turn off automatic rotation: a new version gives later runs other keys, and
+exactly as stored, and its checksum is checked. A Key Vault secret's value is its text's UTF-8 bytes. Turn off automatic rotation: a new version gives later runs other keys, and
 Philter Batch has no rotation function.
 
 Philter Batch derives each key from the value with HKDF-SHA256 (RFC 5869), with no salt and one `info` label per

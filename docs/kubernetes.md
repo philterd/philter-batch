@@ -357,7 +357,8 @@ are per-cluster and required:
 
 With a pseudonymization secret (`pseudonymization.secretArn`), `networkPolicy.secretsManager.to` is required too:
 the addresses of the VPC's `secretsmanager` interface endpoint, such as the VPC's CIDR. GKE's destinations, the
-metadata server included, are in [Google Cloud](gcp.md#network-policy). A Kubernetes Secret
+metadata server included, are in [Google Cloud](gcp.md#network-policy), and AKS's, Entra ID included, in
+[Azure](azure.md#network-policy). A Kubernetes Secret
 (`pseudonymization.kubernetesSecret`) is mounted, so it needs no egress.
 
 With EKS Pod Identity, pods get credentials from the agent on each node at `169.254.170.23`, port 80: add it to
@@ -395,15 +396,16 @@ because Argo's executor does not read it from the image.
 | `image.digest` | from `images.yaml` | `sha256:...`. Recorded in `_SUCCESS`. Required while `images.yaml` has none. |
 | `image.pullPolicy` | `IfNotPresent` | |
 | `imagePullSecrets` | `[]` | |
-| `store.type`, `region`, `endpoint`, `path_style` | `s3`, the SDK's region, AWS, `false` | The store, as in a run's configuration: `s3` or `gcs` ([Google Cloud](gcp.md)). `region` and `path_style` are for `s3` only. |
+| `store.type`, `region`, `endpoint`, `path_style` | `s3`, the SDK's region, AWS, `false` | The store, as in a run's configuration: `s3`, `gcs` ([Google Cloud](gcp.md)), or `azure` ([Azure](azure.md), which requires `endpoint`). `region` and `path_style` are for `s3` only. |
 | `output.bucket` | none, required | The bucket runs write to. |
 | `output.prefix` | `philter-batch/` | Each run writes under `<prefix>runs/<run_id>/`. |
-| `serviceAccount.create`, `name`, `annotations` | `true`, the release's full name, `{}` | The workflow's pods. On GKE, `iam.gke.io/gcp-service-account` names their Google service account. |
-| `credentialsSecret` | none | A Secret with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, when workload identity is not used. Refused with a `gcs` store. |
+| `serviceAccount.create`, `name`, `annotations` | `true`, the release's full name, `{}` | The workflow's pods. On GKE, `iam.gke.io/gcp-service-account` names their Google service account; on AKS, `azure.workload.identity/client-id` names their managed identity, and the chart labels the pods for Workload Identity. |
+| `credentialsSecret` | none | A Secret with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, when workload identity is not used. Refused with a `gcs` or `azure` store. |
 | `pseudonymization.secretArn` | none | The Secrets Manager secret that keys `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a date filter's `shiftKey`, by full ARN ([configuration](configuration.md#pseudonymization-secret)). The chart holds only the ARN; the workflow's service account needs `secretsmanager:GetSecretValue` on it. |
 | `pseudonymization.gcpSecret` | none | The Secret Manager secret that keys those strategies on Google Cloud, by resource name (`projects/PROJECT/secrets/NAME`). The chart holds only the name; the workflow's Google service account needs `roles/secretmanager.secretAccessor` on it ([Google Cloud](gcp.md#the-pseudonymization-secret)). |
+| `pseudonymization.azureSecret` | none | The Key Vault secret that keys those strategies on Azure, by its identifier without a version (`https://VAULT.vault.azure.net/secrets/NAME`). The chart holds only the identifier; the workflow's managed identity needs Key Vault Secrets User on it ([Azure](azure.md#the-pseudonymization-secret)). |
 | `pseudonymization.endpoint` | the cloud's | The secrets service's endpoint instead of the cloud's, for testing. |
-| `pseudonymization.kubernetesSecret` | none | Outside AWS and Google Cloud only (an `s3` store with `store.endpoint`): an existing Secret in the release namespace that keys those strategies instead, mounted read-only into the pods ([a Kubernetes Secret for the keys](#a-kubernetes-secret-for-the-keys)). |
+| `pseudonymization.kubernetesSecret` | none | Outside AWS, Google Cloud, and Azure only (an `s3` store with `store.endpoint`): an existing Secret in the release namespace that keys those strategies instead, mounted read-only into the pods ([a Kubernetes Secret for the keys](#a-kubernetes-secret-for-the-keys)). |
 | `console.enabled` | `true` | |
 | `console.serviceAccount.create`, `name`, `annotations` | `true`, `<full name>-console`, `{}` | The console. |
 | `console.cpu`, `memory` | `1`, `1Gi` | |
@@ -433,6 +435,7 @@ because Argo's executor does not read it from the image.
 | `networkPolicy.dns` | `kube-dns` and `node-local-dns` in `kube-system` | The cluster's DNS pods, and NodeLocal DNSCache's. |
 | `networkPolicy.kubernetesApi.to`, `ports` | none, `443/TCP` | Required when enabled. |
 | `networkPolicy.objectStore.to`, `ports` | none, `443/TCP` | Required when enabled. |
-| `networkPolicy.secretsManager.to`, `ports` | none, `443/TCP` | Required when enabled with `pseudonymization.secretArn` or `gcpSecret`. |
+| `networkPolicy.secretsManager.to`, `ports` | none, `443/TCP` | Required when enabled with `pseudonymization.secretArn`, `gcpSecret`, or `azureSecret`. |
 | `networkPolicy.metadataServer.to`, `ports` | none | GKE's metadata server. Required when enabled with a `gcs` store or `pseudonymization.gcpSecret` ([Google Cloud](gcp.md#network-policy)). |
+| `networkPolicy.entraId.to`, `ports` | none, `443/TCP` | Microsoft Entra ID, for Workload Identity's tokens. Required when enabled with an `azure` store or `pseudonymization.azureSecret` ([Azure](azure.md#network-policy)). |
 | `networkPolicy.extraEgress` | `[]` | Further egress rules. |

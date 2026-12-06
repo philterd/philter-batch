@@ -59,13 +59,13 @@ public final class RunKeys {
 
     /** The keys of a Secrets Manager secret's version. */
     public static RunKeys derive(final String secretArn, final MasterSecret secret) {
-        return derive(new KeyPin(secretArn, null, secret.versionId(), null, null), secret);
+        return derive(new KeyPin(secretArn, null, secret.versionId(), null, null, null), secret);
     }
 
     /** The keys of a version of the deployment's secret. */
     public static RunKeys derive(final RunConfig.Pseudonymization settings, final MasterSecret secret) {
         return derive(new KeyPin(settings.aws() ? settings.secretArn() : null, settings.kubernetesSecret(),
-                secret.versionId(), null, settings.gcpSecret()), secret);
+                secret.versionId(), null, settings.gcpSecret(), settings.azureSecret()), secret);
     }
 
     /** The keys of the version, pinned to the secret {@code which} names. */
@@ -83,7 +83,8 @@ public final class RunKeys {
                 hex.formatHex(derive(secret.value(), "hmac-key", 32)),
                 hex.formatHex(derive(secret.value(), "shift-key", 32)),
                 new KeyPin(which.secretArn(), which.kubernetesSecret(), secret.versionId(),
-                        hex.formatHex(derive(secret.value(), "fingerprint", 32)), which.gcpSecret()));
+                        hex.formatHex(derive(secret.value(), "fingerprint", 32)), which.gcpSecret(),
+                        which.azureSecret()));
     }
 
     static byte[] derive(final byte[] secret, final String label, final int length) {
@@ -132,7 +133,8 @@ public final class RunKeys {
             throw new ConfigException("The policy uses " + String.join(" and ", policy.strategies().keyed())
                     + (policy.strategies().keyed().size() == 1 ? ", which needs" : ", which need")
                     + " a key, and the deployment has no pseudonymization secret (pseudonymization."
-                    + "secret_arn, gcp_secret, or kubernetes_secret outside both clouds; see docs/configuration.md).");
+                    + "secret_arn, gcp_secret, azure_secret, or kubernetes_secret outside the clouds; see "
+                    + "docs/configuration.md).");
         }
     }
 
@@ -176,7 +178,8 @@ public final class RunKeys {
         return settings.configured()
                 && java.util.Objects.equals(settings.aws() ? settings.secretArn() : null, pin.secretArn())
                 && java.util.Objects.equals(settings.kubernetesSecret(), pin.kubernetesSecret())
-                && java.util.Objects.equals(settings.gcpSecret(), pin.gcpSecret());
+                && java.util.Objects.equals(settings.gcpSecret(), pin.gcpSecret())
+                && java.util.Objects.equals(settings.azureSecret(), pin.azureSecret());
     }
 
     /**

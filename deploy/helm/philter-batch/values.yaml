@@ -15,16 +15,17 @@ imagePullSecrets: []
 # pod reads these from deployment.yaml in the ConfigMap; a run's own configuration (from the console's configure)
 # names its input and output mode.
 store:
-  type: s3                  # s3 (AWS S3 or S3-compatible) or gcs (Google Cloud Storage)
+  type: s3                  # s3 (AWS S3 or S3-compatible), gcs (Google Cloud Storage), or azure (Azure Blob Storage)
   region: ""                # s3 only; the SDK's default when empty
-  endpoint: ""              # an S3-compatible store, such as http://s3.example.internal:9000; for gcs, rarely needed
+  endpoint: ""              # an S3-compatible store, such as http://s3.example.internal:9000; for gcs, rarely needed;
+                            # for azure, required: the account's blob endpoint, https://ACCOUNT.blob.core.windows.net
   path_style: false         # s3 only
 output:
   bucket: ""                # required
   prefix: philter-batch/
 
 # The secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey
-# (docs/configuration.md). Set one of the three, or none: then a policy using those strategies is refused.
+# (docs/configuration.md). Set one of the four, or none: then a policy using those strategies is refused.
 pseudonymization:
   # On AWS: a Secrets Manager secret. The chart holds only its ARN: each pod reads the value with its own IAM role,
   # and the value is never in a Kubernetes object.
@@ -32,8 +33,11 @@ pseudonymization:
   # On Google Cloud: a Secret Manager secret, by resource name. Each pod reads the value with its own Google service
   # account through Workload Identity, and the value is never in a Kubernetes object.
   gcpSecret: ""             # for example projects/example-project/secrets/philter-batch-pseudonymization
+  # On Azure: a Key Vault secret, by its identifier without a version. Each pod reads the value with its own managed
+  # identity through Workload Identity, and the value is never in a Kubernetes object.
+  azureSecret: ""           # for example https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization
   endpoint: ""              # the secrets service's endpoint instead of the cloud's, for testing
-  # Outside AWS only (store.endpoint set): the name of an existing Secret in the release namespace, with one key per
+  # Outside the clouds only (an s3 store with store.endpoint set): the name of an existing Secret in the release namespace, with one key per
   # version (v1, v2, ...) and current, naming the version in use. It is mounted read-only into every pod. Its value
   # is in etcd: see docs/kubernetes.md for encryption at rest and access.
   kubernetesSecret: ""      # for example philter-batch-pseudonymization
@@ -47,6 +51,9 @@ serviceAccount:
   #   eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/philter-batch
   # or GKE Workload Identity with a Google service account:
   #   iam.gke.io/gcp-service-account: philter-batch-workers@example-project.iam.gserviceaccount.com
+  # or Azure Workload Identity with a user-assigned managed identity's client ID (the chart labels the pods
+  # azure.workload.identity/use when the store is azure or pseudonymization.azureSecret is set):
+  #   azure.workload.identity/client-id: 00000000-0000-0000-0000-000000000000
   # EKS Pod Identity needs no annotation: associate the role with this service account's name.
   annotations: {}
 
@@ -162,15 +169,16 @@ networkPolicy:
         protocol: TCP
   # The object store. Required when enabled. For S3 through a gateway endpoint, the CIDRs of the region's S3
   # prefix list; for an in-cluster store, a namespaceSelector and podSelector; for GCS through Private Google
-  # Access with private.googleapis.com, 199.36.153.8/30 (docs/gcp.md).
+  # Access with private.googleapis.com, 199.36.153.8/30 (docs/gcp.md); for Azure Blob Storage through a Private
+  # Endpoint, the endpoint's address (docs/azure.md).
   objectStore:
     to: []
     ports:
       - port: 443
         protocol: TCP
-  # The secrets service, when pseudonymization.secretArn or gcpSecret is set; required then. For Secrets Manager's
-  # interface endpoint, the CIDRs of the subnets the endpoint is in; for Secret Manager through Private Google
-  # Access, the same range as the object store.
+  # The secrets service, when pseudonymization.secretArn, gcpSecret, or azureSecret is set; required then. For
+  # Secrets Manager's interface endpoint, the CIDRs of the subnets the endpoint is in; for Secret Manager through
+  # Private Google Access, the same range as the object store; for Key Vault, its Private Endpoint's address.
   secretsManager:
     to: []
     ports:
@@ -182,5 +190,14 @@ networkPolicy:
   metadataServer:
     to: []
     ports: []
+  # Microsoft Entra ID (login.microsoftonline.com), from which Azure Workload Identity's tokens come. Required when
+  # the store is azure or pseudonymization.azureSecret is set. Entra ID has no private endpoint, so this is a public
+  # range: Azure Firewall restricts it by name (docs/azure.md). For example:
+  #   to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}}]
+  entraId:
+    to: []
+    ports:
+      - port: 443
+        protocol: TCP
   # Further egress rules, appended as written.
   extraEgress: []

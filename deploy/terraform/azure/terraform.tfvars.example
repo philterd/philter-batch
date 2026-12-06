@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars and edit. Invented names.
+subscription_id    = "00000000-0000-0000-0000-000000000000"
+location           = "eastus"
+storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-data/providers/Microsoft.Storage/storageAccounts/examplestorage"
+input_container    = "input"
+input_prefix       = "documents/"
+output_container   = "output"
+output_prefix      = "philter-batch/"
+
+container_registry_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-images/providers/Microsoft.ContainerRegistry/registries/examplebatch"
+
+# The operator's SSH public key, for the access host the API tunnel goes through.
+access_host_ssh_public_key = "ssh-ed25519 AAAA... operator@example.com"
+
+# Or leave unset (then a policy with FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, or a shiftKey is
+# refused):
+# pseudonymization_key_vault_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-secrets/providers/Microsoft.KeyVault/vaults/example-vault"
+
+# Until images.yaml pins a published philter-batch image: the digest of the one push-images-azure.sh copied.
+# image_digests = { "philter-batch" = "sha256:..." }
+
+# zones = ["1", "2", "3"]

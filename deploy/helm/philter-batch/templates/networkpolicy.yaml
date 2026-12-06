@@ -10,8 +10,8 @@ spec:
   podSelector: {}
   policyTypes: ["Ingress", "Egress"]
 ---
-# The run's pods may reach DNS, the Kubernetes API (for Argo's executor), the object store, and Secrets Manager when a
-# pseudonymization secret is set, and nothing else.
+# The run's pods may reach DNS, the Kubernetes API (for Argo's executor), the object store, the secrets service when a
+# pseudonymization secret is set, the cloud's token service when it needs one, and nothing else.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -42,11 +42,17 @@ spec:
         {{- toYaml .Values.networkPolicy.objectStore.to | nindent 8 }}
       ports:
         {{- toYaml .Values.networkPolicy.objectStore.ports | nindent 8 }}
-    {{- if or .Values.pseudonymization.secretArn .Values.pseudonymization.gcpSecret }}
+    {{- if or .Values.pseudonymization.secretArn .Values.pseudonymization.gcpSecret .Values.pseudonymization.azureSecret }}
     - to:
         {{- toYaml .Values.networkPolicy.secretsManager.to | nindent 8 }}
       ports:
         {{- toYaml .Values.networkPolicy.secretsManager.ports | nindent 8 }}
+    {{- end }}
+    {{- if include "philter-batch.azure" . }}
+    - to:
+        {{- toYaml .Values.networkPolicy.entraId.to | nindent 8 }}
+      ports:
+        {{- toYaml .Values.networkPolicy.entraId.ports | nindent 8 }}
     {{- end }}
     {{- if .Values.networkPolicy.metadataServer.to }}
     - to:

@@ -1,0 +1,31 @@
+# Added to test-values.yaml in CI: an AKS deployment with an Azure Blob store and a Key Vault secret. Invented names;
+# nothing is deployed.
+image:
+  registry: examplebatch.azurecr.io/philter-batch
+store:
+  type: azure
+  region: ""
+  endpoint: https://examplestorage.blob.core.windows.net
+pseudonymization:
+  azureSecret: https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization
+serviceAccount:
+  annotations:
+    azure.workload.identity/client-id: 00000000-0000-0000-0000-000000000001
+console:
+  serviceAccount:
+    annotations:
+      azure.workload.identity/client-id: 00000000-0000-0000-0000-000000000002
+networkPolicy:
+  objectStore:
+    to:
+      - ipBlock:
+          cidr: 10.20.2.4/32
+  secretsManager:
+    to:
+      - ipBlock:
+          cidr: 10.20.2.5/32
+  entraId:
+    to:
+      - ipBlock:
+          cidr: 0.0.0.0/0
+          except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]

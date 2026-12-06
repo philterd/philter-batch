@@ -331,14 +331,25 @@ public final class ConfigLoader {
     static final Pattern GCP_SECRET = Pattern.compile(
             "projects/([a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]{1,20})/secrets/[A-Za-z0-9_-]{1,255}");
 
+    /**
+     * A Key Vault secret's identifier without a version: a vault's name (3 to 24 letters, digits, and hyphens), its
+     * cloud's Key Vault domain, and the secret's name.
+     */
+    static final Pattern AZURE_SECRET = Pattern.compile("https://[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]"
+            + "\\.(vault\\.azure\\.net|vault\\.azure\\.cn|vault\\.usgovcloudapi\\.net)/secrets/[A-Za-z0-9-]{1,127}");
+
     /** A Kubernetes Secret's name: a DNS subdomain. */
     static final Pattern KUBERNETES_NAME = Pattern.compile("[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?");
 
     private static void validatePseudonymization(final String what, final RunConfig.Pseudonymization p,
                                                  final RunConfig.Store store) {
-        if ((p.aws() ? 1 : 0) + (p.kubernetes() ? 1 : 0) + (p.gcp() ? 1 : 0) > 1) {
-            throw new ConfigException(what + " sets more than one of secret_arn, gcp_secret, and kubernetes_secret; "
-                    + "set one.");
+        if ((p.aws() ? 1 : 0) + (p.kubernetes() ? 1 : 0) + (p.gcp() ? 1 : 0) + (p.azure() ? 1 : 0) > 1) {
+            throw new ConfigException(what + " sets more than one of secret_arn, gcp_secret, azure_secret, and "
+                    + "kubernetes_secret; set one.");
+        }
+        if (p.azure() && !AZURE_SECRET.matcher(p.azureSecret()).matches()) {
+            throw new ConfigException(what + ".azure_secret must be a Key Vault secret's identifier without a version, "
+                    + "such as https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization.");
         }
         if (p.gcp() && !GCP_SECRET.matcher(p.gcpSecret()).matches()) {
             throw new ConfigException(what + ".gcp_secret must be a Secret Manager secret's resource name, such as "
@@ -355,8 +366,8 @@ public final class ConfigLoader {
             // In a cloud the secret stays in its secrets service, out of etcd: a Kubernetes Secret is for clusters
             // outside them, whose store is S3-compatible.
             if (!store.type().equals("s3") || store.endpoint() == null || store.endpoint().isBlank()) {
-                throw new ConfigException(what + ".kubernetes_secret is for deployments outside AWS and Google Cloud, whose "
-                        + "store is S3-compatible (an s3 store with store.endpoint). With AWS S3, use secret_arn, a "
+                throw new ConfigException(what + ".kubernetes_secret is for deployments outside AWS, Google Cloud, and "
+                        + "Azure, whose store is S3-compatible (an s3 store with store.endpoint). With AWS S3, use secret_arn, a "
                         + "Secrets Manager secret.");
             }
         } else if (p.directory() != null) {
@@ -367,7 +378,7 @@ public final class ConfigLoader {
                     + "arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf.");
         }
         if (p.endpoint() != null && !p.configured()) {
-            throw new ConfigException(what + ".endpoint is set without secret_arn or gcp_secret.");
+            throw new ConfigException(what + ".endpoint is set without secret_arn, gcp_secret, or azure_secret.");
         }
     }
 

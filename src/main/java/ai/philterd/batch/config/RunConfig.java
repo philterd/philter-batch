@@ -108,16 +108,18 @@ public record RunConfig(
      * The secret that keys {@code FPE_ENCRYPT_REPLACE}, {@code CRYPTO_REPLACE}, {@code HMAC_SHA256_REPLACE}, and a date
      * filter's {@code shiftKey}: one random value of at least 32 bytes, from which the keys are derived. A policy never
      * holds a key. It is an AWS Secrets Manager secret ({@code secretArn}), a Google Secret Manager secret
-     * ({@code gcpSecret}), or, for a deployment outside both clouds, a Kubernetes Secret mounted into the pods
-     * ({@code kubernetesSecret}): one of the three. None: a policy using those strategies is refused.
+     * ({@code gcpSecret}), an Azure Key Vault secret ({@code azureSecret}), or, for a deployment outside the clouds, a
+     * Kubernetes Secret mounted into the pods ({@code kubernetesSecret}): one of the four. None: a policy using those strategies is refused.
      * @param secretArn The Secrets Manager secret's ARN.
      * @param endpoint The secrets service's endpoint instead of the cloud's, for testing.
      * @param kubernetesSecret The Kubernetes Secret's name, which holds one key per version and {@code current}.
      * @param directory Where the Kubernetes Secret is mounted; {@link #DEFAULT_DIRECTORY} when unset.
      * @param gcpSecret The Secret Manager secret's resource name, {@code projects/PROJECT/secrets/SECRET}.
+     * @param azureSecret The Key Vault secret's identifier without a version,
+     *                    {@code https://VAULT.vault.azure.net/secrets/NAME}.
      */
     public record Pseudonymization(String secretArn, String endpoint, String kubernetesSecret, String directory,
-                                   String gcpSecret) {
+                                   String gcpSecret, String azureSecret) {
 
         /** Where the Helm chart mounts the Kubernetes Secret. */
         public static final String DEFAULT_DIRECTORY = "/var/run/philter-batch/pseudonymization";
@@ -129,23 +131,32 @@ public record RunConfig(
             if (gcpSecret != null && gcpSecret.isBlank()) {
                 gcpSecret = null;
             }
+            if (azureSecret != null && azureSecret.isBlank()) {
+                azureSecret = null;
+            }
             directory = kubernetesSecret != null && (directory == null || directory.isBlank()) ? DEFAULT_DIRECTORY
                     : directory;
         }
 
         /** A Secrets Manager secret. */
         public Pseudonymization(final String secretArn, final String endpoint) {
-            this(secretArn, endpoint, null, null, null);
+            this(secretArn, endpoint, null, null, null, null);
         }
 
         /** A Secrets Manager secret or a Kubernetes Secret. */
         public Pseudonymization(final String secretArn, final String endpoint, final String kubernetesSecret,
                                 final String directory) {
-            this(secretArn, endpoint, kubernetesSecret, directory, null);
+            this(secretArn, endpoint, kubernetesSecret, directory, null, null);
+        }
+
+        /** A Secrets Manager secret, a Kubernetes Secret, or a Secret Manager secret. */
+        public Pseudonymization(final String secretArn, final String endpoint, final String kubernetesSecret,
+                                final String directory, final String gcpSecret) {
+            this(secretArn, endpoint, kubernetesSecret, directory, gcpSecret, null);
         }
 
         public boolean configured() {
-            return aws() || kubernetes() || gcp();
+            return aws() || kubernetes() || gcp() || azure();
         }
 
         /** Whether the secret is in Secrets Manager. */
@@ -163,9 +174,14 @@ public record RunConfig(
             return gcpSecret != null;
         }
 
-        /** The secret, for messages: its ARN, its Secret Manager name, or the Kubernetes Secret's name. */
+        /** Whether the secret is in Azure Key Vault. */
+        public boolean azure() {
+            return azureSecret != null;
+        }
+
+        /** The secret, for messages: its ARN, its Secret Manager name, its Key Vault identifier, or the Kubernetes Secret's name. */
         public String describe() {
-            return aws() ? secretArn : gcp() ? gcpSecret : "Kubernetes Secret " + kubernetesSecret;
+            return aws() ? secretArn : gcp() ? gcpSecret : azure() ? azureSecret : "Kubernetes Secret " + kubernetesSecret;
         }
 
         /** The region in the ARN. */

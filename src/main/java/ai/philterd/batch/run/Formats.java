@@ -180,30 +180,37 @@ public final class Formats {
      * that a rotation cannot give part of a run another key.
      * @param secretArn The Secrets Manager secret, or null.
      * @param kubernetesSecret The Kubernetes Secret, or null.
-     * @param versionId The secret's {@code VersionId}, the Kubernetes Secret's key for the version, or the Secret
-     *                  Manager version's number.
+     * @param versionId The secret's {@code VersionId}, the Kubernetes Secret's key for the version, the Secret
+     *                  Manager version's number, or the Key Vault secret's version.
      * @param fingerprint A value derived from the secret with its own HKDF label, so it identifies the key without
      *                    revealing it or any key derived from it. Hex.
-     * @param gcpSecret The Secret Manager secret's resource name, or null. Exactly one of the three is set.
+     * @param gcpSecret The Secret Manager secret's resource name, or null.
+     * @param azureSecret The Key Vault secret's identifier, or null. Exactly one of the four is set.
      */
     public record KeyPin(String secretArn, String kubernetesSecret, String versionId, String fingerprint,
-                         String gcpSecret) {
+                         String gcpSecret, String azureSecret) {
+
+        /** A Secrets Manager secret's, a Kubernetes Secret's, or a Secret Manager secret's version. */
+        public KeyPin(final String secretArn, final String kubernetesSecret, final String versionId,
+                      final String fingerprint, final String gcpSecret) {
+            this(secretArn, kubernetesSecret, versionId, fingerprint, gcpSecret, null);
+        }
 
         /** A Secrets Manager secret's version. */
         public KeyPin(final String secretArn, final String versionId, final String fingerprint) {
-            this(secretArn, null, versionId, fingerprint, null);
+            this(secretArn, null, versionId, fingerprint, null, null);
         }
 
         /** A Secrets Manager secret's or a Kubernetes Secret's version. */
         public KeyPin(final String secretArn, final String kubernetesSecret, final String versionId,
                       final String fingerprint) {
-            this(secretArn, kubernetesSecret, versionId, fingerprint, null);
+            this(secretArn, kubernetesSecret, versionId, fingerprint, null, null);
         }
 
-        /** The secret, for messages: its ARN, its Secret Manager name, or the Kubernetes Secret's name. */
+        /** The secret, for messages: its ARN, its Secret Manager name, its Key Vault identifier, or the Kubernetes Secret's name. */
         public String describe() {
-            return secretArn != null ? secretArn : gcpSecret != null ? gcpSecret : "Kubernetes Secret "
-                    + kubernetesSecret;
+            return secretArn != null ? secretArn : gcpSecret != null ? gcpSecret : azureSecret != null ? azureSecret
+                    : "Kubernetes Secret " + kubernetesSecret;
         }
     }
 

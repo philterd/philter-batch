@@ -457,6 +457,60 @@ class PseudonymizationTest {
     }
 
     @Test
+    void aKeyVaultSecretKeysARunAsSecretsManagerDoesAndPinsItsVersion() throws Exception {
+        input(28);
+        assertEquals(ExitCodes.OK, process("run", "-c", config("aws-run", "").toString()));
+        final String id1 = "0123456789abcdef0123456789abcdef";
+        final String id2 = "fedcba9876543210fedcba9876543210";
+        try (ai.philterd.batch.keys.FakeKeyVault vault = new ai.philterd.batch.keys.FakeKeyVault()) {
+            vault.versions.put(id1, V1);
+            Secrets.factory = ai.philterd.batch.keys.FakeKeyVault::source;
+            Secrets.forget();
+            final Path policy = dir.resolve("azure-run-policy.json");
+            Files.writeString(policy, KEYED_POLICY);
+            final Path config = dir.resolve("azure-run.yaml");
+            Files.writeString(config, """
+                    run_id: azure-run
+                    input: {bucket: input-bucket, prefix: in/}
+                    output: {bucket: output-bucket, prefix: out/}
+                    store: {type: azure, endpoint: "https://examplestorage.blob.core.windows.net"}
+                    policy: %s
+                    lease: {initial_seconds: 60, renew_seconds: 10}
+                    worker: {threads: 2, onnx_threads: 1}
+                    inventory: {shard_target_bytes: 200}
+                    sample: {enabled: false}
+                    pseudonymization: {azure_secret: "%s", endpoint: "%s"}
+                    """.formatted(policy, ai.philterd.batch.keys.FakeKeyVault.SECRET, vault.endpoint()));
+            final String c = config.toString();
+            assertEquals(ExitCodes.OK, process("inventory", "-c", c));
+            final RunLayout layout = new RunLayout("output-bucket", "out/", "azure-run");
+            final ai.philterd.batch.run.Formats.KeyPin pin = Json.read(store.get(layout.bucket(), layout.settings())
+                    .orElseThrow().data(), RunSettings.class).key();
+            assertEquals(new ai.philterd.batch.run.Formats.KeyPin(null, null, id1, pin.fingerprint(), null,
+                    ai.philterd.batch.keys.FakeKeyVault.SECRET), pin);
+
+            // A new version after the inventory: the run keeps the pinned one, and gives what Secrets Manager gave.
+            vault.versions.put(id2, V2);
+            assertEquals(ExitCodes.OK, process("run", "-c", c));
+            final Map<Integer, String[]> azure = records("azure-run");
+            assertEquals(28, azure.size());
+            for (final Map.Entry<Integer, String[]> e : records("aws-run").entrySet()) {
+                assertEquals(e.getValue()[0], azure.get(e.getKey())[0], "record " + e.getKey());
+            }
+            assertTrue(vault.paths.stream().noneMatch(path -> path.endsWith("/" + id2)),
+                    "only the pinned version is read after the inventory");
+
+            // The pinned version disabled: the run cannot resume, and says why without the value.
+            vault.disabled.add(id1);
+            Secrets.forget();
+            logs.getBuffer().setLength(0);
+            assertEquals(ExitCodes.ERROR, process("inventory", "-c", c));
+            assertTrue(logs.toString().contains("(version " + id1 + "): 403 Forbidden/SecretDisabled"), logs.toString());
+            assertFalse(logs.toString().contains(V1) || logs.toString().contains(V2), logs.toString());
+        }
+    }
+
+    @Test
     void aKubernetesSecretKeysARunAsSecretsManagerDoesAndPinsItsVersion() throws Exception {
         input(28);
         // The same value in Secrets Manager (the fake) and in a mounted Kubernetes Secret gives the same keys.
