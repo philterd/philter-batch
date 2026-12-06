@@ -101,6 +101,17 @@ variable "console_reads_pseudonymization_secret" {
 
 # --- Network -------------------------------------------------------------------------------------------------------
 
+variable "registry_layer_buckets" {
+  description = "With internet_access: the S3 buckets public registries redirect image layer downloads to, which the S3 gateway endpoint must allow (s3:GetObject only) when they are in the stack's region. Docker Hub's, in us-east-1, is docker-images-prod."
+  type        = list(string)
+  default     = ["docker-images-prod"]
+
+  validation {
+    condition     = alltrue([for b in var.registry_layer_buckets : can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", b))])
+    error_message = "Each registry layer bucket must be an S3 bucket name."
+  }
+}
+
 variable "internet_access" {
   description = "Give the nodes a route to the internet and pull the images from their public registries (Docker Hub and quay.io), by digest. False (the default): no route to the internet, and the images come from the account's ECR, copied there by scripts/push-images.sh. With create_vpc, true adds an internet gateway, a public subnet, and one NAT gateway; with an existing VPC, its subnets must already route to the internet."
   type        = bool

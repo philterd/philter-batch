@@ -207,14 +207,29 @@ on_exit() {
   exit "$status"
 }
 
-wait_for_api() {
-  for _ in $(seq 1 30); do
+api_answers() {
+  local tries="$1"
+  for _ in $(seq 1 "$tries"); do
     if KUBECONFIG="$kubeconfig" kubectl get --raw /readyz --request-timeout=10s >/dev/null 2>&1; then
       return 0
     fi
     sleep 5
   done
-  die "the cluster's API did not answer through $server within a few minutes; see $log"
+  return 1
+}
+
+# Waits for the API through the port forward. A session can stay open while no longer reaching the endpoint
+# ("Connection to destination port failed" in the log), so after a minute without an answer the port forward is
+# started again, once.
+wait_for_api() {
+  local endpoint="$1"
+  api_answers 6 && return 0
+  if [ "$host_enabled" = "true" ] && tunnel_pid >/dev/null; then
+    say "The API does not answer through the port forward: starting it again."
+    stop_tunnel
+    start_tunnel "$endpoint"
+  fi
+  api_answers 24 || die "the cluster's API did not answer through $server within a few minutes; see $log"
 }
 
 cmd_up() {
@@ -238,7 +253,7 @@ cmd_up() {
     local endpoint
     endpoint="$(write_kubeconfig)"
     start_tunnel "$endpoint"
-    wait_for_api
+    wait_for_api "$endpoint"
     say "Second apply: Argo Workflows and Philter Batch, through the port forward."
     tf apply -var "kubernetes_api_server=$server" ${tf_args[@]+"${tf_args[@]}"}
   fi
@@ -262,7 +277,7 @@ cmd_down() {
     local endpoint
     endpoint="$(write_kubeconfig)"
     start_tunnel "$endpoint"
-    wait_for_api
+    wait_for_api "$endpoint"
     destroy_server=(--server "$server")
   fi
   if [ "$allow_running" = "true" ]; then

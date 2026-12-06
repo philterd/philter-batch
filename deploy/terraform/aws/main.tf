@@ -108,10 +108,13 @@ locals {
   input_bucket_arn  = "arn:${data.aws_partition.current.partition}:s3:::${var.input_bucket}"
   output_bucket_arn = "arn:${data.aws_partition.current.partition}:s3:::${var.output_bucket}"
 
-  # The S3 gateway endpoint allows only the input (read), the output prefix (read and write), and, when the images
-  # come from ECR, ECR's layer bucket, from which nodes pull image layers
-  # (https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html). Docker Hub and quay.io serve layers
-  # from CloudFront, not from S3 in the region (checked 2026-11-27), so their pulls do not pass through this endpoint.
+  # The S3 gateway endpoint allows only the input (read), the output prefix (read and write), and ECR's layer bucket,
+  # from which nodes pull image layers (https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html).
+  # The layer bucket is needed with internet_access too: EKS's add-ons (the VPC CNI, kube-proxy, the Pod Identity
+  # agent) always come from EKS's ECR, and the endpoint's route takes all of the region's S3 traffic, so without it no
+  # node becomes ready. With internet_access, the public registries' layer buckets too: from inside AWS, Docker Hub
+  # (and cr.fluentbit.io, which it backs) redirects layer downloads to its bucket docker-images-prod in us-east-1
+  # (seen on EKS 2026-12-06), and so through this endpoint when the stack is in that region.
   ecr_layers_statement = {
     Sid       = "EcrImageLayers"
     Effect    = "Allow"
@@ -119,9 +122,16 @@ locals {
     Action    = ["s3:GetObject"]
     Resource  = ["arn:${data.aws_partition.current.partition}:s3:::prod-${var.region}-starport-layer-bucket/*"]
   }
+  registry_layers_statement = {
+    Sid       = "RegistryImageLayers"
+    Effect    = "Allow"
+    Principal = "*"
+    Action    = ["s3:GetObject"]
+    Resource  = [for b in var.registry_layer_buckets : "arn:${data.aws_partition.current.partition}:s3:::${b}/*"]
+  }
   s3_endpoint_policy = {
     Version = "2012-10-17"
-    Statement = concat(var.internet_access ? [] : [local.ecr_layers_statement], [
+    Statement = concat([local.ecr_layers_statement], var.internet_access && length(var.registry_layer_buckets) > 0 ? [local.registry_layers_statement] : [], [
       {
         Sid       = "ReadInput"
         Effect    = "Allow"

@@ -431,8 +431,15 @@ run "internet_access" {
     error_message = "With internet_access, ECR's endpoints are not needed, and CloudWatch Logs' is kept: ${jsonencode(output.interface_endpoints)}"
   }
   assert {
-    condition     = [for s in jsondecode(module.network.s3_endpoint.policy).Statement : s.Sid] == ["ReadInput", "ReadWriteOutput"]
-    error_message = "With internet_access, the S3 endpoint policy must not allow ECR's layer bucket."
+    condition     = [for s in jsondecode(module.network.s3_endpoint.policy).Statement : s.Sid] == ["EcrImageLayers", "RegistryImageLayers", "ReadInput", "ReadWriteOutput"]
+    error_message = "With internet_access, the S3 endpoint policy must allow ECR's layer bucket (EKS's add-on images) and the registries' layer buckets."
+  }
+  assert {
+    condition = [for s in jsondecode(module.network.s3_endpoint.policy).Statement : s if s.Sid == "RegistryImageLayers"][0] == {
+      Sid      = "RegistryImageLayers", Effect = "Allow", Principal = "*", Action = ["s3:GetObject"]
+      Resource = ["arn:aws:s3:::docker-images-prod/*"]
+    }
+    error_message = "With internet_access, the registries' layer buckets may only be read."
   }
   assert {
     condition     = length(data.aws_ecr_image.images) == 0

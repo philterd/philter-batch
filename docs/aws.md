@@ -11,7 +11,8 @@ state stay in S3 and outlive the stack.
 
 The stack was applied, run, and destroyed in an AWS account on 2026-12-02 without `internet_access`: once with a new
 VPC and a created pseudonymization secret, and once with an existing VPC and an existing secret under a customer
-managed key. `internet_access = true` has not been applied yet.
+managed key. On 2026-12-06 it was applied, run, and destroyed in `us-east-1` with `internet_access = true`, a new VPC,
+the `0.1.0-rc1` image from Docker Hub, and an existing secret under a customer managed key.
 
 ## Run a job on EKS, step by step
 
@@ -103,7 +104,7 @@ details below. Run the commands from the repository's root unless a step changes
 | Images | The account's ECR, copied by `scripts/push-images.sh` | Their public registries, from `images.yaml`'s `source`: `docker.io/philterd/philter-batch` and `quay.io/argoproj/*` |
 | Pinning | By digest | By digest, the same digests |
 | Route to the internet | None | Outbound only, through one NAT gateway in a public subnet. No inbound route to the nodes. |
-| VPC endpoints | `ec2`, `ecr.api`, `ecr.dkr`, `eks`, `eks-auth`, S3 (with ECR's layer bucket) | `ec2`, `eks`, `eks-auth`, S3 (without ECR's layer bucket). AWS traffic still uses them. |
+| VPC endpoints | `ec2`, `ecr.api`, `ecr.dkr`, `eks`, `eks-auth`, S3 (with ECR's layer bucket) | `ec2`, `eks`, `eks-auth`, S3 (with ECR's layer bucket, for EKS's add-on images, which come from EKS's ECR either way, and Docker Hub's). AWS traffic still uses them. |
 | Extra cost | ECR storage while the repositories exist | The NAT gateway, by the hour and by the GB; each node pulls the philter-batch image (about 1.1 GB) through it |
 
 With `internet_access`, the nodes, anything on the host network, and Argo's controller (in the `argo` namespace,
@@ -121,8 +122,13 @@ instead.
 With `create_vpc = false`, the stack creates no NAT gateway: with `internet_access`, the given subnets must already
 route to the internet.
 
-Docker Hub and quay.io serve image layers from CloudFront (checked 2026-11-27), so their pulls go through the NAT
-gateway rather than the S3 gateway endpoint, whose policy allows only the input and output.
+The S3 gateway endpoint's route takes all of the region's S3 traffic, so an image layer a registry serves from S3 in
+the stack's region goes through the endpoint, not the NAT gateway. From inside AWS, Docker Hub (and `cr.fluentbit.io`,
+which it backs) redirects layer downloads to its bucket `docker-images-prod` in `us-east-1` (seen on EKS on
+2026-12-06), so with `internet_access` the endpoint's policy also allows `s3:GetObject` on the buckets in
+`registry_layer_buckets`, by default that one. quay.io served its layers from its CDN in the same test. If Docker
+changes the bucket, pulls fail with an error from a GET to the new bucket in the pod's events: add it to
+`registry_layer_buckets`.
 
 ## What it creates, and what it does not
 
@@ -130,7 +136,7 @@ gateway rather than the S3 gateway endpoint, whose policy allows only the input 
 | --- | --- |
 | VPC, one private subnet per availability zone (2 by default), one route table | By default no internet gateway and no NAT gateway: the route table holds only the local and S3 gateway routes, and Terraform removes any other route added later. Skipped with `create_vpc = false`. |
 | Internet gateway, public subnet (the VPC's last /20), Elastic IP, NAT gateway | Only with `internet_access` and `create_vpc`. The private route table then holds one more route, `0.0.0.0/0` to the NAT gateway. |
-| S3 gateway endpoint | Its policy allows only the input (read), the output prefix (read and write), and, without `internet_access`, ECR's layer bucket `prod-<region>-starport-layer-bucket`. |
+| S3 gateway endpoint | Its policy allows only the input (read), the output prefix (read and write), ECR's layer bucket `prod-<region>-starport-layer-bucket`, which EKS's add-on images (the VPC CNI, kube-proxy, the Pod Identity agent) are pulled from with `internet_access` too, and with `internet_access` the registries' layer buckets (`registry_layer_buckets`, read only). |
 | Interface endpoints, private DNS on | `ec2`, `eks`, `eks-auth`, `ecr.api` and `ecr.dkr` (without `internet_access`), for the access host `ssm`, `ssmmessages`, `ec2messages`, with a pseudonymization secret `secretsmanager` (with `internet_access` too, so the pods' network policy allows Secrets Manager at the VPC's addresses only), and with `pod_logs` (the default) `logs` (with `internet_access` too, so the logs do not cross the NAT gateway). |
 | EKS cluster | Kubernetes 1.35, private endpoint, `API` authentication mode, standard support only, all control plane log types to a log group the stack owns. |
 | Add-ons | VPC CNI with `enableNetworkPolicy`, kube-proxy, EKS Pod Identity agent, CoreDNS, at EKS's default version for the Kubernetes version unless `addon_versions` pins them. |
@@ -262,6 +268,7 @@ the philter-batch image is published, `image_digests["philter-batch"]`.
 | `pseudonymization_secret_kms_key_arn` | null | A customer managed key for a created secret. Null: Secrets Manager's AWS managed key. |
 | `console_reads_pseudonymization_secret` | `false` | Give the console's role the same read, so `fpe-key` works in the console. Anyone who can run commands in the console can then reverse the runs' FPE values. |
 | `internet_access` | `false` | Outbound internet through a NAT gateway, and images from their public registries. See [Internet access](#internet-access). |
+| `registry_layer_buckets` | `["docker-images-prod"]` | With `internet_access`, S3 buckets that registries serve image layers from, which the S3 endpoint allows to be read. See [Internet access](#internet-access). |
 | `create_vpc` | `true` | Otherwise `vpc_id`, `subnet_ids` (two zones or more), `route_table_ids`. |
 | `vpc_cidr`, `availability_zone_count` | `10.80.0.0/16`, `2` | |
 | `create_vpc_endpoints` | `true` | Turn off only if the VPC already has all of them. |
@@ -306,7 +313,8 @@ Terraform runs in `deploy/terraform/aws`, so a relative `-var-file` is found the
 kubeconfig is `deploy/terraform/aws/.philter-batch/kubeconfig` unless `--kubeconfig` names another file; the
 operator's `~/.kube/config` is not changed. The port forward's PID and log (`tunnel.log`) are in the same directory,
 which git ignores. The script refuses to start a port forward when something else listens on port 8443, and stops one
-it started when `up` or `down` fails or is interrupted. Without the access host (`access_host_enabled = false`), `up` applies once and
+it started when `up` or `down` fails or is interrupted. If the API does not answer through a running port forward, whose
+session can stay open after it stops reaching the endpoint, `up` and `down` start it again once. Without the access host (`access_host_enabled = false`), `up` applies once and
 `down` destroys without a port forward. When a cluster exists without an access host, `up` stops rather than apply
 with `install_software=false`, which would uninstall the software.
 
@@ -458,6 +466,7 @@ terraform destroy
 | The console, Argo's controller, or a preflight, inventory, gate, or finalize pod stays `Pending` | The `system` group lacks room: they all run there, beside CoreDNS. Raise `system_nodes.desired_size` or use larger `system_nodes.instance_types`. |
 | Worker pods stay `Pending` | Fewer worker nodes than `workers.count`, or Spot capacity unavailable for the instance types: add types to `worker_nodes.instance_types`, or set `capacity_type = "ON_DEMAND"`. |
 | `check-store` fails with access denied | The workers' role, its Pod Identity association, or the network policy's egress to the Pod Identity agent (`169.254.170.23:80`). |
+| `apply` fails with "cannot re-use a name that is still in use" | An earlier apply failed while installing that Helm release, which stays in the cluster as `failed` but not in the state. Remove it (`helm uninstall <release> -n <namespace>`, after `helm list -n <namespace>`) and apply again. |
 | `destroy` stops at `workflow_guard` | A workflow is running; see Destroy. With exit 2, the API was not reachable. |
 | `destroy` fails deleting a subnet or security group | An ENI is still attached: rerun `terraform destroy`, or run `scripts/cleanup-cni-enis.sh --region <r> --vpc-id <vpc>`. |
 | `submit` fails with "The Kubernetes API refused the request (429): storage is (re)initializing" | The cluster was created minutes ago and its API is still starting. Run `submit` again. |
