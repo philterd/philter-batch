@@ -317,6 +317,11 @@ CSV's delimiter, quote, and encoding come from the policy's `config.csv`, not fr
 Phileas's email setting `config.email.attachments` defaults to `remove`: attachments are left out of `text` output
 and deleted from `document` output. Set it to `redact` in the policy to redact PDF, Word, Excel, RTF, CSV, and
 plain-text attachments (and remove any other). `config.email.inlineImages` likewise defaults to `remove`.
+Each removed attachment is listed in the message's manifest line
+([`removed_attachments`](formats.md#progressnnnnnn)), with its redacted file name, media type, and why it was
+removed (`policy`, `unsupportedType`, or `redactionFailed`), and counted by reason in
+[`report.json`](formats.md#reportjson). A message with removed attachments is still `redacted`: nothing removed
+reaches the output.
 
 > **Warning:** With `attachments: keep` or `inlineImages: keep`, they are left unread: in `text` output they are
 > left out, and in `document` output they are copied into the redacted message unredacted.

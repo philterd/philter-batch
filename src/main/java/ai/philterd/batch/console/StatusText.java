@@ -27,6 +27,45 @@ public final class StatusText {
     private StatusText() {
     }
 
+    /** The inventory's objects by extension, for the extensions no handled type has, in order. */
+    public static Map<String, Long> unhandledExtensions(final InventorySummary inventory) {
+        final Map<String, Long> out = new TreeMap<>();
+        if (inventory.byExtension() != null) {
+            inventory.byExtension().forEach((ext, c) -> {
+                if (!c.included()) {
+                    out.put(ext, c.objects());
+                }
+            });
+        }
+        return out;
+    }
+
+    /**
+     * The skipped objects as one line, such as {@code 951 (TOO_LARGE 1, UNSUPPORTED_TYPE 950); extensions not
+     * handled: doc 50, dwg 900}, or {@code none}.
+     */
+    public static String skipped(final long files, final Map<String, Long> byReason,
+                                 final Map<String, Long> unhandledExtensions) {
+        if (files == 0) {
+            return "none";
+        }
+        final StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "%,d", files));
+        if (byReason != null && !byReason.isEmpty()) {
+            b.append(" (").append(join(byReason)).append(')');
+        }
+        if (unhandledExtensions != null && !unhandledExtensions.isEmpty()) {
+            b.append("; extensions not handled: ").append(join(unhandledExtensions));
+        }
+        return b.toString();
+    }
+
+    private static String join(final Map<String, Long> counts) {
+        final StringBuilder b = new StringBuilder();
+        new TreeMap<>(counts).forEach((k, n) -> b.append(b.isEmpty() ? "" : ", ").append(k).append(' ')
+                .append(String.format(Locale.ROOT, "%,d", n)));
+        return b.toString();
+    }
+
     /**
      * The status as {@code Name: value} lines.
      * @param workflowsError Why the workflows could not be read, or null.

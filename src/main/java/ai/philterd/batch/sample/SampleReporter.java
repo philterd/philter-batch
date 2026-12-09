@@ -5,6 +5,7 @@ package ai.philterd.batch.sample;
 
 import ai.philterd.batch.ExitCodes;
 import ai.philterd.batch.config.RunConfig;
+import ai.philterd.batch.console.StatusText;
 import ai.philterd.batch.inventory.Inventory;
 import ai.philterd.batch.run.DocumentType;
 import ai.philterd.batch.run.FormatException;
@@ -155,8 +156,9 @@ public final class SampleReporter {
                 HtmlSampleReport.render(report, texts, config.sample().reportMaxChars()).getBytes(StandardCharsets.UTF_8),
                 "text/html; charset=UTF-8");
         store.put(layout.bucket(), layout.sampleReport(), Json.write(report), "application/json");
-        LOGGER.info("Wrote the sample report of run {}: {} entries {}; quarantined {}.", config.runId(),
-                report.entries(), report.entriesByStatus(), report.quarantinedByReason());
+        LOGGER.info("Wrote the sample report of run {}: {} entries {}; quarantined {}; {} objects skipped {}.",
+                config.runId(), report.entries(), report.entriesByStatus(), report.quarantinedByReason(),
+                report.skippedFiles(), report.skippedByReason());
         return ExitCodes.OK;
     }
 
@@ -244,7 +246,9 @@ public final class SampleReporter {
                 first == null ? null : first.pheyeOnnxVersion(), first == null ? List.of() : first.models(),
                 config.output().mode().json(), Inventory.sampleSeed(config), sampled.size(), documents.size(), bytes,
                 byExtension, byStatus, byReason, pii, leftover, checked, throughput, estimate, entries,
-                policyWarnings());
+                policyWarnings(), inventory.skippedFiles(),
+                inventory.skippedByReason() == null ? Map.of() : inventory.skippedByReason(),
+                StatusText.unhandledExtensions(inventory));
     }
 
     /** The policy's strategies a reviewer should know about, from the policy stored with the run. */

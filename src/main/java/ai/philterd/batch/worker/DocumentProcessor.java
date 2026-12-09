@@ -9,6 +9,7 @@ import ai.philterd.batch.redaction.DocumentTypes;
 import ai.philterd.batch.redaction.TextRedactor;
 import ai.philterd.batch.run.DocumentType;
 import ai.philterd.batch.run.Formats.DocumentResult;
+import ai.philterd.batch.run.Formats.RemovedAttachment;
 import ai.philterd.batch.run.Formats.Section;
 import ai.philterd.batch.run.Formats.ShardEntry;
 import ai.philterd.batch.run.Formats.TextRecord;
@@ -268,8 +269,24 @@ public final class DocumentProcessor implements EntryProcessor {
                     type.outputExtension(entry.extension(), mismatch));
             store.put(layout.bucket(), staged, redaction.document(), type.contentType(charset));
         }
-        return new Outcome(typed(result(index, entry, DocumentResult.REDACTED, null, redaction.piiCounts(), null,
-                redaction.leftoverChecked(), record != null, staged), type, mismatch, withoutText), record);
+        final DocumentResult done = typed(result(index, entry, DocumentResult.REDACTED, null, redaction.piiCounts(),
+                null, redaction.leftoverChecked(), record != null, staged), type, mismatch, withoutText);
+        final List<RemovedAttachment> removed = redaction.removedAttachments();
+        if (removed != null && !removed.isEmpty()) {
+            LOGGER.info("Removed {} attachment(s) from document {} rather than redacting them.", removed.size(),
+                    entry.documentId());
+        }
+        return new Outcome(withRemoved(done, removed), record);
+    }
+
+    /** A result with the attachments removed from it, recorded only when there were some. */
+    private static DocumentResult withRemoved(final DocumentResult r, final List<RemovedAttachment> removed) {
+        if (removed == null || removed.isEmpty()) {
+            return r;
+        }
+        return new DocumentResult(r.entry(), r.documentId(), r.segment(), r.segments(), r.status(), r.reason(),
+                r.piiCounts(), r.leftoverCounts(), r.leftoverChecked(), r.record(), r.staged(), r.micros(),
+                r.replacements(), r.type(), r.typeMismatch(), r.sectionsWithoutText(), List.copyOf(removed));
     }
 
     /**
@@ -361,7 +378,7 @@ public final class DocumentProcessor implements EntryProcessor {
                                         final Integer withoutText) {
         return new DocumentResult(r.entry(), r.documentId(), r.segment(), r.segments(), r.status(), r.reason(),
                 r.piiCounts(), r.leftoverCounts(), r.leftoverChecked(), r.record(), r.staged(), r.micros(),
-                r.replacements(), type.json(), mismatch ? Boolean.TRUE : null, withoutText);
+                r.replacements(), type.json(), mismatch ? Boolean.TRUE : null, withoutText, null);
     }
 
     private Outcome quarantine(final int index, final ShardEntry entry, final ReasonCode reason) {
@@ -380,7 +397,7 @@ public final class DocumentProcessor implements EntryProcessor {
                                          final Map<String, Integer> leftover, final Boolean checked,
                                          final boolean record, final String staged) {
         return new DocumentResult(index, entry.documentId(), entry.segment(), entry.segments(), status, reason,
-                pii.isEmpty() ? null : pii, leftover, checked, record, staged, null, null, null, null, null);
+                pii.isEmpty() ? null : pii, leftover, checked, record, staged, null, null, null, null, null, null);
     }
 
     /** A poison entry, quarantined without being read. */

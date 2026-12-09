@@ -83,28 +83,45 @@ public final class Formats {
      * @param typeMismatch Whether the content's type differs from the type its extension names.
      * @param sectionsWithoutText Sections (such as pages) Phileas found no text in, such as scanned pages, which
      *                            were not redacted. Absent for plain text and when there were none.
+     * @param removedAttachments The attachments Phileas removed from an email message rather than redacting.
+     *                           Absent for other types and when none were removed.
      */
     public record DocumentResult(int entry, String documentId, int segment, int segments, String status,
                                  String reason, Map<String, Integer> piiCounts, Map<String, Integer> leftoverCounts,
                                  Boolean leftoverChecked, boolean record, String staged, Long micros,
                                  List<Replacement> replacements, String type, Boolean typeMismatch,
-                                 Integer sectionsWithoutText) {
+                                 Integer sectionsWithoutText, List<RemovedAttachment> removedAttachments) {
 
         /** This result with how long the entry took. */
         public DocumentResult withMicros(final long elapsed) {
             return new DocumentResult(entry, documentId, segment, segments, status, reason, piiCounts, leftoverCounts,
-                    leftoverChecked, record, staged, elapsed, replacements, type, typeMismatch, sectionsWithoutText);
+                    leftoverChecked, record, staged, elapsed, replacements, type, typeMismatch, sectionsWithoutText,
+                    removedAttachments);
         }
 
         /** This result with the sample's replacement positions. */
         public DocumentResult withReplacements(final List<Replacement> positions) {
             return new DocumentResult(entry, documentId, segment, segments, status, reason, piiCounts, leftoverCounts,
-                    leftoverChecked, record, staged, micros, positions, type, typeMismatch, sectionsWithoutText);
+                    leftoverChecked, record, staged, micros, positions, type, typeMismatch, sectionsWithoutText,
+                    removedAttachments);
         }
 
         public static final String REDACTED = "redacted";
         public static final String QUARANTINED = "quarantined";
         public static final String EMPTY = "empty";
+    }
+
+    /**
+     * An attachment Phileas removed from an email message rather than redacting, as its email report gives it.
+     * @param fileName The attachment's file name, redacted with the policy; absent when it had none.
+     * @param contentType Its media type, such as {@code application/vnd.ms-excel}.
+     * @param message The message it was in: 0 for the message itself, otherwise the attached message's number,
+     *                counting from 1 in document order.
+     * @param reason {@code policy} (the policy's {@code attachments} is {@code remove}), {@code unsupportedType} (not
+     *               a type {@code attachments: redact} can redact), or {@code redactionFailed} (a supported type that
+     *               could not be redacted, such as a damaged file).
+     */
+    public record RemovedAttachment(String fileName, String contentType, int message, String reason) {
     }
 
     /**
@@ -235,10 +252,14 @@ public final class Formats {
     public record SkippedObject(String key, long size, String extension, String reason) {
     }
 
-    /** One line of {@code manifest/documents-NNNNNN.jsonl}: the only place an output ID meets its key. */
+    /**
+     * One line of {@code manifest/documents-NNNNNN.jsonl}: the only place an output ID meets its key.
+     * @param removedAttachments The attachments removed from an email message rather than redacted. Absent when
+     *                           none were.
+     */
     public record ManifestEntry(String documentId, String key, String etag, long size, int segment, int segments,
                                 String status, String reason, String document, String type, Boolean typeMismatch,
-                                String sourceReason) {
+                                String sourceReason, List<RemovedAttachment> removedAttachments) {
     }
 
     /**
@@ -252,6 +273,9 @@ public final class Formats {
      * @param sectionsWithoutText Sections Phileas found no text in, which were not redacted. Absent likewise.
      * @param entriesWithSectionsWithoutText Entries with at least one such section. Absent likewise.
      * @param retryOf For a retry run, the source run and what became of the entries it retried. Absent otherwise.
+     * @param removedAttachments Attachments removed from email messages rather than redacted, by reason. Absent
+     *                           for a plain-text-only run.
+     * @param entriesWithRemovedAttachments Email messages with at least one removed attachment. Absent likewise.
      */
     public record Report(int format, String runId, Instant completed, String outputMode, int shards,
                          long documents, long entries, Map<String, Long> entriesByStatus,
@@ -260,7 +284,8 @@ public final class Formats {
                          long documentsWithheld, long partsDeleted, long stagedDeleted, Double quarantinedPercent,
                          Double quarantineMaxPercent, Boolean quarantineLimitExceeded,
                          Map<String, Long> entriesByType, Long typeMismatches, Long sectionsWithoutText,
-                         Long entriesWithSectionsWithoutText, RetryReport retryOf) {
+                         Long entriesWithSectionsWithoutText, RetryReport retryOf,
+                         Map<String, Long> removedAttachments, Long entriesWithRemovedAttachments) {
     }
 
     /**
@@ -322,14 +347,23 @@ public final class Formats {
                            double workerHours, Double pricePerWorkerHour, String currency, Double cost) {
     }
 
-    /** {@code sample/report.json}: the sample's results, written last by the sample step. */
+    /**
+     * {@code sample/report.json}: the sample's results, written last by the sample step.
+     * @param skippedFiles The input's objects the inventory skipped, which the run neither redacts nor copies, from
+     *                     {@code inventory.json}. Absent from reports written before it was recorded, as are the
+     *                     next two.
+     * @param skippedByReason The skipped objects by reason code.
+     * @param unhandledExtensions Objects by extension, for the extensions no handled type has.
+     */
     public record SampleReport(int format, String runId, Instant completed, String policySha256,
                                String phileasVersion, String pheyeOnnxVersion, List<ModelInfo> models,
                                String outputMode, long seed, int entries, long documents, long bytes,
                                Map<String, Long> entriesByExtension, Map<String, Long> entriesByStatus,
                                Map<String, Long> quarantinedByReason, Map<String, Long> piiCounts,
                                Map<String, Long> leftoverCounts, long leftoverChecked, Throughput throughput,
-                               Estimate estimate, List<SampleEntry> samples, List<PolicyWarning> policyWarnings) {
+                               Estimate estimate, List<SampleEntry> samples, List<PolicyWarning> policyWarnings,
+                               Integer skippedFiles, Map<String, Long> skippedByReason,
+                               Map<String, Long> unhandledExtensions) {
     }
 
     /**

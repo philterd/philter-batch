@@ -14,6 +14,7 @@ import ai.philterd.batch.inventory.Inventory;
 import ai.philterd.batch.redaction.LoadedPolicy;
 import ai.philterd.batch.redaction.PhileasRedactor;
 import ai.philterd.batch.run.Formats.ManifestEntry;
+import ai.philterd.batch.run.Formats.RemovedAttachment;
 import ai.philterd.batch.run.Formats.Report;
 import ai.philterd.batch.run.Formats.Section;
 import ai.philterd.batch.run.Formats.TextRecord;
@@ -205,6 +206,57 @@ class InputTypesRunTest {
         assertNull(manifest.get("in/fake.pdf").document());
         assertTrue(store.list(layout.bucket(), layout.partsPrefix()).isEmpty(), "document mode writes no records");
         assertTrue(store.list(layout.bucket(), layout.stagingPrefix()).isEmpty());
+    }
+
+    @Test
+    void attachmentsRemovedFromAnEmailAreInTheManifestAndReport() throws Exception {
+        final byte[] policy = """
+                {"name":"test","config":{"email":{"attachments":"redact"}},"identifiers":{
+                  "emailAddress":{"emailAddressFilterStrategies":[{"strategy":"REDACT","redactionFormat":"{{{REDACTED-%t}}}"}]}}}
+                """.getBytes(StandardCharsets.UTF_8);
+        final PhileasRedactor redacting = new PhileasRedactor(LoadedPolicy.load(policy, Path.of("/nonexistent")),
+                LoadedPolicy.phileasConfiguration(List.of()));
+        put("in/a.eml", Documents.emlWithAttachments());
+        put("in/b.eml", Documents.eml());
+        final RunConfig config = Fixtures.config(ALL_TYPES + "output: {bucket: " + Fixtures.OUTPUT
+                + ", prefix: out/, mode: document}\n");
+        new Inventory(store, config, clock).run(policy);
+        assertEquals(ExitCodes.OK, new Worker(store, config, redacting, List.of(), clock, new StopSignal(), "proc")
+                .run(false));
+        assertEquals(ExitCodes.OK, new Finalizer(store, config, clock).run());
+        final RunLayout layout = new RunLayout(config);
+        final Map<String, ManifestEntry> manifest = manifestByKey(layout);
+
+        // The PDF is redacted and kept; the legacy workbook is removed, and the manifest says so.
+        final ManifestEntry a = manifest.get("in/a.eml");
+        assertEquals("redacted", a.status());
+        assertEquals(List.of(new RemovedAttachment("orders.xls", "application/vnd.ms-excel", 0, "unsupportedType")),
+                a.removedAttachments());
+        assertNull(manifest.get("in/b.eml").removedAttachments());
+        final String redacted = Documents.readable(store.get(layout.bucket(), a.document()).orElseThrow().data());
+        assertFalse(redacted.contains("orders.xls") || redacted.contains("application/vnd.ms-excel"), redacted);
+        assertTrue(redacted.contains("Content-Type: application/pdf"), "the redacted PDF is kept");
+        assertFalse(redacted.contains(Documents.EMAIL), redacted);
+
+        final Report report = report(layout);
+        assertEquals(Map.of("unsupportedType", 1L), report.removedAttachments());
+        assertEquals(1L, report.entriesWithRemovedAttachments());
+    }
+
+    @Test
+    void underTheDefaultPolicyEveryAttachmentIsReportedRemoved() throws Exception {
+        put("in/a.eml", Documents.emlWithAttachments());
+        final RunConfig config = Fixtures.config(ALL_TYPES);
+        run(config);
+        final RunLayout layout = new RunLayout(config);
+        final List<RemovedAttachment> removed = manifestByKey(layout).get("in/a.eml").removedAttachments();
+        assertEquals(List.of("policy", "policy"), removed.stream().map(RemovedAttachment::reason).toList());
+        // The attachment named after the address has its file name redacted in the manifest.
+        final String pdfName = removed.getFirst().fileName();
+        assertTrue(pdfName != null && pdfName.contains("{{{REDACTED-email-address}}}"), pdfName);
+        assertFalse(pdfName.contains(Documents.EMAIL), pdfName);
+        assertEquals("orders.xls", removed.get(1).fileName());
+        assertEquals(Map.of("policy", 2L), report(layout).removedAttachments());
     }
 
     @Test

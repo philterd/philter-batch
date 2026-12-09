@@ -12,7 +12,8 @@ state stay in S3 and outlive the stack.
 The stack was applied, run, and destroyed in an AWS account on 2026-12-02 without `internet_access`: once with a new
 VPC and a created pseudonymization secret, and once with an existing VPC and an existing secret under a customer
 managed key. On 2026-12-06 it was applied, run, and destroyed in `us-east-1` with `internet_access = true`, a new VPC,
-the `0.1.0-rc1` image from Docker Hub, and an existing secret under a customer managed key.
+the `0.1.0-rc1` image from Docker Hub, and an existing secret under a customer managed key, and again with
+Kubernetes 1.37, the current default.
 
 ## Run a job on EKS, step by step
 
@@ -138,7 +139,7 @@ changes the bucket, pulls fail with an error from a GET to the new bucket in the
 | Internet gateway, public subnet (the VPC's last /20), Elastic IP, NAT gateway | Only with `internet_access` and `create_vpc`. The private route table then holds one more route, `0.0.0.0/0` to the NAT gateway. |
 | S3 gateway endpoint | Its policy allows only the input (read), the output prefix (read and write), ECR's layer bucket `prod-<region>-starport-layer-bucket`, which EKS's add-on images (the VPC CNI, kube-proxy, the Pod Identity agent) are pulled from with `internet_access` too, and with `internet_access` the registries' layer buckets (`registry_layer_buckets`, read only). |
 | Interface endpoints, private DNS on | `ec2`, `eks`, `eks-auth`, `ecr.api` and `ecr.dkr` (without `internet_access`), for the access host `ssm`, `ssmmessages`, `ec2messages`, with a pseudonymization secret `secretsmanager` (with `internet_access` too, so the pods' network policy allows Secrets Manager at the VPC's addresses only), and with `pod_logs` (the default) `logs` (with `internet_access` too, so the logs do not cross the NAT gateway). |
-| EKS cluster | Kubernetes 1.35, private endpoint, `API` authentication mode, standard support only, all control plane log types to a log group the stack owns. |
+| EKS cluster | Kubernetes 1.37, private endpoint, `API` authentication mode, standard support only, all control plane log types to a log group the stack owns. |
 | Add-ons | VPC CNI with `enableNetworkPolicy`, kube-proxy, EKS Pod Identity agent, CoreDNS, at EKS's default version for the Kubernetes version unless `addon_versions` pins them. |
 | Node groups | `system`: on demand, label `philterd.ai/node-pool=system`. `workers`: Spot, label `philterd.ai/node-pool=workers`, taint `philterd.ai/node-pool=workers:NoSchedule`. IMDSv2 with a hop limit of 1, encrypted gp3 volumes. |
 | Placement | Set in the chart values the stack passes, not by the charts' defaults. On `system`: Argo's controller and CRD installer, the console, and the workflow's preflight, inventory, gate, and finalize steps. On `workers`, with a toleration for its taint: the sample pod and the worker pods. CoreDNS runs on `system`; the add-ons that run on every node (the VPC CNI, kube-proxy, and the Pod Identity agent) run on both. |
@@ -272,7 +273,7 @@ the philter-batch image is published, `image_digests["philter-batch"]`.
 | `create_vpc` | `true` | Otherwise `vpc_id`, `subnet_ids` (two zones or more), `route_table_ids`. |
 | `vpc_cidr`, `availability_zone_count` | `10.80.0.0/16`, `2` | |
 | `create_vpc_endpoints` | `true` | Turn off only if the VPC already has all of them. |
-| `kubernetes_version` | `1.35` | |
+| `kubernetes_version` | `1.37` | EKS's default, with standard support to 2027-11-30. Argo Workflows v4.1.6 is tested by its project on 1.34 and 1.36. |
 | `service_cidr` | `172.20.0.0/16` | Must not overlap the VPC. |
 | `cluster_public_access_cidrs` | `[]` | A public endpoint limited to these CIDRs. Empty: private only. |
 | `access_host_enabled` | `true` | The SSM access host. |

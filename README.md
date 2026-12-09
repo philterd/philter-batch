@@ -16,9 +16,9 @@ Workflows, the Helm chart in `deploy/helm/philter-batch`, and its console pod ([
    files into line-range segments, chooses a sample (50 entries by default, spread across file types and sizes), and writes shards of
    about 128 MiB each.
 2. **Sample.** The sample is redacted first, into `sample/`, with a JSON report and a self-contained HTML report:
-   the redacted text with the replacements highlighted by type, counts, quarantines, the measured throughput, and
-   the estimated time and cost of the rest. The run waits until a person approves the sample, or ends if they
-   reject it.
+   the redacted text with the replacements highlighted by type, counts, quarantines, the files skipped (which the
+   run neither redacts nor copies), the measured throughput, and the estimated time and cost of the rest. The run
+   waits until a person approves the sample, or ends if they reject it.
 3. **Workers** claim shards through conditional writes to the store, detect each file's type from its content,
    redact it with Phileas, and write
    redacted text as JSONL, a redacted file of the same type, or both. A file that cannot be decoded or
@@ -150,8 +150,9 @@ Under `<output.prefix>runs/<run_id>/`:
 - `report.json` and `_SUCCESS`: counts by status, reason, and PII type; the quarantined percentage against
   `quarantine.max_percent`; the policy hash; the Phileas versions and
   the SHA-256 of each model; and the image digest when `PHILTER_BATCH_IMAGE_DIGEST` is set.
-- `manifest/`: the mapping from opaque IDs to input keys, and every skipped object. It holds file names, which
-  can contain names: do not give it to the training pipeline.
+- `manifest/`: the mapping from opaque IDs to input keys, every skipped object, and the attachments removed
+  from each email message rather than redacted. It holds file names, which can contain names: do not give it to
+  the training pipeline.
 - `sample/`: the sample's redacted records or documents, `report.json`, and `report.html`. Redacted text only.
 - `gates/`: the decisions at the sample and release gates, with who decided and when.
 - `config/`: in a deployment, the run's configuration and policy as stored by the console.

@@ -168,9 +168,9 @@ variable "create_vpc_endpoints" {
 # --- Cluster -------------------------------------------------------------------------------------------------------
 
 variable "kubernetes_version" {
-  description = "The cluster's Kubernetes version."
+  description = "The cluster's Kubernetes version. EKS's default since late 2026, with standard support to 2027-11-30."
   type        = string
-  default     = "1.35"
+  default     = "1.37"
 }
 
 variable "service_cidr" {

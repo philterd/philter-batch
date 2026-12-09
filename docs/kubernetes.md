@@ -192,7 +192,8 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
    ```
 
    It shows each sampled entry's redacted text with the replacements highlighted by type, the policy's warnings,
-   counts by type, quarantines by reason, the measured throughput, and the estimated time of the rest for `workers.count` pods
+   how many files the inventory skipped (by reason, and the extensions no handled type has), counts by type,
+   quarantines by reason, the measured throughput, and the estimated time of the rest for `workers.count` pods
    (and its cost, when the run sets `sample.price_per_worker_hour`). It holds redacted text only, never an original
    value or an input key. Do not use `kubectl exec -t`: a terminal changes the line endings.
 
@@ -202,6 +203,9 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
    $C philter-batch approve pilot-2026-11 sample --by "Avery Example"
    $C philter-batch reject pilot-2026-11 sample --by "Avery Example" --note "names in headers missed"
    ```
+
+   Approving the sample prints the skipped count again: the run neither redacts nor copies those files, and
+   their keys are in `inventory/skipped-*.jsonl` under the run's prefix.
 
    The decision is a marker object under the run's prefix (`gates/sample-approved.json`), with who, when, any
    note, and the SHA-256 of the report reviewed. Anyone who can write there can decide without the cluster, for
@@ -252,11 +256,12 @@ kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch tui
   Enter opens one.
 - **A run:** a progress bar over its shards, then what `status --watch` shows: the rate and estimated finish,
   quarantines against the limit, the interrupted worker attempts, and each gate's decision. Once the sample report is
-  written, its counts by status and type, quarantines by reason, estimate, and policy warnings. The report itself is
-  still fetched with `sample-report` and opened locally.
+  written, its counts by status and type, quarantines by reason, skipped files, estimate, and policy warnings. The
+  report itself is still fetched with `sample-report` and opened locally.
 - **Gates:** at a waiting gate, `a` approves and `x` rejects. Each asks for a name and an optional note, recorded as
-  `--by` and `--note` are, and a confirmation before anything is written. Approving a release above
-  `quarantine.max_percent` also asks for `yes`, as `--accept-quarantine` does. It writes the same marker as
+  `--by` and `--note` are, and a confirmation before anything is written. Approving the sample shows how many
+  files the inventory skipped. Approving a release above `quarantine.max_percent` also asks for `yes`, as
+  `--accept-quarantine` does. It writes the same marker as
   `approve` and `reject`.
 - **Logs:** `l` shows the last 200 lines of each of the run's newest 20 workflow pods, from the Kubernetes API.
 

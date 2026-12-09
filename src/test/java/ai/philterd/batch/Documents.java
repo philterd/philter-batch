@@ -161,6 +161,25 @@ public final class Documents {
                 + "Content-Type: text/plain; charset=UTF-8\r\n\r\n" + line + "\r\n").getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * A MIME message with the line in its body and two attachments: a PDF holding the line, named after the invented
+     * address, and a legacy Excel workbook, which Phileas cannot redact.
+     */
+    public static byte[] emlWithAttachments() throws IOException {
+        final java.util.Base64.Encoder base64 = java.util.Base64.getMimeEncoder();
+        return ("From: sender@example.org\r\nTo: receiver@example.net\r\nSubject: Order\r\n"
+                + "Date: Fri, 27 Nov 2026 12:00:00 +0000\r\nMIME-Version: 1.0\r\n"
+                + "Content-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n"
+                + "--b1\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + LINE + "\r\n"
+                + "--b1\r\nContent-Type: application/pdf\r\n"
+                + "Content-Disposition: attachment; filename=\"" + EMAIL + ".pdf\"\r\n"
+                + "Content-Transfer-Encoding: base64\r\n\r\n" + base64.encodeToString(pdf()) + "\r\n"
+                + "--b1\r\nContent-Type: application/vnd.ms-excel\r\n"
+                + "Content-Disposition: attachment; filename=\"orders.xls\"\r\n"
+                + "Content-Transfer-Encoding: base64\r\n\r\n" + base64.encodeToString(new byte[] {1, 2, 3}) + "\r\n"
+                + "--b1--\r\n").getBytes(StandardCharsets.UTF_8);
+    }
+
     /** An Outlook message with the line in its body and, when {@code attachment} is set, that PDF attached. */
     public static byte[] msg(final byte[] attachment) throws IOException {
         return msg(LINE, attachment);

@@ -4,6 +4,7 @@
 package ai.philterd.batch.redaction;
 
 import ai.philterd.batch.run.DocumentType;
+import ai.philterd.batch.run.Formats.RemovedAttachment;
 import ai.philterd.batch.run.Formats.Replacement;
 
 import java.util.List;
@@ -41,9 +42,12 @@ public interface TextRedactor {
      * A redacted document: its text, in text output, or the redacted file, in document output.
      * @param sections The redacted text by section; null in document output.
      * @param document The redacted file; null in text output.
+     * @param removedAttachments The attachments removed from an email message rather than redacted; empty for
+     *                           other types.
      */
     record DocumentRedaction(List<Section> sections, byte[] document, Map<String, Integer> piiCounts,
-                             boolean leftoverChecked, Map<String, Integer> leftoverCounts) {
+                             boolean leftoverChecked, Map<String, Integer> leftoverCounts,
+                             List<RemovedAttachment> removedAttachments) {
     }
 
     /**

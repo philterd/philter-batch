@@ -78,6 +78,8 @@ public final class HtmlSampleReport {
             h.append("</ul>\n");
         }
 
+        skipped(h, report);
+
         h.append("<h2>Decision</h2>\n<p>Approve the sample to start the rest of the run, or reject it to end the run. "
                 + "A run is tied to its policy: to change the policy, reject this run and start a new one.</p>\n<pre class=\"cmd\">")
                 .append(esc("philter-batch approve " + report.runId() + " sample --by \"<name>\""))
@@ -234,6 +236,31 @@ public final class HtmlSampleReport {
 
     private static void row(final StringBuilder h, final String name, final String value) {
         h.append("<tr><th>").append(esc(name)).append("</th><td>").append(esc(value)).append("</td></tr>\n");
+    }
+
+    /** The input the run leaves out, shown before the decision so that approving the sample accepts it knowingly. */
+    private static void skipped(final StringBuilder h, final SampleReport report) {
+        if (report.skippedFiles() == null) {
+            return;
+        }
+        h.append("<h2>Skipped files</h2>\n");
+        if (report.skippedFiles() == 0) {
+            h.append("<p>No file in the input was skipped.</p>\n");
+            return;
+        }
+        final int n = report.skippedFiles();
+        h.append("<p class=\"notice\"><b>").append(number(n)).append(n == 1 ? " file" : " files")
+                .append(" in the input ").append(n == 1 ? "was" : "were").append(" skipped.</b> ")
+                .append("The run does not redact skipped files or copy them to the output, and approving the sample "
+                        + "does not change that. Their keys are listed in <code>inventory/skipped-*.jsonl</code> under "
+                        + "the run's prefix, and in <code>manifest/skipped.jsonl</code> after finalize.</p>\n");
+        h.append("<div class=\"grid\">\n");
+        counts(h, "Skipped, by reason", report.skippedByReason(), "None");
+        counts(h, "Files by extension, for extensions not handled", report.unhandledExtensions(), "None");
+        h.append("</div>\n<p class=\"small\">UNSUPPORTED_TYPE: no handled type has the file's extension. TOO_LARGE: "
+                + "over <code>inventory.max_file_bytes</code>, or for a type other than plain text over "
+                + "<code>input_types.max_document_bytes</code>. EMPTY_FILE and DIRECTORY_MARKER: nothing to redact."
+                + "</p>\n");
     }
 
     private static void counts(final StringBuilder h, final String title, final Map<String, Long> counts,

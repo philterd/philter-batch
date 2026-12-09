@@ -14,6 +14,7 @@ import ai.philterd.batch.gate.Gates.Decision;
 import ai.philterd.batch.gate.Gates.Gate;
 import ai.philterd.batch.run.Formats.InventorySummary;
 import ai.philterd.batch.run.Formats.SampleReport;
+import ai.philterd.batch.run.Formats.TypeCount;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -84,8 +85,12 @@ class TuiTest {
     }
 
     static RunStatus status(final String runId, final Stage stage, final int shardsDone, final Quarantine q) {
-        final InventorySummary inventory = new InventorySummary(1, runId, T0, 10, 1_000, 1_000, 100_000, Map.of(),
-                Map.of(), 0, 1, 100, 10_000);
+        return status(runId, stage, shardsDone, q, new InventorySummary(1, runId, T0, 10, 1_000, 1_000, 100_000,
+                Map.of(), Map.of(), 0, 1, 100, 10_000));
+    }
+
+    static RunStatus status(final String runId, final Stage stage, final int shardsDone, final Quarantine q,
+                            final InventorySummary inventory) {
         final boolean person = stage == Stage.SAMPLE_WAITING || stage == Stage.RELEASE_WAITING;
         return new RunStatus(runId, stage, person, null, null, null,
                 new Workflows.Info(runId + "-w0", runId, stage.ended() ? "Succeeded" : "Running", T0, null, null),
@@ -151,6 +156,27 @@ class TuiTest {
     }
 
     @Test
+    void approvingTheSampleShowsTheSkippedFiles() {
+        final FakeData data = new FakeData();
+        final InventorySummary inventory = new InventorySummary(1, "pilot", T0, 10, 1_000, 1_000, 100_000,
+                Map.of("txt", new TypeCount(1_000, 100_000, true), "dwg", new TypeCount(40, 9_000, false),
+                        "doc", new TypeCount(2, 100, false)),
+                Map.of("UNSUPPORTED_TYPE", 42L, "TOO_LARGE", 1L), 43, 1, 100, 10_000);
+        data.runs.put("pilot", status("pilot", Stage.SAMPLE_WAITING, 1, quarantine(0, false), inventory));
+        final Tui tui = new Tui(data, new TestClock(T0), Duration.ofSeconds(5));
+        tui.refresh();
+        tui.handle(Key.of(Key.Type.ENTER));
+        tui.handle(Key.of('a'));
+        final String prompt = text(tui.render(140, 24));
+        assertTrue(prompt.contains("Skipped, and neither redacted nor copied to the output: 43 (TOO_LARGE 1, "
+                + "UNSUPPORTED_TYPE 42); extensions not handled: doc 2, dwg 40."), prompt);
+        // Rejecting says nothing about them: the run ends either way.
+        tui.handle(Key.of(Key.Type.ESCAPE));
+        tui.handle(Key.of('x'));
+        assertFalse(text(tui.render(140, 24)).contains("Skipped"), text(tui.render(140, 24)));
+    }
+
+    @Test
     void approvingAsksForANameAndAConfirmation() {
         final FakeData data = new FakeData();
         data.runs.put("pilot", status("pilot", Stage.SAMPLE_WAITING, 1, quarantine(0, false)));
@@ -172,6 +198,7 @@ class TuiTest {
         final String confirm = text(tui.render(100, 24));
         assertTrue(confirm.contains("Approve the sample gate of run pilot as Avery Example, noting: spot-checked?"),
                 confirm);
+        assertTrue(confirm.contains("No file in the input was skipped."), confirm);
         assertTrue(data.decisions.isEmpty(), "nothing is recorded before the confirmation");
         tui.handle(Key.of('y'));
         assertEquals(List.of("pilot sample approved by=Avery Example note=spot-checked accept=false"), data.decisions);

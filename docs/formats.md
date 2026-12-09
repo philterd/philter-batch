@@ -204,6 +204,12 @@ A document result:
   `email`). Absent for plain text and for an entry quarantined before its type was known. `type_mismatch`: `true`
   when the content's type is not the one its extension names. `sections_without_text`: sections (such as pages)
   Phileas found no text in, which were not redacted; absent when there were none.
+- `removed_attachments`: for an email message, the attachments Phileas removed rather than redacted, each with
+  `file_name` (redacted with the policy; absent when the part had none), `content_type`, `message` (0 for the
+  message itself, otherwise the attached message's number, from 1 in document order), and `reason`: `policy` (the
+  policy's `config.email.attachments` is `remove`, the default), `unsupportedType` (under `redact`, a type Phileas
+  cannot redact, such as `.doc`, `.xls`, an image, or an archive), or `redactionFailed` (under `redact`, a supported
+  type that could not be redacted, such as a damaged file). Absent when none were removed.
 - `pii_counts`: values replaced, by Phileas filter type. `leftover_counts`: what Phileas's leftover check still
   found, by filter type, when that quarantined the entry. Neither ever holds a value.
 - `leftover_checked`: whether the leftover check ran on the entry. The report counts these as `leftover_checked`. The check is not run for now (see [configuration](configuration.md#leftover-check)), so it is `false`.
@@ -242,8 +248,9 @@ it.
 The run's counts, written by finalize, and repeated as `counts` in `_SUCCESS`: shards, documents, and entries;
 `entries_by_status`, `quarantined_by_reason`, `skipped_by_reason`, and `pii_counts`; records and documents written,
 and documents withheld. A run that handles more than plain text also has `entries_by_type` (redacted entries by
-the type they were redacted as), `type_mismatches`, `sections_without_text`, and
-`entries_with_sections_without_text`. `quarantined_percent` is quarantined entries over all entries, `quarantine_max_percent` the
+the type they were redacted as), `type_mismatches`, `sections_without_text`,
+`entries_with_sections_without_text`, `removed_attachments` (attachments removed from email messages, by reason),
+and `entries_with_removed_attachments`. `quarantined_percent` is quarantined entries over all entries, `quarantine_max_percent` the
 run's `quarantine.max_percent`, and `quarantine_limit_exceeded` whether the first is above the second. Reports
 written before the limit existed lack these three.
 
@@ -287,7 +294,9 @@ markers, so they are not redone, and finalize includes their output.
               "worker_hours": 2292.6, "price_per_worker_hour": 0.68, "currency": "USD", "cost": 1559.0},
  "samples": [{"id": "716979bb1f65e1c1ef5124bda44e129f", "document_id": "716979bb1f65e1c1ef5124bda44e129f",
               "segment": 0, "segments": 1, "extension": "txt", "bytes": 52011, "status": "redacted",
-              "pii_counts": {"person": 4}, "leftover_checked": true, "micros": 8231544}]}
+              "pii_counts": {"person": 4}, "leftover_checked": true, "micros": 8231544}],
+ "policy_warnings": [], "skipped_files": 962, "skipped_by_reason": {"EMPTY_FILE": 12, "UNSUPPORTED_TYPE": 950},
+ "unhandled_extensions": {"pdf": 950}}
 ```
 
 - `throughput`: `bytes` over the summed `micros` of the sampled entries is the rate per thread; times `threads`
@@ -297,11 +306,16 @@ markers, so they are not redone, and finalize includes their output.
 - `policy_warnings`: the policy's strategies the reviewer should know about (`CRYPTO_REPLACE`, `HASH_SHA256_REPLACE`
   without `salt`, `LAST_4`), each with `where` (such as `identifiers.ssn.ssnFilterStrategies[0]`), `strategy`, and
   `message`. Empty when there are none.
+- `skipped_files` and `skipped_by_reason`: the input's objects the inventory skipped, which the run neither redacts
+  nor copies to the output, as in `inventory.json`. `unhandled_extensions`: objects by extension, for the extensions
+  no handled type has (those `by_extension` marks `"included": false`). Absent from reports written before they
+  were added.
 - `samples`: one per sampled entry, with no input key or file name. `output` names its sample document, in document
   and both modes.
 
 `report.html` is the same report for people: each sampled entry's redacted text, with the replacements highlighted
-by type, the policy's warnings, and the counts, throughput, and estimate. It holds redacted text only, never an original value or an input
+by type, the policy's warnings, the skipped files (before the decision, so that approving the sample accepts them
+knowingly), and the counts, throughput, and estimate. It holds redacted text only, never an original value or an input
 key, and is self-contained: its content security policy forbids scripts and any request.
 
 ### gates/
@@ -375,8 +389,8 @@ document mode whose entries were all redacted or empty, copies its staged pieces
 `report.json`, and `_SUCCESS`. It can be run again after a crash: a document already in `documents/` is kept, whatever is left of its staged
 pieces. `<ext>` is the input's extension, except that an
 email is `eml` and a document whose content is another type than its extension names takes that type's extension.
-Each line of `manifest/documents-NNNNNN.jsonl` has the entry's key, status, reason, and document, and its `type`
-and `type_mismatch` as in its result. In a retry run, it also has the entry's `source_reason`.
+Each line of `manifest/documents-NNNNNN.jsonl` has the entry's key, status, reason, and document, and its `type`,
+`type_mismatch`, and `removed_attachments` as in its result. In a retry run, it also has the entry's `source_reason`.
 
 ## Exit codes
 

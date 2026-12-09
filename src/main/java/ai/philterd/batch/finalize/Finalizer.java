@@ -203,6 +203,8 @@ public final class Finalizer {
         long mismatches = 0;
         long withoutText = 0;
         long entriesWithoutText = 0;
+        final Map<String, Long> removedAttachments = new TreeMap<>();
+        long entriesWithRemovedAttachments = 0;
         // Recorded in the report only for a run that handles more than plain text, as its run.json records.
         final boolean beyondText = settings.types() != null;
         // For a retry run: what became of the entries, by the reason the source run quarantined each.
@@ -237,6 +239,12 @@ public final class Finalizer {
                     withoutText += r.sectionsWithoutText();
                     entriesWithoutText++;
                 }
+                if (r.removedAttachments() != null && !r.removedAttachments().isEmpty()) {
+                    for (final Formats.RemovedAttachment a : r.removedAttachments()) {
+                        removedAttachments.merge(a.reason() == null ? "unknown" : a.reason(), 1L, Long::sum);
+                    }
+                    entriesWithRemovedAttachments++;
+                }
                 if (settings.retryOf() != null) {
                     if (entry.sourceReason() != null) {
                         bySourceReason.computeIfAbsent(entry.sourceReason(), k -> new TreeMap<>())
@@ -252,7 +260,7 @@ public final class Finalizer {
                 }
                 out.writeBytes(Json.write(new ManifestEntry(r.documentId(), entry.key(), entry.etag(), entry.size(),
                         r.segment(), r.segments(), r.status(), reason, documentKeys.get(r.documentId()), r.type(),
-                        r.typeMismatch(), entry.sourceReason())));
+                        r.typeMismatch(), entry.sourceReason(), r.removedAttachments())));
                 out.write('\n');
             }
             store.put(layout.bucket(), layout.manifestDocuments(e.getKey()), out.toByteArray(), "application/x-ndjson");
@@ -272,7 +280,8 @@ public final class Finalizer {
                 limit.exceeded(quarantined, entries), beyondText ? byType : null, beyondText ? mismatches : null,
                 beyondText ? withoutText : null, beyondText ? entriesWithoutText : null,
                 settings.retryOf() == null ? null : new Formats.RetryReport(settings.retryOf().runId(),
-                        settings.retryOf().reasons(), bySourceReason, companions));
+                        settings.retryOf().reasons(), bySourceReason, companions),
+                beyondText ? removedAttachments : null, beyondText ? entriesWithRemovedAttachments : null);
         store.put(layout.bucket(), layout.report(), Json.write(report), "application/json");
         final Success success = new Success(Formats.FORMAT, config.runId(), clock.instant(), settings.policySha256(),
                 phileasVersion, pheyeOnnxVersion, models, System.getenv("PHILTER_BATCH_IMAGE_DIGEST"),

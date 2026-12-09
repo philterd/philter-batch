@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -159,6 +160,41 @@ class SampleGateTest {
         assertFalse(html.contains("http://") || html.contains("https://"), "no external reference");
         assertFalse(html.contains("src=") || html.contains("href=") || html.contains("url(")
                 || html.contains("@import"));
+    }
+
+    @Test
+    void theReportShowsTheSkippedFilesBeforeTheDecision() {
+        letters();
+        Fixtures.put(store, "in/Avery Example plans/site.dwg", "drawing");
+        Fixtures.put(store, "in/Avery Example plans/site2.dwg", "drawing");
+        Fixtures.put(store, "in/old letter.doc", "legacy");
+        Fixtures.put(store, "in/empty.txt", "");
+        final RunConfig config = config("");
+        final RunLayout layout = new RunLayout(config);
+        sample(config);
+        final SampleReport report = Json.read(store.get(layout.bucket(), layout.sampleReport()).orElseThrow().data(),
+                SampleReport.class);
+        assertEquals(4, report.skippedFiles());
+        assertEquals(Map.of("UNSUPPORTED_TYPE", 3L, "EMPTY_FILE", 1L), report.skippedByReason());
+        assertEquals(Map.of("doc", 1L, "dwg", 2L), report.unhandledExtensions());
+
+        final String html = text(layout, layout.sampleReportHtml());
+        assertTrue(html.contains("<b>4 files in the input were skipped.</b>"), html);
+        assertTrue(html.contains("<tr><th>UNSUPPORTED_TYPE</th><td class=\"n\">3</td></tr>"), html);
+        assertTrue(html.contains("<tr><th>dwg</th><td class=\"n\">2</td></tr>"), html);
+        assertTrue(html.indexOf("Skipped files") < html.indexOf("<h2>Decision</h2>"), "shown before the decision");
+        for (final String r : List.of(html, text(layout, layout.sampleReport()))) {
+            assertFalse(r.contains("Avery") || r.contains("old letter") || r.contains("site"), "no key or file name");
+        }
+    }
+
+    @Test
+    void aReportWithNothingSkippedSaysSo() {
+        letters();
+        final RunConfig config = config("");
+        final RunLayout layout = new RunLayout(config);
+        sample(config);
+        assertTrue(text(layout, layout.sampleReportHtml()).contains("No file in the input was skipped."));
     }
 
     @Test

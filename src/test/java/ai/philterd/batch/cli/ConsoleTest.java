@@ -161,6 +161,7 @@ class ConsoleTest {
 
     @Test
     void operatorRunsAWholeRunFromTheConsole() throws Exception {
+        Fixtures.put(store, "in/plan.dwg", "a drawing, which no handled type reads");
         assertEquals(ExitCodes.OK, exec("status", RUN));
         assertTrue(output().contains("not configured"), output());
 
@@ -199,12 +200,17 @@ class ConsoleTest {
         assertFalse(html.contains("@example.com"), "no original value in the report");
         assertFalse(html.contains("123-45-67"), "no original value in the report");
         assertTrue(html.contains("USD (at 1.2500 USD per worker pod hour)"), html);
+        assertTrue(html.contains("<b>1 file in the input was skipped.</b>"), html);
+        assertFalse(html.contains("plan.dwg"), "no key in the report");
         assertEquals(ExitCodes.OK, exec("sample-report", RUN, "--json"));
         assertTrue(output().contains("\"worker_pods\":3"), output());
 
         final Path decision = dir.resolve("gate/decision");
         assertEquals(ExitCodes.OK, exec("approve", RUN, "sample", "--by", "Test Reviewer", "--note", "spot-checked"));
         assertTrue(output().contains("Recorded: the sample gate of run console-run is approved."), output());
+        assertTrue(output().contains("Skipped, and neither redacted nor copied to the output: 1 (UNSUPPORTED_TYPE 1); "
+                + "extensions not handled: dwg 1. The keys are in inventory/skipped-*.jsonl under the run's prefix."),
+                output());
         assertEquals(ExitCodes.OK, exec("approve", RUN, "sample"));
         assertTrue(output().contains("Already recorded"), output());
         assertEquals(ExitCodes.ERROR, exec("reject", RUN, "sample"), "already approved");

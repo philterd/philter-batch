@@ -4,9 +4,11 @@
 package ai.philterd.batch.redaction;
 
 import ai.philterd.batch.run.DocumentType;
+import ai.philterd.batch.run.Formats.RemovedAttachment;
 import ai.philterd.batch.run.Formats.Replacement;
 import ai.philterd.phileas.PhileasConfiguration;
 import ai.philterd.phileas.model.filtering.BinaryDocumentFilterResult;
+import ai.philterd.phileas.model.filtering.EmailReport;
 import ai.philterd.phileas.model.filtering.LeftoverCheckResult;
 import ai.philterd.phileas.model.filtering.LeftoverFinding;
 import ai.philterd.phileas.model.filtering.ReplacedRange;
@@ -91,7 +93,32 @@ public final class PhileasRedactor implements TextRedactor {
             }
         }
         return new DocumentRedaction(sections, textOutput ? null : result.getDocument(), counts,
-                check != null && check.isPerformed(), leftover);
+                check != null && check.isPerformed(), leftover, removedAttachments(result.getEmail()));
+    }
+
+    /** The attachments an email report says were removed, in its order; empty for a report of null. */
+    static List<RemovedAttachment> removedAttachments(final EmailReport report) {
+        if (report == null) {
+            return List.of();
+        }
+        final List<RemovedAttachment> out = new ArrayList<>();
+        for (final EmailReport.Part part : report.getRemovedAttachments()) {
+            out.add(new RemovedAttachment(part.getFileName(), part.getContentType(), part.getMessageNumber(),
+                    reason(part.getReason())));
+        }
+        return out;
+    }
+
+    /** A removal reason as Phileas names it in JSON. */
+    private static String reason(final EmailReport.RemovalReason reason) {
+        if (reason == null) {
+            return null;
+        }
+        return switch (reason) {
+            case POLICY -> "policy";
+            case UNSUPPORTED_TYPE -> "unsupportedType";
+            case REDACTION_FAILED -> "redactionFailed";
+        };
     }
 
     /** The service for a type, created on first use. No HTTP client: every PhEye filter runs a local model. */

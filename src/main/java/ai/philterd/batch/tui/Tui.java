@@ -9,6 +9,7 @@ import ai.philterd.batch.console.StatusText;
 import ai.philterd.batch.console.Workflows.PodLog;
 import ai.philterd.batch.gate.Gates.Decision;
 import ai.philterd.batch.gate.Gates.Gate;
+import ai.philterd.batch.run.Formats.InventorySummary;
 import ai.philterd.batch.run.Formats.SampleReport;
 
 import java.time.Clock;
@@ -507,6 +508,10 @@ public final class Tui {
         if (r.quarantinedByReason() != null && !r.quarantinedByReason().isEmpty()) {
             out.add(String.format(Locale.ROOT, "  %-14s%s", "Quarantined:", counts(r.quarantinedByReason())));
         }
+        if (r.skippedFiles() != null) {
+            out.add(String.format(Locale.ROOT, "  %-14s%s", "Skipped:", StatusText.skipped(r.skippedFiles(),
+                    r.skippedByReason(), r.unhandledExtensions())));
+        }
         if (r.estimate() != null) {
             out.add(String.format(Locale.ROOT, "  %-14sabout %.1f hours on %d worker pods (%.1f worker hours)%s",
                     "Estimate:", r.estimate().hours(), r.estimate().workerPods(), r.estimate().workerHours(),
@@ -539,6 +544,12 @@ public final class Tui {
         body.add(decision == Decision.REJECTED ? "A rejected run ends and cannot be resumed."
                 : gate == Gate.SAMPLE ? "The workers start on the rest of the input."
                 : "The run is released.");
+        if (decision == Decision.APPROVED && gate == Gate.SAMPLE && status != null && status.inventory() != null) {
+            final InventorySummary i = status.inventory();
+            body.add(i.skippedFiles() == 0 ? "No file in the input was skipped."
+                    : "Skipped, and neither redacted nor copied to the output: " + StatusText.skipped(i.skippedFiles(),
+                    i.skippedByReason(), StatusText.unhandledExtensions(i)) + ".");
+        }
         body.add("");
         switch (step) {
             case NAME -> body.add("Your name, recorded with the decision: " + input + "_");

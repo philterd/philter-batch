@@ -8,6 +8,7 @@ import ai.philterd.batch.config.ConfigException;
 import ai.philterd.batch.config.ConfigLoader;
 import ai.philterd.batch.config.Deployment;
 import ai.philterd.batch.config.RunConfig;
+import ai.philterd.batch.console.StatusText;
 import ai.philterd.batch.gate.Gates;
 import ai.philterd.batch.gate.Gates.Decision;
 import ai.philterd.batch.gate.Gates.Gate;
@@ -69,10 +70,17 @@ public abstract class DecideCommand implements Callable<Integer> {
             }
         }
         try (store) {
-            final boolean recorded = new Gates(store, run).decide(which, decision(), by, note, acceptQuarantine(),
-                    Console.clock);
+            final Gates gates = new Gates(store, run);
+            final boolean recorded = gates.decide(which, decision(), by, note, acceptQuarantine(), Console.clock);
             Console.out.println((recorded ? "Recorded: " : "Already recorded: ") + "the " + which.id() + " gate of run "
                     + run.runId() + " is " + decision().id() + ".");
+            if (which == Gate.SAMPLE && decision() == Decision.APPROVED) {
+                gates.inventory().ifPresent(i -> Console.out.println(i.skippedFiles() == 0
+                        ? "No file in the input was skipped."
+                        : "Skipped, and neither redacted nor copied to the output: " + StatusText.skipped(
+                        i.skippedFiles(), i.skippedByReason(), StatusText.unhandledExtensions(i))
+                        + ". The keys are in inventory/skipped-*.jsonl under the run's prefix."));
+            }
         }
         return ExitCodes.OK;
     }
