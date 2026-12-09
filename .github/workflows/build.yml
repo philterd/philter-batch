@@ -103,7 +103,8 @@ jobs:
     - uses: actions/checkout@v7
 
     - name: Lint the scripts
-      run: shellcheck scripts/*.sh deploy/terraform/aws/scripts/*.sh deploy/terraform/gcp/scripts/*.sh \
+      run: |
+        shellcheck scripts/*.sh deploy/terraform/aws/scripts/*.sh deploy/terraform/gcp/scripts/*.sh \
           deploy/terraform/azure/scripts/*.sh
 
   # Checks the AWS Terraform offline: formatting, validation, the mocked tests (terraform test plans the stack against
