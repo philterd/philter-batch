@@ -10,7 +10,7 @@ import java.util.TreeMap;
 
 /**
  * The versioned formats of a run's coordination objects. Each carries {@code format}; a reader refuses a newer
- * format than it knows. The specification, with examples, is {@code docs/formats.md}; keep the two in step.
+ * format than it knows. The specification, with examples, is {@code docs/docs/formats.md}; keep the two in step.
  */
 public final class Formats {
 
@@ -380,7 +380,7 @@ public final class Formats {
     }
 
     /**
-     * One line of a JSONL part: a redacted text. See {@code docs/record-schema.md}.
+     * One line of a JSONL part: a redacted text. See {@code docs/docs/record-schema.md}.
      * @param sections Where each of a document's sections (pages, sheets, body, attachments) is in {@code text}.
      *                 Absent for plain text.
      */

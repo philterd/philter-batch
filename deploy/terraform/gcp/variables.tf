@@ -65,7 +65,7 @@ variable "pseudonymization_secret" {
 }
 
 variable "create_pseudonymization_secret" {
-  description = "Create the pseudonymization secret, <name>-pseudonymization, with a random value that is in neither the plan nor the state. It is kept on destroy (docs/gcp.md)."
+  description = "Create the pseudonymization secret, <name>-pseudonymization, with a random value that is in neither the plan nor the state. It is kept on destroy (docs/docs/gcp.md)."
   type        = bool
   default     = false
 }

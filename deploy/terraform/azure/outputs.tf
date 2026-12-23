@@ -48,7 +48,7 @@ output "tunnel_command" {
 }
 
 output "kubeconfig_command" {
-  description = "Writes a kubeconfig entry for the cluster that uses the Azure CLI's sign-in (needs kubelogin). Through the tunnel, also set the server and TLS name as docs/azure.md shows."
+  description = "Writes a kubeconfig entry for the cluster that uses the Azure CLI's sign-in (needs kubelogin). Through the tunnel, also set the server and TLS name as docs/docs/azure.md shows."
   value       = "az aks get-credentials --resource-group ${azurerm_resource_group.this.name} --name ${azurerm_kubernetes_cluster.this.name} && kubelogin convert-kubeconfig -l azurecli"
 }
 

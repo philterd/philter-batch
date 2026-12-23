@@ -1,7 +1,7 @@
 # The pseudonymization secret, created by the stack: one random value from which Philter Batch derives its keys
-# (docs/configuration.md). The value comes from an ephemeral resource and is written through secret_string_wo, so it
+# (docs/docs/configuration.md). The value comes from an ephemeral resource and is written through secret_string_wo, so it
 # is in neither the plan nor the state. The secret is kept on destroy: prevent_destroy makes a plan that would delete
-# it fail, so `terraform destroy` refuses until it is removed from the state (docs/aws.md, Destroy). It has no
+# it fail, so `terraform destroy` refuses until it is removed from the state (docs/docs/aws.md, Destroy). It has no
 # rotation: a new value would give later runs other keys.
 
 variable "name" {

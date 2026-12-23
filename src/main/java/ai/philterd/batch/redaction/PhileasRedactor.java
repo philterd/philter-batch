@@ -39,7 +39,7 @@ import java.util.TreeMap;
 /**
  * Redacts with Phileas in-process: plain text with a prepared policy, and every other type with the Phileas service
  * for it, each created once and reused, so its filters stay warm. Phileas's leftover check is turned off for now,
- * whatever the policy's {@code config.review.leftoverCheck} says (see docs/configuration.md). Each text or document
+ * whatever the policy's {@code config.review.leftoverCheck} says (see docs/docs/configuration.md). Each text or document
  * gets its own context, so {@code CONTEXT}-scoped replacements do not carry from one document to the next.
  */
 public final class PhileasRedactor implements TextRedactor {

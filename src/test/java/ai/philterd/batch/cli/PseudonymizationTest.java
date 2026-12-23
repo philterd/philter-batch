@@ -271,7 +271,7 @@ class PseudonymizationTest {
             """;
 
     /**
-     * The token docs/configuration.md says a value gets, computed apart from Philter Batch's code: HKDF-SHA256 of the
+     * The token docs/docs/configuration.md says a value gets, computed apart from Philter Batch's code: HKDF-SHA256 of the
      * secret with the hmac-key label, as lowercase hex, is the HMAC key; the token is the HMAC-SHA256 of the value
      * as Phileas normalizes it, as lowercase hex, cut to its length.
      */
@@ -336,7 +336,7 @@ class PseudonymizationTest {
             """;
 
     /**
-     * The date docs/configuration.md says a date moves to, computed apart from Philter Batch's code: HKDF-SHA256 of the
+     * The date docs/docs/configuration.md says a date moves to, computed apart from Philter Batch's code: HKDF-SHA256 of the
      * secret with the shift-key label, as lowercase hex, is the key, and the offset is Phileas's recipe over the SSN's
      * digits with 1 to 365 days.
      */

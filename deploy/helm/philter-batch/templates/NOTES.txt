@@ -15,4 +15,4 @@ Follow it, fetch the sample report, and record the decisions:
   {{ $exec }} philter-batch approve <run_id> release --by "<name>"
 {{- end }}
 
-See docs/kubernetes.md in the repository.
+See docs/docs/kubernetes.md in the repository.

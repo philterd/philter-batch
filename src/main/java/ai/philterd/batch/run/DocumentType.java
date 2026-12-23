@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** The input types Philter Batch can redact, each with the Phileas service for it. See docs/configuration.md. */
+/** The input types Philter Batch can redact, each with the Phileas service for it. See docs/docs/configuration.md. */
 public enum DocumentType {
 
     TEXT("text", List.of("txt", "md", "log"), "text/plain"),

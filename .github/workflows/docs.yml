@@ -1,0 +1,54 @@
+name: docs
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  # Publishes the docs before the first release, or tries this workflow without cutting one.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Docs version to publish. Remove one afterwards with: mike delete --push <version>'
+        required: false
+        default: test
+      make_default:
+        description: 'Make it the version readers land on. For use before the first release, which then takes over.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Configure Git credentials
+      run: |
+        git config user.name github-actions[bot]
+        git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: 3.x
+
+    - run: pip install -r requirements.txt
+      working-directory: ./docs
+
+    - name: Deploy versioned docs
+      working-directory: ./docs
+      env:
+        VERSION: ${{ inputs.version }}
+        MAKE_DEFAULT: ${{ inputs.make_default }}
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          mike deploy --push "$VERSION"
+          if [ "$MAKE_DEFAULT" = "true" ]; then mike set-default --push "$VERSION"; fi
+        else
+          mike deploy --push --update-aliases "$GITHUB_REF_NAME" latest
+          mike set-default --push latest
+        fi

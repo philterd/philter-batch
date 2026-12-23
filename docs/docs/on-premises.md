@@ -87,7 +87,8 @@ crane pull --format=oci quay.io/argoproj/workflow-controller@sha256:<digest> wor
 crane push workflow-controller $REGISTRY/argoproj/workflow-controller:v4.1.6
 ```
 
-The philter-batch image is not published yet: build it (`docker build -t philter-batch:0.1.0 .`), push it to the
+Only a pre-release of the philter-batch image, `0.1.0-rc1`, is published. Build the current one
+(`docker build -t philter-batch:0.1.0 .`), push it to the
 registry as `philter-batch`, and set `image.digest` to the digest the push prints.
 
 A registry that needs credentials to pull: create a `kubernetes.io/dockerconfigjson` Secret in each namespace, name

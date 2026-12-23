@@ -1,6 +1,6 @@
 # A run's configuration. Every setting below run_id, input, output, and policy shows its default. For the console's
 # configure, leave out store, output.bucket, output.prefix, pseudonymization, policy, and worker.threads,
-# onnx_threads, and shutdown_grace_seconds: the deployment sets them (docs/configuration.md).
+# onnx_threads, and shutdown_grace_seconds: the deployment sets them (docs/docs/configuration.md).
 run_id: pilot-2026-11
 
 store:
@@ -26,7 +26,7 @@ plain_text:
   extensions: [txt, md, log]
   charset: UTF-8
 
-# Types beyond plain text, each redacted with its Phileas service. See docs/configuration.md#input-types.
+# Types beyond plain text, each redacted with its Phileas service. See docs/docs/configuration.md#input-types.
 input_types:
   handled: [text]                   # text, csv, pdf, docx, xlsx, rtf, email
   extensions: {}                    # such as {pdf: [pdf], email: [eml, msg]}; plain text's are plain_text's
@@ -72,13 +72,13 @@ quarantine:
   max_percent: 5
 
 # Makes this run a retry of a finished run's quarantined entries instead of a run over the whole input, optionally
-# only some reason codes. None by default. See docs/configuration.md#retrying-quarantined-entries.
+# only some reason codes. None by default. See docs/docs/configuration.md#retrying-quarantined-entries.
 # retry_of:
 #   run_id: pilot-2026-11
 #   reasons: [TIMEOUT, REDACTION_FAILED]
 
 # The Secrets Manager secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's
-# shiftKey. None by default: a policy using them is refused. See docs/configuration.md#pseudonymization-secret.
+# shiftKey. None by default: a policy using them is refused. See docs/docs/configuration.md#pseudonymization-secret.
 # pseudonymization:
 #   secret_arn: arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf
 # Outside AWS, with an S3-compatible store (store.endpoint), a mounted Kubernetes Secret instead:

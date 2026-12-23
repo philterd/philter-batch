@@ -106,7 +106,7 @@ public final class PolicyStrategies {
                     throw new PolicyException("The policy sets " + block.getKey() + "." + field + ". Philter Batch "
                             + "does not take keys in a policy, which is stored in the bucket: remove the "
                             + block.getKey() + " block. FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, and HMAC_SHA256_REPLACE "
-                            + "are keyed from the deployment's pseudonymization secret (docs/configuration.md).");
+                            + "are keyed from the deployment's pseudonymization secret (docs/docs/configuration.md).");
                 }
             }
         }
@@ -129,7 +129,7 @@ public final class PolicyStrategies {
                         throw new PolicyException("The policy sets " + path.substring("policy.".length()) + ".key. "
                                 + "Philter Batch does not take keys in a policy, which is stored in the bucket: remove "
                                 + "the key. A shiftKey is keyed from the deployment's pseudonymization secret "
-                                + "(docs/configuration.md).");
+                                + "(docs/docs/configuration.md).");
                     }
                 }
                 refuseShiftKeys(e.getValue(), path);

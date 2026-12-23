@@ -11,6 +11,22 @@ permissions:
 
 jobs:
 
+  # Builds the docs with the strict link and anchor checks in docs/mkdocs.yml. docs.yml publishes them.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: 3.x
+
+    - run: pip install -r requirements.txt
+      working-directory: ./docs
+
+    - run: mkdocs build
+      working-directory: ./docs
+
   # Compiles, runs the unit tests and the integration tests (which start RustFS in Docker as an S3-compatible
   # store), and fails when line coverage drops below the floor in pom.xml (coverage.minimum). Raise the floor as
   # coverage improves; do not lower it to make a build pass.

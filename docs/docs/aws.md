@@ -27,19 +27,19 @@ details below. Run the commands from the repository's root unless a step changes
 
 2. **State bucket, once per account** ([State](#state)):
 
-   ```sh
-   (cd deploy/terraform/aws/state-bucket && terraform init && \
-     terraform apply -var region=us-east-1 -var bucket=example-philter-batch-tfstate && \
-     terraform output -raw backend_config > ../backend.hcl)
-   ```
+    ```sh
+    (cd deploy/terraform/aws/state-bucket && terraform init && \
+      terraform apply -var region=us-east-1 -var bucket=example-philter-batch-tfstate && \
+      terraform output -raw backend_config > ../backend.hcl)
+    ```
 
 3. **Images** ([Images](#images)). Skip this step with `internet_access = true`: the nodes pull from the public
-   registries. Otherwise, copy the images into the account's ECR; until the philter-batch image is published, give
-   your build's digest:
+    registries. Otherwise, copy the images into the account's ECR; until the philter-batch image is published, give
+    your build's digest:
 
-   ```sh
-   PHILTER_BATCH_IMAGE=registry.example.com/philter-batch@sha256:<digest> scripts/push-images.sh us-east-1
-   ```
+    ```sh
+    PHILTER_BATCH_IMAGE=registry.example.com/philter-batch@sha256:<digest> scripts/push-images.sh us-east-1
+    ```
 
 4. **Variables** ([Variables](#variables)). In `deploy/terraform/aws`, copy `terraform.tfvars.example` to
    `terraform.tfvars` and set the region, the input and output buckets and prefixes,
@@ -47,37 +47,37 @@ details below. Run the commands from the repository's root unless a step changes
    `images.yaml` pins it), and the worker count.
 
 5. **Apply** ([Apply](#apply)). `scripts/aws-stack.sh up` runs both applies: the first creates the network,
-   cluster, and access host; the second installs Argo and Philter Batch through the port forward, which it starts in
-   the background and leaves running. It writes a kubeconfig of its own and prints the line that uses it:
+    cluster, and access host; the second installs Argo and Philter Batch through the port forward, which it starts in
+    the background and leaves running. It writes a kubeconfig of its own and prints the line that uses it:
 
-   ```sh
-   terraform -chdir=deploy/terraform/aws init -backend-config=backend.hcl
-   scripts/aws-stack.sh up
-   export KUBECONFIG="$PWD/deploy/terraform/aws/.philter-batch/kubeconfig"
-   ```
+    ```sh
+    terraform -chdir=deploy/terraform/aws init -backend-config=backend.hcl
+    scripts/aws-stack.sh up
+    export KUBECONFIG="$PWD/deploy/terraform/aws/.philter-batch/kubeconfig"
+    ```
 
 6. **Run the job** ([Kubernetes](kubernetes.md#run-a-job-from-the-console)). Write `run.yaml` with `run_id`, `input`,
-   and `output.mode` (the deployment sets the store and output location), and a Phileas policy. Then, with the
-   console's `kubectl exec` lines from `terraform output -json console_commands`:
+    and `output.mode` (the deployment sets the store and output location), and a Phileas policy. Then, with the
+    console's `kubectl exec` lines from `terraform output -json console_commands`:
 
-   ```sh
-   C="kubectl exec -n philter-batch philter-batch-console-0 --"
-   CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
-   $CI philter-batch configure --stdin < run.yaml
-   $CI philter-batch set-policy pilot-2026-11 --stdin < policy.json
-   $C philter-batch submit pilot-2026-11
-   $C philter-batch status pilot-2026-11                                  # until it waits on the sample
-   $C philter-batch sample-report pilot-2026-11 > sample-report.html      # the customer reviews it
-   $C philter-batch approve pilot-2026-11 sample --by "<reviewer>"        # or reject
-   $C philter-batch status pilot-2026-11                                  # until it waits on the release
-   $C philter-batch approve pilot-2026-11 release --by "<reviewer>"
-   ```
+    ```sh
+    C="kubectl exec -n philter-batch philter-batch-console-0 --"
+    CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
+    $CI philter-batch configure --stdin < run.yaml
+    $CI philter-batch set-policy pilot-2026-11 --stdin < policy.json
+    $C philter-batch submit pilot-2026-11
+    $C philter-batch status pilot-2026-11                                  # until it waits on the sample
+    $C philter-batch sample-report pilot-2026-11 > sample-report.html      # the customer reviews it
+    $C philter-batch approve pilot-2026-11 sample --by "<reviewer>"        # or reject
+    $C philter-batch status pilot-2026-11                                  # until it waits on the release
+    $C philter-batch approve pilot-2026-11 release --by "<reviewer>"
+    ```
 
-   Or follow the run and decide its gates in the [terminal UI](kubernetes.md#the-terminal-ui):
+    Or follow the run and decide its gates in the [terminal UI](kubernetes.md#the-terminal-ui):
 
-   ```sh
-   kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch tui
-   ```
+    ```sh
+    kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch tui
+    ```
 
 7. **Collect the output.** Under `s3://<output_bucket>/<output_prefix>runs/<run_id>/`: `parts/` (JSONL),
    `documents/` (redacted files, in document mode), `report.json`, and `_SUCCESS`. The manifest that maps output
@@ -85,16 +85,16 @@ details below. Run the commands from the repository's root unless a step changes
 ([formats](formats.md)).
 
 8. **Destroy** ([Destroy](#destroy)). `scripts/aws-stack.sh down` starts the port forward if it stopped, runs the
-   destroy check (it stops while a workflow is running or waiting), runs `terraform destroy`, then stops the port
-   forward:
+    destroy check (it stops while a workflow is running or waiting), runs `terraform destroy`, then stops the port
+    forward:
 
-   ```sh
-   scripts/aws-stack.sh down
-   ```
+    ```sh
+    scripts/aws-stack.sh down
+    ```
 
-   The buckets, the run's state and output, the state bucket, and the ECR repositories (if any) remain. At the end of the
-   engagement, delete the ECR repositories (`aws ecr delete-repository --force`) and, if no longer needed, the state
-   bucket.
+    The buckets, the run's state and output, the state bucket, and the ECR repositories (if any) remain. At the end of the
+    engagement, delete the ECR repositories (`aws ecr delete-repository --force`) and, if no longer needed, the state
+    bucket.
 
 ## Internet access
 
@@ -306,7 +306,7 @@ The cluster's endpoint is private. Terraform's Helm provider and `kubectl` reach
 | --- | --- |
 | `up [--kubeconfig FILE] [TERRAFORM_ARGS]` | Applies with `install_software=false` when there is no cluster yet, starts the port forward, waits for the API, applies with `kubernetes_api_server=https://127.0.0.1:8443`, and writes the kubeconfig. Safe to run again. Leaves the port forward running. |
 | `down [TERRAFORM_ARGS]` | Starts the port forward if needed, runs the destroy check unless `allow_destroy_while_running` is set, runs `terraform destroy`, and stops the port forward. |
-| `tunnel [start\|restart\|stop]` | The port forward alone. It runs in the background and reconnects when the Session Manager session drops. |
+| `tunnel`, optionally with `start`, `restart`, or `stop` | The port forward alone. It runs in the background and reconnects when the Session Manager session drops. |
 | `status` | Whether the stack, the access host, and the port forward exist. |
 
 `TERRAFORM_ARGS` go to `terraform apply` or `destroy`, such as `-var-file=customer.tfvars` or `-auto-approve`;
@@ -395,20 +395,21 @@ The rest of the setup:
   file that is quarantined or whose content's type differs from its extension, never the documents, so its volume
   grows with the number of shards and quarantines, not with the documents' size.
 - **On destroy.** The log group is kept by default (`pod_logs.keep_on_destroy`), with its logs, until its retention
-  expires them, so a run's logs outlive the stack; delete it with `aws logs delete-log-group` when they are no longer
-  needed. A new stack of the same `name` then finds the group already there: import it in the first apply, or
-  delete it. `terraform import` fails before the cluster exists ("depends on values that cannot be determined until
-  apply"), so import it with an `import` block in a temporary file, such as `import.tf` in `deploy/terraform/aws`, and
-  delete the file after the apply:
+    expires them, so a run's logs outlive the stack; delete it with `aws logs delete-log-group` when they are no longer
+    needed. A new stack of the same `name` then finds the group already there: import it in the first apply, or
+    delete it. `terraform import` fails before the cluster exists ("depends on values that cannot be determined until
+    apply"), so import it with an `import` block in a temporary file, such as `import.tf` in `deploy/terraform/aws`, and
+    delete the file after the apply:
 
-  ```hcl
-  import {
-    to = module.pod_logs[0].aws_cloudwatch_log_group.pods
-    id = "/philter-batch/<name>/pods"
-  }
-  ```
+    ```hcl
+    import {
+      to = module.pod_logs[0].aws_cloudwatch_log_group.pods
+      id = "/philter-batch/<name>/pods"
+    }
+    ```
 
-  With `keep_on_destroy = false`, it is deleted with the stack.
+    With `keep_on_destroy = false`, it is deleted with the stack.
+
 - **Off.** `pod_logs = { enabled = false }` installs no Fluent Bit and creates no log group, role, or endpoint. The
   logs are then only in `kubectl logs`, while the pods exist.
 
@@ -431,27 +432,29 @@ terraform destroy
   `allow_destroy_while_running = true`, then destroy. Through the access host, keep the port forward running until
   the destroy finishes.
 - **A created output bucket** makes `terraform destroy` fail with "Instance cannot be destroyed". Remove it from the
-  state first, which leaves it in place:
+    state first, which leaves it in place:
 
-  ```sh
-  terraform state rm 'module.output_bucket[0]'
-  ```
+    ```sh
+    terraform state rm 'module.output_bucket[0]'
+    ```
 
 - **A created pseudonymization secret** is refused the same way. Remove it from the state first, which leaves it, and
-  every run's keys, in place:
+    every run's keys, in place:
 
-  ```sh
-  terraform state rm 'module.pseudonymization_secret[0]'
-  ```
+    ```sh
+    terraform state rm 'module.pseudonymization_secret[0]'
+    ```
 
-  Delete it only when no run's FPE or `CRYPTO_REPLACE` values will need reversing, no later run needs to give values
-  the same `HMAC_SHA256_REPLACE` tokens or date offsets, and no run will resume: deleting it makes them irreversible
-  ([configuration](configuration.md#pseudonymization-secret)). An existing secret given by
-  `pseudonymization_secret_arn` is never deleted by the stack.
+    Delete it only when no run's FPE or `CRYPTO_REPLACE` values will need reversing, no later run needs to give values
+    the same `HMAC_SHA256_REPLACE` tokens or date offsets, and no run will resume: deleting it makes them irreversible
+    ([configuration](configuration.md#pseudonymization-secret)). An existing secret given by
+    `pseudonymization_secret_arn` is never deleted by the stack.
+
 - **Order.** The Helm releases are removed first, while the nodes, endpoints, and access host still exist; then the
   node groups and the cluster; then the network. Before the subnets are deleted, `scripts/cleanup-cni-enis.sh`
   deletes network interfaces the VPC CNI left behind (status `available`, tagged
   `node.k8s.amazonaws.com/instance_id`). The cluster's own security group is deleted by EKS with the cluster.
+
 - **Kept:** the input and output buckets, the pseudonymization secret, the pods' log group (unless
   `pod_logs.keep_on_destroy` is false), the state bucket, and the ECR repositories, if any (delete those with
   `aws ecr delete-repository --force` at the end of the engagement). The NAT gateway and its Elastic IP are

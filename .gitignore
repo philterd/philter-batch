@@ -9,3 +9,7 @@ target/
 
 # OS junk
 .DS_Store
+
+# Documentation build.
+docs/site/
+venv/

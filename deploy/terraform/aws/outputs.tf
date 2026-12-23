@@ -58,7 +58,7 @@ output "kubeconfig_commands" {
 }
 
 output "console_commands" {
-  description = "The console steps, one kubectl exec line each (docs/kubernetes.md)."
+  description = "The console steps, one kubectl exec line each (docs/docs/kubernetes.md)."
   value = [
     "${local.exec_i} philter-batch configure --stdin < run.yaml",
     "${local.exec_i} philter-batch set-policy <run_id> --stdin < policy.json",

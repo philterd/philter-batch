@@ -75,7 +75,7 @@ resource "azurerm_role_assignment" "cluster_network" {
 }
 
 # Container insights and the Azure Policy add-on need egress to Azure Monitor and Azure Policy, which a network
-# isolated cluster has only through private link scopes this stack does not create (docs/azure.md, Logs). Disks are
+# isolated cluster has only through private link scopes this stack does not create (docs/docs/azure.md, Logs). Disks are
 # encrypted with platform-managed keys.
 #trivy:ignore:AZU-0040
 #trivy:ignore:AZU-0066

@@ -38,7 +38,7 @@ import java.util.Set;
  * conditional write: a claim is created if absent, and renewed, taken over, or released only if its ETag still
  * matches. A shard's progress is written only if its ETag matches what this holder last wrote, so a holder that
  * lost its lease without knowing it cannot overwrite the new holder's progress. The protocol is specified in
- * {@code docs/formats.md}.
+ * {@code docs/docs/formats.md}.
  */
 public final class Coordinator {
 

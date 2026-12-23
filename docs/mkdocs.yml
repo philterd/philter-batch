@@ -1,0 +1,39 @@
+site_name: Philter Batch
+repo_url: https://github.com/philterd/philter-batch
+site_url: https://philterd.github.io/philter-batch/
+edit_uri: edit/main/docs/docs/
+copyright: Copyright 2026 Philterd, LLC
+site_author: philterd
+site_description: User guide for Philter Batch, open source batch PII and PHI redaction for documents in object storage.
+use_directory_urls: false
+# A warning, such as a broken link or anchor, fails the build. Run `mkdocs serve --no-strict` to keep
+# previewing while a page has one.
+strict: true
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+theme:
+  name: material
+  locale: en
+  palette:
+    primary: red
+markdown_extensions:
+  # Code blocks inside list items. Indent them, and nested lists, by four spaces.
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Configuration: configuration.md
+  - Deployment:
+    - Kubernetes: kubernetes.md
+    - AWS: aws.md
+    - Azure: azure.md
+    - Google Cloud: gcp.md
+    - On premises: on-premises.md
+  - Reference:
+    - JSONL record schema: record-schema.md
+    - Run layout and formats: formats.md
+extra:
+  version:
+    provider: mike

@@ -17,7 +17,7 @@ import java.util.TreeMap;
 
 /**
  * A run's configuration, read from YAML. Every setting but the run ID, the input and output locations, and the
- * policy has a default. See {@code docs/configuration.md}.
+ * policy has a default. See {@code docs/docs/configuration.md}.
  */
 public record RunConfig(
         String runId,
@@ -298,7 +298,7 @@ public record RunConfig(
     }
 
     /**
-     * The input types a run redacts, beyond plain text. See {@code docs/configuration.md}.
+     * The input types a run redacts, beyond plain text. See {@code docs/docs/configuration.md}.
      * @param handled The types redacted, by name ({@code text}, {@code csv}, {@code pdf}, {@code docx}, {@code xlsx},
      *                {@code rtf}, {@code email}). Plain text only by default.
      * @param extensions Extensions per type other than {@code text}, replacing that type's defaults. Plain text's

@@ -7,8 +7,8 @@ database or queue. A run can be stopped and resumed on any machine that can reac
 
 It redacts plain text files in Amazon S3 (or an S3-compatible store), Google Cloud Storage, or Azure Blob Storage and, when configured, CSV, PDF, Word
 (`.docx`), Excel (`.xlsx`), RTF, and email (`.eml` and `.msg`) files, each with its Phileas service
-([input types](docs/configuration.md#input-types)). Other files are recorded as skipped and never copied. A run can be driven step by step, in one process, or on Kubernetes with Argo
-Workflows, the Helm chart in `deploy/helm/philter-batch`, and its console pod ([Kubernetes](docs/kubernetes.md)).
+([input types](docs/docs/configuration.md#input-types)). Other files are recorded as skipped and never copied. A run can be driven step by step, in one process, or on Kubernetes with Argo
+Workflows, the Helm chart in `deploy/helm/philter-batch`, and its console pod ([Kubernetes](docs/docs/kubernetes.md)).
 
 ## How a run works
 
@@ -28,21 +28,21 @@ Workflows, the Helm chart in `deploy/helm/philter-batch`, and its console pod ([
 
 A finished run's quarantined entries can be redacted again by a new run with `retry_of`, which takes only those
 entries, optionally for some reason codes, and keeps their document IDs so the two runs' output combines
-([retrying quarantined entries](docs/configuration.md#retrying-quarantined-entries)).
+([retrying quarantined entries](docs/docs/configuration.md#retrying-quarantined-entries)).
 
 Output never carries input keys or file names: records use an opaque ID, and the mapping back to keys is only in
 the run's manifest. Logs carry IDs, counts, and reason codes, never document text or detected values; a refused
 policy is reported by the settings it names, without its patterns. On AWS, every pod's and
 node's logs are shipped to CloudWatch Logs by default, so they outlive the run's pods and the cluster
-([pod logs](docs/aws.md#pod-logs)).
+([pod logs](docs/docs/aws.md#pod-logs)).
 
 Any Phileas strategy can be used. `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a date
 filter's `shiftKey` are keyed from an AWS Secrets Manager secret (outside AWS, a Kubernetes Secret), never from the
 policy, so an identifier such as an SSN gets the same format-preserving replacement, a name the same keyed token, or
-a patient's dates the same shift, in every document; see [strategies and keys](docs/configuration.md#strategies-and-keys).
+a patient's dates the same shift, in every document; see [strategies and keys](docs/docs/configuration.md#strategies-and-keys).
 
 Redaction is probabilistic and does not catch every value; validate output against your own data before use.
-Phileas's leftover check is not run for now; see [configuration](docs/configuration.md).
+Phileas's leftover check is not run for now; see [configuration](docs/docs/configuration.md).
 
 ## Build
 
@@ -75,9 +75,9 @@ prints in `deploy/helm/philter-batch/images.yaml`.
 
 ## Run
 
-Write a configuration ([reference](docs/configuration.md), [example](examples/run.yaml)) and a Phileas policy
+Write a configuration ([reference](docs/docs/configuration.md), [example](examples/run.yaml)) and a Phileas policy
 ([example](examples/policy.json); [with consistent pseudonymization](examples/policy-consistent.json), which needs the
-[pseudonymization secret](docs/configuration.md#pseudonymization-secret)), then check that the store supports the coordination:
+[pseudonymization secret](docs/docs/configuration.md#pseudonymization-secret)), then check that the store supports the coordination:
 
 ```sh
 java -jar target/philter-batch.jar check-store -c run.yaml
@@ -118,34 +118,34 @@ with `medium: Memory` there.
 On Kubernetes, install Argo Workflows and the Helm chart, then work through the console pod, one `kubectl exec`
 line per step: `configure`, `set-policy`, `submit`, `status`, `sample-report`, `approve` or `reject` (and
 `fpe-key`, to reverse FPE values elsewhere), or `tui`, a terminal UI that shows the runs and decides their gates. See
-[Kubernetes](docs/kubernetes.md). `scripts/push-images.sh` copies the images pinned in
+[Kubernetes](docs/docs/kubernetes.md). `scripts/push-images.sh` copies the images pinned in
 `deploy/helm/philter-batch/images.yaml`, by digest, into the account's private ECR; with the Terraform's
 `internet_access`, the nodes pull them from their public registries instead.
 
 On AWS, the Terraform in `deploy/terraform/aws` creates a temporary environment for a run (a private VPC, an EKS
 cluster with an on-demand and a Spot node group, the VPC endpoints, the IAM roles, Argo Workflows, and the chart) and
-destroys it afterwards without touching the data. See [AWS](docs/aws.md).
+destroys it afterwards without touching the data. See [AWS](docs/docs/aws.md).
 
 On Google Cloud, the chart runs on GKE with Cloud Storage, Workload Identity, and the pseudonymization secret in
 Secret Manager, and the Terraform in `deploy/terraform/gcp` creates a temporary environment as the AWS one does. See
-[Google Cloud](docs/gcp.md).
+[Google Cloud](docs/docs/gcp.md).
 
 On Azure, the chart runs on AKS with Blob Storage, Workload Identity, and the pseudonymization secret in Key Vault,
 and the Terraform in `deploy/terraform/azure` creates a temporary environment whose only route out is a firewall
-allowing Entra ID. See [Azure](docs/azure.md).
+allowing Entra ID. See [Azure](docs/docs/azure.md).
 
-On another cluster, with an S3-compatible store, see [on premises](docs/on-premises.md): the store's checks and
+On another cluster, with an S3-compatible store, see [on premises](docs/docs/on-premises.md): the store's checks and
 access key, copying the images to another registry or without a connection, and the pseudonymization secret as a
 Kubernetes Secret.
 
 `work` exits 0 when no work is left, 4 when work remains but every shard is claimed by another worker, 3
-when stopped by SIGTERM after saving progress, and 7 when the store kept failing, as in an outage. The [formats](docs/formats.md) page lists every exit code.
+when stopped by SIGTERM after saving progress, and 7 when the store kept failing, as in an outage. The [formats](docs/docs/formats.md) page lists every exit code.
 
 ## Output
 
 Under `<output.prefix>runs/<run_id>/`:
 
-- `parts/*.jsonl`: redacted text, one record per file or segment ([record schema](docs/record-schema.md)).
+- `parts/*.jsonl`: redacted text, one record per file or segment ([record schema](docs/docs/record-schema.md)).
 - `documents/`: redacted files, named by opaque ID (document and both modes).
 - `report.json` and `_SUCCESS`: counts by status, reason, and PII type; the quarantined percentage against
   `quarantine.max_percent`; the policy hash; the Phileas versions and
@@ -158,7 +158,7 @@ Under `<output.prefix>runs/<run_id>/`:
 - `config/`: in a deployment, the run's configuration and policy as stored by the console.
 
 The run's coordination objects (shards, claims, progress, done markers) are specified in
-[docs/formats.md](docs/formats.md).
+[docs/docs/formats.md](docs/docs/formats.md).
 
 ## License
 

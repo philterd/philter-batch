@@ -43,33 +43,33 @@ NetworkPolicy. Run Argo's controller and the console on regular nodes and the wo
 `nodeSelector` and `tolerations` values allow.
 
 1. **Service accounts.** Create the workers' and the console's Google service accounts and grant them the
-   [access above](#least-access). With invented names:
+    [access above](#least-access). With invented names:
 
-   ```sh
-   PROJECT=example-project
-   gcloud iam service-accounts create philter-batch-workers --project $PROJECT
-   gcloud iam service-accounts create philter-batch-console --project $PROJECT
-   WORKERS=philter-batch-workers@$PROJECT.iam.gserviceaccount.com
-   CONSOLE=philter-batch-console@$PROJECT.iam.gserviceaccount.com
+    ```sh
+    PROJECT=example-project
+    gcloud iam service-accounts create philter-batch-workers --project $PROJECT
+    gcloud iam service-accounts create philter-batch-console --project $PROJECT
+    WORKERS=philter-batch-workers@$PROJECT.iam.gserviceaccount.com
+    CONSOLE=philter-batch-console@$PROJECT.iam.gserviceaccount.com
 
-   gcloud storage buckets add-iam-policy-binding gs://example-input-bucket \
-     --member serviceAccount:$WORKERS --role roles/storage.objectViewer \
-     --condition 'title=input-prefix,expression=resource.name == "projects/_/buckets/example-input-bucket" || resource.name.startsWith("projects/_/buckets/example-input-bucket/objects/documents/")'
-   for sa in $WORKERS $CONSOLE; do
-     gcloud storage buckets add-iam-policy-binding gs://example-output-bucket \
-       --member serviceAccount:$sa --role roles/storage.objectUser \
-       --condition 'title=output-prefix,expression=resource.name == "projects/_/buckets/example-output-bucket" || resource.name.startsWith("projects/_/buckets/example-output-bucket/objects/philter-batch/")'
-   done
+    gcloud storage buckets add-iam-policy-binding gs://example-input-bucket \
+      --member serviceAccount:$WORKERS --role roles/storage.objectViewer \
+      --condition 'title=input-prefix,expression=resource.name == "projects/_/buckets/example-input-bucket" || resource.name.startsWith("projects/_/buckets/example-input-bucket/objects/documents/")'
+    for sa in $WORKERS $CONSOLE; do
+      gcloud storage buckets add-iam-policy-binding gs://example-output-bucket \
+        --member serviceAccount:$sa --role roles/storage.objectUser \
+        --condition 'title=output-prefix,expression=resource.name == "projects/_/buckets/example-output-bucket" || resource.name.startsWith("projects/_/buckets/example-output-bucket/objects/philter-batch/")'
+    done
 
-   # The chart's Kubernetes service accounts, in namespace philter-batch, for release philter-batch:
-   gcloud iam service-accounts add-iam-policy-binding $WORKERS --role roles/iam.workloadIdentityUser \
-     --member "serviceAccount:$PROJECT.svc.id.goog[philter-batch/philter-batch]"
-   gcloud iam service-accounts add-iam-policy-binding $CONSOLE --role roles/iam.workloadIdentityUser \
-     --member "serviceAccount:$PROJECT.svc.id.goog[philter-batch/philter-batch-console]"
-   ```
+    # The chart's Kubernetes service accounts, in namespace philter-batch, for release philter-batch:
+    gcloud iam service-accounts add-iam-policy-binding $WORKERS --role roles/iam.workloadIdentityUser \
+      --member "serviceAccount:$PROJECT.svc.id.goog[philter-batch/philter-batch]"
+    gcloud iam service-accounts add-iam-policy-binding $CONSOLE --role roles/iam.workloadIdentityUser \
+      --member "serviceAccount:$PROJECT.svc.id.goog[philter-batch/philter-batch-console]"
+    ```
 
-   The Kubernetes service accounts' names default to the release's full name and `<full name>-console`; set
-   `serviceAccount.name` and `console.serviceAccount.name` to fix them.
+    The Kubernetes service accounts' names default to the release's full name and `<full name>-console`; set
+    `serviceAccount.name` and `console.serviceAccount.name` to fix them.
 
 2. **Images.** Copy the images into an Artifact Registry repository by digest ([Images](#images)), and grant the nodes'
    service account `roles/artifactregistry.reader` on it.
@@ -82,37 +82,37 @@ NetworkPolicy. Run Argo's controller and the console on regular nodes and the wo
 
 5. **The chart**, as in [Kubernetes](kubernetes.md#install-the-chart), with values like these:
 
-   ```yaml
-   image:
-     registry: us-central1-docker.pkg.dev/example-project/philter-batch
-   store:
-     type: gcs
-   output:
-     bucket: example-output-bucket
-     prefix: philter-batch/
-   pseudonymization:
-     gcpSecret: projects/example-project/secrets/philter-batch-pseudonymization
-   serviceAccount:
-     annotations:
-       iam.gke.io/gcp-service-account: philter-batch-workers@example-project.iam.gserviceaccount.com
-   console:
-     serviceAccount:
-       annotations:
-         iam.gke.io/gcp-service-account: philter-batch-console@example-project.iam.gserviceaccount.com
-   networkPolicy:
-     kubernetesApi:
-       to: [{ipBlock: {cidr: 10.10.0.0/20}}]   # see Network policy below
-     objectStore:
-       to: [{ipBlock: {cidr: 199.36.153.8/30}}]
-     secretsManager:
-       to: [{ipBlock: {cidr: 199.36.153.8/30}}]
-     metadataServer:
-       to: [{ipBlock: {cidr: 169.254.169.254/32}}]
-       ports: [{port: 80, protocol: TCP}, {port: 8080, protocol: TCP}]
-   ```
+    ```yaml
+    image:
+      registry: us-central1-docker.pkg.dev/example-project/philter-batch
+    store:
+      type: gcs
+    output:
+      bucket: example-output-bucket
+      prefix: philter-batch/
+    pseudonymization:
+      gcpSecret: projects/example-project/secrets/philter-batch-pseudonymization
+    serviceAccount:
+      annotations:
+        iam.gke.io/gcp-service-account: philter-batch-workers@example-project.iam.gserviceaccount.com
+    console:
+      serviceAccount:
+        annotations:
+          iam.gke.io/gcp-service-account: philter-batch-console@example-project.iam.gserviceaccount.com
+    networkPolicy:
+      kubernetesApi:
+        to: [{ipBlock: {cidr: 10.10.0.0/20}}]   # see Network policy below
+      objectStore:
+        to: [{ipBlock: {cidr: 199.36.153.8/30}}]
+      secretsManager:
+        to: [{ipBlock: {cidr: 199.36.153.8/30}}]
+      metadataServer:
+        to: [{ipBlock: {cidr: 169.254.169.254/32}}]
+        ports: [{port: 80, protocol: TCP}, {port: 8080, protocol: TCP}]
+    ```
 
-   The chart refuses `credentialsSecret` with a `gcs` store: its pods get Google credentials only through Workload
-   Identity.
+    The chart refuses `credentialsSecret` with a `gcs` store: its pods get Google credentials only through Workload
+    Identity.
 
 6. **Run the job** from the console ([Kubernetes](kubernetes.md#run-a-job-from-the-console)), through the release
    gate.
@@ -174,20 +174,20 @@ used makes their `FPE_ENCRYPT_REPLACE` values irreversible.
 
 2. **APIs, once per project:**
 
-   ```sh
-   gcloud services enable compute.googleapis.com container.googleapis.com dns.googleapis.com \
-     artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com --project example-project
-   ```
+    ```sh
+    gcloud services enable compute.googleapis.com container.googleapis.com dns.googleapis.com \
+      artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com --project example-project
+    ```
 
 3. **State bucket, once per project.** Create a bucket for Terraform's state, with versioning, and point the backend at
-   it:
+    it:
 
-   ```sh
-   gcloud storage buckets create gs://example-project-philter-batch-tfstate --project example-project \
-     --location us-central1 --uniform-bucket-level-access --public-access-prevention
-   gcloud storage buckets update gs://example-project-philter-batch-tfstate --versioning
-   cp deploy/terraform/gcp/backend.hcl.example deploy/terraform/gcp/backend.hcl   # then edit
-   ```
+    ```sh
+    gcloud storage buckets create gs://example-project-philter-batch-tfstate --project example-project \
+      --location us-central1 --uniform-bucket-level-access --public-access-prevention
+    gcloud storage buckets update gs://example-project-philter-batch-tfstate --versioning
+    cp deploy/terraform/gcp/backend.hcl.example deploy/terraform/gcp/backend.hcl   # then edit
+    ```
 
 4. **Images** ([Images](#images)).
 
@@ -198,16 +198,16 @@ used makes their `FPE_ENCRYPT_REPLACE` values irreversible.
 
 6. **Apply**, in two steps: the Helm provider needs the cluster to exist before it can reach it.
 
-   ```sh
-   cd deploy/terraform/gcp
-   terraform init -backend-config=backend.hcl
-   terraform apply -var install_software=false
-   terraform apply
-   $(terraform output -raw kubeconfig_command)
-   ```
+    ```sh
+    cd deploy/terraform/gcp
+    terraform init -backend-config=backend.hcl
+    terraform apply -var install_software=false
+    terraform apply
+    $(terraform output -raw kubeconfig_command)
+    ```
 
-   The Helm provider does not notice a change inside the chart's own files. After updating the repository, reinstall
-   the chart with `terraform apply -replace='helm_release.philter_batch[0]'`.
+    The Helm provider does not notice a change inside the chart's own files. After updating the repository, reinstall
+    the chart with `terraform apply -replace='helm_release.philter_batch[0]'`.
 
 7. **Run the job** from the console ([Kubernetes](kubernetes.md#run-a-job-from-the-console)):
    `terraform output -raw console_command` opens a shell in it.
@@ -221,9 +221,9 @@ used makes their `FPE_ENCRYPT_REPLACE` values irreversible.
   `pkg.dev`, and `gcr.io` to it, so Cloud Storage, Secret Manager, Artifact Registry, and Cloud Logging are reached
   privately. The nodes' subnet keeps flow logs.
 - A regional GKE Standard cluster on the chosen release channel:
-  - private nodes, Dataplane V2, Workload Identity, and Shielded nodes with Secure Boot;
-  - application-layer encryption of Secrets with `secrets_kms_key`;
-  - a control plane reached only at its DNS endpoint, by IAM. Its IP endpoints are off.
+    - private nodes, Dataplane V2, Workload Identity, and Shielded nodes with Secure Boot;
+    - application-layer encryption of Secrets with `secrets_kms_key`;
+    - a control plane reached only at its DNS endpoint, by IAM. Its IP endpoints are off.
 - Two node pools. The system pool is on-demand and autoscales per zone. The workers pool is Spot by default, tainted
   for workers only, and autoscales from zero.
 - The three service accounts and the grants in [Least access](#least-access).

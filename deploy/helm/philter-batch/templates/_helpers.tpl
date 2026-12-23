@@ -107,19 +107,19 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{- end -}}
 {{- if .Values.networkPolicy.enabled -}}
 {{- if empty .Values.networkPolicy.kubernetesApi.to -}}
-{{- fail "networkPolicy.kubernetesApi.to is required when the network policy is enabled (see docs/kubernetes.md)" -}}
+{{- fail "networkPolicy.kubernetesApi.to is required when the network policy is enabled (see docs/docs/kubernetes.md)" -}}
 {{- end -}}
 {{- if empty .Values.networkPolicy.objectStore.to -}}
-{{- fail "networkPolicy.objectStore.to is required when the network policy is enabled (see docs/kubernetes.md)" -}}
+{{- fail "networkPolicy.objectStore.to is required when the network policy is enabled (see docs/docs/kubernetes.md)" -}}
 {{- end -}}
 {{- if and (or $p.secretArn $p.gcpSecret $p.azureSecret) (empty .Values.networkPolicy.secretsManager.to) -}}
-{{- fail "networkPolicy.secretsManager.to is required when the network policy is enabled and pseudonymization.secretArn, gcpSecret, or azureSecret is set (see docs/kubernetes.md)" -}}
+{{- fail "networkPolicy.secretsManager.to is required when the network policy is enabled and pseudonymization.secretArn, gcpSecret, or azureSecret is set (see docs/docs/kubernetes.md)" -}}
 {{- end -}}
 {{- if and (include "philter-batch.azure" .) (empty .Values.networkPolicy.entraId.to) -}}
-{{- fail "networkPolicy.entraId.to is required when the network policy is enabled and the store is azure or pseudonymization.azureSecret is set: Workload Identity's tokens come from Microsoft Entra ID (see docs/azure.md)" -}}
+{{- fail "networkPolicy.entraId.to is required when the network policy is enabled and the store is azure or pseudonymization.azureSecret is set: Workload Identity's tokens come from Microsoft Entra ID (see docs/docs/azure.md)" -}}
 {{- end -}}
 {{- if and (or (eq $type "gcs") $p.gcpSecret) (empty .Values.networkPolicy.metadataServer.to) -}}
-{{- fail "networkPolicy.metadataServer.to is required when the network policy is enabled and the store is gcs or pseudonymization.gcpSecret is set: Workload Identity's credentials come from GKE's metadata server (see docs/gcp.md)" -}}
+{{- fail "networkPolicy.metadataServer.to is required when the network policy is enabled and the store is gcs or pseudonymization.gcpSecret is set: Workload Identity's credentials come from GKE's metadata server (see docs/docs/gcp.md)" -}}
 {{- end -}}
 {{- end -}}
 {{- with .Values.pseudonymization.secretArn -}}

@@ -6,7 +6,7 @@ package ai.philterd.batch.run;
 import ai.philterd.batch.config.RunConfig;
 
 /**
- * The keys of everything a run writes, under {@code <output prefix>runs/<run_id>/}. See {@code docs/formats.md}.
+ * The keys of everything a run writes, under {@code <output prefix>runs/<run_id>/}. See {@code docs/docs/formats.md}.
  */
 public final class RunLayout {
 

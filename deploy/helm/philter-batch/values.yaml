@@ -1,5 +1,5 @@
 # Philter Batch: one release per namespace. Runs are configured and started from the console pod, not from these
-# values. See docs/kubernetes.md.
+# values. See docs/docs/kubernetes.md.
 
 # The philter-batch image (workers and console), pinned by digest. The repository and digest default to the ones
 # pinned in images.yaml; the registry is where scripts/push-images.sh copied them, such as the customer's ECR.
@@ -25,7 +25,7 @@ output:
   prefix: philter-batch/
 
 # The secret that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey
-# (docs/configuration.md). Set one of the four, or none: then a policy using those strategies is refused.
+# (docs/docs/configuration.md). Set one of the four, or none: then a policy using those strategies is refused.
 pseudonymization:
   # On AWS: a Secrets Manager secret. The chart holds only its ARN: each pod reads the value with its own IAM role,
   # and the value is never in a Kubernetes object.
@@ -39,7 +39,7 @@ pseudonymization:
   endpoint: ""              # the secrets service's endpoint instead of the cloud's, for testing
   # Outside the clouds only (an s3 store with store.endpoint set): the name of an existing Secret in the release namespace, with one key per
   # version (v1, v2, ...) and current, naming the version in use. It is mounted read-only into every pod. Its value
-  # is in etcd: see docs/kubernetes.md for encryption at rest and access.
+  # is in etcd: see docs/docs/kubernetes.md for encryption at rest and access.
   kubernetesSecret: ""      # for example philter-batch-pseudonymization
 
 # The service account of the workflow's pods: read on the input, write under the output prefix.
@@ -169,8 +169,8 @@ networkPolicy:
         protocol: TCP
   # The object store. Required when enabled. For S3 through a gateway endpoint, the CIDRs of the region's S3
   # prefix list; for an in-cluster store, a namespaceSelector and podSelector; for GCS through Private Google
-  # Access with private.googleapis.com, 199.36.153.8/30 (docs/gcp.md); for Azure Blob Storage through a Private
-  # Endpoint, the endpoint's address (docs/azure.md).
+  # Access with private.googleapis.com, 199.36.153.8/30 (docs/docs/gcp.md); for Azure Blob Storage through a Private
+  # Endpoint, the endpoint's address (docs/docs/azure.md).
   objectStore:
     to: []
     ports:
@@ -186,13 +186,13 @@ networkPolicy:
         protocol: TCP
   # GKE's metadata server, which Workload Identity's credentials come from. Required when the store is gcs or
   # pseudonymization.gcpSecret is set. With GKE Dataplane V2: 169.254.169.254/32 on ports 80 and 8080; otherwise
-  # 169.254.169.252/32 on ports 987 and 988 (docs/gcp.md).
+  # 169.254.169.252/32 on ports 987 and 988 (docs/docs/gcp.md).
   metadataServer:
     to: []
     ports: []
   # Microsoft Entra ID (login.microsoftonline.com), from which Azure Workload Identity's tokens come. Required when
   # the store is azure or pseudonymization.azureSecret is set. Entra ID has no private endpoint, so this is a public
-  # range: Azure Firewall restricts it by name (docs/azure.md). For example:
+  # range: Azure Firewall restricts it by name (docs/docs/azure.md). For example:
   #   to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}}]
   entraId:
     to: []

@@ -64,7 +64,7 @@ variable "output_kms_key_arns" {
 }
 
 variable "create_output_bucket" {
-  description = "Create the output bucket. It is kept on destroy (prevent_destroy); see docs/aws.md."
+  description = "Create the output bucket. It is kept on destroy (prevent_destroy); see docs/docs/aws.md."
   type        = bool
   default     = false
 }
@@ -72,7 +72,7 @@ variable "create_output_bucket" {
 # --- Pseudonymization secret ----------------------------------------------------------------------------------------
 
 variable "pseudonymization_secret_arn" {
-  description = "An existing Secrets Manager secret, in this account and region, that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey: one random value of at least 32 bytes (docs/configuration.md). The workers may read it (secretsmanager:GetSecretValue on this ARN only, and kms:Decrypt on its customer managed key through Secrets Manager, if it has one). Terraform never reads or changes its value and never deletes it. Null, with create_pseudonymization_secret false: policies using those strategies are refused."
+  description = "An existing Secrets Manager secret, in this account and region, that keys FPE_ENCRYPT_REPLACE, CRYPTO_REPLACE, HMAC_SHA256_REPLACE, and a date filter's shiftKey: one random value of at least 32 bytes (docs/docs/configuration.md). The workers may read it (secretsmanager:GetSecretValue on this ARN only, and kms:Decrypt on its customer managed key through Secrets Manager, if it has one). Terraform never reads or changes its value and never deletes it. Null, with create_pseudonymization_secret false: policies using those strategies are refused."
   type        = string
   default     = null
   validation {
@@ -82,7 +82,7 @@ variable "pseudonymization_secret_arn" {
 }
 
 variable "create_pseudonymization_secret" {
-  description = "Create the pseudonymization secret, with a random value that is in neither the plan nor the state (written through secret_string_wo). It is kept on destroy (prevent_destroy); see docs/aws.md. Cannot be combined with pseudonymization_secret_arn."
+  description = "Create the pseudonymization secret, with a random value that is in neither the plan nor the state (written through secret_string_wo). It is kept on destroy (prevent_destroy); see docs/docs/aws.md. Cannot be combined with pseudonymization_secret_arn."
   type        = bool
   default     = false
 }
@@ -249,7 +249,7 @@ variable "cluster_log_retention_days" {
 }
 
 variable "pod_logs" {
-  description = "Ships every container's logs (workers, console, Argo, and the cluster's own pods) and the kubelet's to a CloudWatch log group with Fluent Bit. On by default. keep_on_destroy leaves the log group, and its logs, in the account after a destroy; kms_key_arn encrypts it with a symmetric customer key, whose policy must allow CloudWatch Logs (docs/aws.md)."
+  description = "Ships every container's logs (workers, console, Argo, and the cluster's own pods) and the kubelet's to a CloudWatch log group with Fluent Bit. On by default. keep_on_destroy leaves the log group, and its logs, in the account after a destroy; kms_key_arn encrypts it with a symmetric customer key, whose policy must allow CloudWatch Logs (docs/docs/aws.md)."
   type = object({
     enabled         = optional(bool, true)
     retention_days  = optional(number, 90)

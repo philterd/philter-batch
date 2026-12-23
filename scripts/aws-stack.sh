@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Brings the AWS stack up and down through the access host's port forward, so the operator does not run the two
-# applies, the port forward, and the kubeconfig by hand (docs/aws.md, Apply).
+# applies, the port forward, and the kubeconfig by hand (docs/docs/aws.md, Apply).
 #
 #   scripts/aws-stack.sh up [--kubeconfig FILE] [TERRAFORM_ARGS...]
 #   scripts/aws-stack.sh down [TERRAFORM_ARGS...]

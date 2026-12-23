@@ -58,43 +58,43 @@ on regular nodes and the workers on Spot nodes, as the chart's `nodeSelector` an
 Spot nodes `kubernetes.azure.com/scalesetpriority=spot:NoSchedule`, so the workers need that toleration.
 
 1. **Identities.** Create the workers' and the console's managed identities, federate each with its Kubernetes service
-   account, and grant them the [access above](#least-access). With invented names:
+    account, and grant them the [access above](#least-access). With invented names:
 
-   ```sh
-   GROUP=example-group
-   ACCOUNT=$(az storage account show --resource-group example-data --name examplestorage --query id --output tsv)
-   ISSUER=$(az aks show --resource-group $GROUP --name example-cluster --query oidcIssuerProfile.issuerUrl --output tsv)
-   for who in workers console; do
-     az identity create --resource-group $GROUP --name philter-batch-$who --output none
-   done
-   WORKERS=$(az identity show --resource-group $GROUP --name philter-batch-workers --query principalId --output tsv)
-   CONSOLE=$(az identity show --resource-group $GROUP --name philter-batch-console --query principalId --output tsv)
+    ```sh
+    GROUP=example-group
+    ACCOUNT=$(az storage account show --resource-group example-data --name examplestorage --query id --output tsv)
+    ISSUER=$(az aks show --resource-group $GROUP --name example-cluster --query oidcIssuerProfile.issuerUrl --output tsv)
+    for who in workers console; do
+      az identity create --resource-group $GROUP --name philter-batch-$who --output none
+    done
+    WORKERS=$(az identity show --resource-group $GROUP --name philter-batch-workers --query principalId --output tsv)
+    CONSOLE=$(az identity show --resource-group $GROUP --name philter-batch-console --query principalId --output tsv)
 
-   # The chart's Kubernetes service accounts, in namespace philter-batch, for release philter-batch:
-   az identity federated-credential create --resource-group $GROUP --identity-name philter-batch-workers \
-     --name philter-batch-workers --issuer "$ISSUER" --audiences api://AzureADTokenExchange \
-     --subject system:serviceaccount:philter-batch:philter-batch
-   az identity federated-credential create --resource-group $GROUP --identity-name philter-batch-console \
-     --name philter-batch-console --issuer "$ISSUER" --audiences api://AzureADTokenExchange \
-     --subject system:serviceaccount:philter-batch:philter-batch-console
+    # The chart's Kubernetes service accounts, in namespace philter-batch, for release philter-batch:
+    az identity federated-credential create --resource-group $GROUP --identity-name philter-batch-workers \
+      --name philter-batch-workers --issuer "$ISSUER" --audiences api://AzureADTokenExchange \
+      --subject system:serviceaccount:philter-batch:philter-batch
+    az identity federated-credential create --resource-group $GROUP --identity-name philter-batch-console \
+      --name philter-batch-console --issuer "$ISSUER" --audiences api://AzureADTokenExchange \
+      --subject system:serviceaccount:philter-batch:philter-batch-console
 
-   # A condition limiting a role to blobs under a prefix, by path and by listing prefix.
-   B=Microsoft.Storage/storageAccounts/blobServices/containers/blobs
-   condition() {
-     echo "((!(ActionMatches{'$B/read'} AND NOT SubOperationMatches{'Blob.List'}) AND !(ActionMatches{'$B/write'}) AND !(ActionMatches{'$B/add/action'}) AND !(ActionMatches{'$B/delete'})) OR (@Resource[$B:path] StringStartsWith '$1')) AND ((!(ActionMatches{'$B/read'} AND SubOperationMatches{'Blob.List'})) OR (@Request[$B:prefix] StringStartsWith '$1'))"
-   }
-   az role assignment create --assignee-object-id $WORKERS --assignee-principal-type ServicePrincipal \
-     --role "Storage Blob Data Reader" --scope $ACCOUNT/blobServices/default/containers/input \
-     --condition "$(condition documents/)" --condition-version 2.0
-   for who in $WORKERS $CONSOLE; do
-     az role assignment create --assignee-object-id $who --assignee-principal-type ServicePrincipal \
-       --role "Storage Blob Data Contributor" --scope $ACCOUNT/blobServices/default/containers/output \
-       --condition "$(condition philter-batch/)" --condition-version 2.0
-   done
-   ```
+    # A condition limiting a role to blobs under a prefix, by path and by listing prefix.
+    B=Microsoft.Storage/storageAccounts/blobServices/containers/blobs
+    condition() {
+      echo "((!(ActionMatches{'$B/read'} AND NOT SubOperationMatches{'Blob.List'}) AND !(ActionMatches{'$B/write'}) AND !(ActionMatches{'$B/add/action'}) AND !(ActionMatches{'$B/delete'})) OR (@Resource[$B:path] StringStartsWith '$1')) AND ((!(ActionMatches{'$B/read'} AND SubOperationMatches{'Blob.List'})) OR (@Request[$B:prefix] StringStartsWith '$1'))"
+    }
+    az role assignment create --assignee-object-id $WORKERS --assignee-principal-type ServicePrincipal \
+      --role "Storage Blob Data Reader" --scope $ACCOUNT/blobServices/default/containers/input \
+      --condition "$(condition documents/)" --condition-version 2.0
+    for who in $WORKERS $CONSOLE; do
+      az role assignment create --assignee-object-id $who --assignee-principal-type ServicePrincipal \
+        --role "Storage Blob Data Contributor" --scope $ACCOUNT/blobServices/default/containers/output \
+        --condition "$(condition philter-batch/)" --condition-version 2.0
+    done
+    ```
 
-   The Kubernetes service accounts' names default to the release's full name and `<full name>-console`; set
-   `serviceAccount.name` and `console.serviceAccount.name` to fix them.
+    The Kubernetes service accounts' names default to the release's full name and `<full name>-console`; set
+    `serviceAccount.name` and `console.serviceAccount.name` to fix them.
 
 2. **Images.** Copy the images into a Premium Azure Container Registry by digest ([Images](#images)), and let the
    nodes pull from it: `az aks update --resource-group $GROUP --name example-cluster --attach-acr examplebatch`.
@@ -107,38 +107,38 @@ Spot nodes `kubernetes.azure.com/scalesetpriority=spot:NoSchedule`, so the worke
 
 5. **The chart**, as in [Kubernetes](kubernetes.md#install-the-chart), with values like these:
 
-   ```yaml
-   image:
-     registry: examplebatch.azurecr.io
-   store:
-     type: azure
-     endpoint: https://examplestorage.blob.core.windows.net
-   output:
-     bucket: output              # the output container
-     prefix: philter-batch/
-   pseudonymization:
-     azureSecret: https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization
-   serviceAccount:
-     annotations:
-       azure.workload.identity/client-id: <the workers' identity's client ID>
-   console:
-     serviceAccount:
-       annotations:
-         azure.workload.identity/client-id: <the console's identity's client ID>
-   networkPolicy:
-     kubernetesApi:
-       to: [{ipBlock: {cidr: 10.40.0.0/20}}]   # see Network policy below
-     objectStore:
-       to: [{ipBlock: {cidr: 10.40.16.4/32}}]
-     secretsManager:
-       to: [{ipBlock: {cidr: 10.40.16.5/32}}]
-     entraId:
-       to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}}]
-   ```
+    ```yaml
+    image:
+      registry: examplebatch.azurecr.io
+    store:
+      type: azure
+      endpoint: https://examplestorage.blob.core.windows.net
+    output:
+      bucket: output              # the output container
+      prefix: philter-batch/
+    pseudonymization:
+      azureSecret: https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization
+    serviceAccount:
+      annotations:
+        azure.workload.identity/client-id: <the workers' identity's client ID>
+    console:
+      serviceAccount:
+        annotations:
+          azure.workload.identity/client-id: <the console's identity's client ID>
+    networkPolicy:
+      kubernetesApi:
+        to: [{ipBlock: {cidr: 10.40.0.0/20}}]   # see Network policy below
+      objectStore:
+        to: [{ipBlock: {cidr: 10.40.16.4/32}}]
+      secretsManager:
+        to: [{ipBlock: {cidr: 10.40.16.5/32}}]
+      entraId:
+        to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}}]
+    ```
 
-   The chart labels the pods `azure.workload.identity/use: "true"`, which Workload Identity's webhook needs, when the
-   store is `azure` or `pseudonymization.azureSecret` is set. It refuses `credentialsSecret` with an `azure` store: its
-   pods get Azure credentials only through Workload Identity.
+    The chart labels the pods `azure.workload.identity/use: "true"`, which Workload Identity's webhook needs, when the
+    store is `azure` or `pseudonymization.azureSecret` is set. It refuses `credentialsSecret` with an `azure` store: its
+    pods get Azure credentials only through Workload Identity.
 
 6. **Run the job** from the console ([Kubernetes](kubernetes.md#run-a-job-from-the-console)), through the release
    gate.
@@ -207,27 +207,27 @@ containers, the registry, or the Key Vault: it adds private endpoints to them an
 
 2. **Resource providers, once per subscription:**
 
-   ```sh
-   for p in Microsoft.ContainerService Microsoft.Network Microsoft.ManagedIdentity Microsoft.ContainerRegistry \
-       Microsoft.KeyVault Microsoft.Storage; do
-     az provider register --namespace $p
-   done
-   ```
+    ```sh
+    for p in Microsoft.ContainerService Microsoft.Network Microsoft.ManagedIdentity Microsoft.ContainerRegistry \
+        Microsoft.KeyVault Microsoft.Storage; do
+      az provider register --namespace $p
+    done
+    ```
 
 3. **State container, once per subscription.** Create a storage account and container for Terraform's state, with
-   versioning, and point the backend at it:
+    versioning, and point the backend at it:
 
-   ```sh
-   az group create --name example-tfstate --location eastus
-   az storage account create --resource-group example-tfstate --name exampletfstate --sku Standard_LRS \
-     --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2
-   az storage account blob-service-properties update --resource-group example-tfstate \
-     --account-name exampletfstate --enable-versioning true
-   az storage container create --account-name exampletfstate --name tfstate --auth-mode login
-   cp deploy/terraform/azure/backend.hcl.example deploy/terraform/azure/backend.hcl   # then edit
-   ```
+    ```sh
+    az group create --name example-tfstate --location eastus
+    az storage account create --resource-group example-tfstate --name exampletfstate --sku Standard_LRS \
+      --allow-blob-public-access false --allow-shared-key-access false --min-tls-version TLS1_2
+    az storage account blob-service-properties update --resource-group example-tfstate \
+      --account-name exampletfstate --enable-versioning true
+    az storage container create --account-name exampletfstate --name tfstate --auth-mode login
+    cp deploy/terraform/azure/backend.hcl.example deploy/terraform/azure/backend.hcl   # then edit
+    ```
 
-   The operator needs Storage Blob Data Contributor on that account.
+    The operator needs Storage Blob Data Contributor on that account.
 
 4. **Images** ([Images](#images)).
 
@@ -239,27 +239,27 @@ containers, the registry, or the Key Vault: it adds private endpoints to them an
    host the tunnel goes through.
 
 6. **Apply**, in two steps. The API is private, so the Helm provider reaches it through a tunnel, which needs the
-   cluster first. The tunnel command takes the SSH private key as its last argument (`~/.ssh/id_ed25519` in the
-   output; change it if yours is elsewhere):
+    cluster first. The tunnel command takes the SSH private key as its last argument (`~/.ssh/id_ed25519` in the
+    output; change it if yours is elsewhere):
 
-   ```sh
-   cd deploy/terraform/azure
-   terraform init -backend-config=backend.hcl
-   terraform apply -var install_software=false
-   $(terraform output -raw tunnel_command) &      # keeps 127.0.0.1:8443 open to the API
-   terraform apply -var kubernetes_api_server=https://127.0.0.1:8443
-   ```
+    ```sh
+    cd deploy/terraform/azure
+    terraform init -backend-config=backend.hcl
+    terraform apply -var install_software=false
+    $(terraform output -raw tunnel_command) &      # keeps 127.0.0.1:8443 open to the API
+    terraform apply -var kubernetes_api_server=https://127.0.0.1:8443
+    ```
 
-   For `kubectl`, write a kubeconfig and point it at the tunnel:
+    For `kubectl`, write a kubeconfig and point it at the tunnel:
 
-   ```sh
-   $(terraform output -raw kubeconfig_command)
-   kubectl config set-cluster philter-batch --server https://127.0.0.1:8443 \
-     --tls-server-name "$(terraform output -raw cluster_private_fqdn)"
-   ```
+    ```sh
+    $(terraform output -raw kubeconfig_command)
+    kubectl config set-cluster philter-batch --server https://127.0.0.1:8443 \
+      --tls-server-name "$(terraform output -raw cluster_private_fqdn)"
+    ```
 
-   The Helm provider does not notice a change inside the chart's own files. After updating the repository, reinstall
-   the chart with `terraform apply -replace='helm_release.philter_batch[0]'`.
+    The Helm provider does not notice a change inside the chart's own files. After updating the repository, reinstall
+    the chart with `terraform apply -replace='helm_release.philter_batch[0]'`.
 
 7. **Run the job** from the console ([Kubernetes](kubernetes.md#run-a-job-from-the-console)):
    `terraform output -raw console_command` opens a shell in it.
@@ -276,15 +276,15 @@ containers, the registry, or the Key Vault: it adds private endpoints to them an
   (`privatelink.blob.core.windows.net`, `privatelink.azurecr.io`, `privatelink.vaultcore.azure.net`) linked to the
   network, so their public names resolve to the endpoints inside it.
 - A private AKS cluster:
-  - network isolated: AKS pulls its own images (CoreDNS, Cilium, and its other add-ons) from Microsoft Artifact
-    Registry through a cache in a Premium registry the stack creates, with public access off and the cache rule AKS
-    requires (`aks-managed-mcr`), and the cluster's outbound type is `none`. AKS manages such a registry itself only in
-    a network it creates;
-  - Azure CNI Overlay powered by Cilium, which enforces the chart's NetworkPolicy;
-  - Entra ID authentication and Azure RBAC, with local accounts disabled. The identity running Terraform gets Azure
-    Kubernetes Service RBAC Cluster Admin, as do any in `cluster_admin_object_ids`;
-  - the OIDC issuer and Workload Identity;
-  - automatic patch upgrades and node image upgrades.
+    - network isolated: AKS pulls its own images (CoreDNS, Cilium, and its other add-ons) from Microsoft Artifact
+      Registry through a cache in a Premium registry the stack creates, with public access off and the cache rule AKS
+      requires (`aks-managed-mcr`), and the cluster's outbound type is `none`. AKS manages such a registry itself only in
+      a network it creates;
+    - Azure CNI Overlay powered by Cilium, which enforces the chart's NetworkPolicy;
+    - Entra ID authentication and Azure RBAC, with local accounts disabled. The identity running Terraform gets Azure
+      Kubernetes Service RBAC Cluster Admin, as do any in `cluster_admin_object_ids`;
+    - the OIDC issuer and Workload Identity;
+    - automatic patch upgrades and node image upgrades.
 - Two node pools. The system pool is regular VMs and autoscales. The workers pool is Spot by default, tainted for
   workers only, and autoscales from zero.
 - The managed identities and role assignments in [Least access](#least-access), and the cluster's own identity, with

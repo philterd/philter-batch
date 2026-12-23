@@ -1,5 +1,5 @@
 # An output bucket created by the stack. It is kept on destroy: prevent_destroy makes a plan that would delete it fail,
-# so `terraform destroy` refuses until the bucket is removed from the state (docs/aws.md, Destroy).
+# so `terraform destroy` refuses until the bucket is removed from the state (docs/docs/aws.md, Destroy).
 
 variable "bucket" {
   description = "The bucket's name."

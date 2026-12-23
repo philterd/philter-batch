@@ -134,7 +134,7 @@ public final class RunKeys {
                     + (policy.strategies().keyed().size() == 1 ? ", which needs" : ", which need")
                     + " a key, and the deployment has no pseudonymization secret (pseudonymization."
                     + "secret_arn, gcp_secret, azure_secret, or kubernetes_secret outside the clouds; see "
-                    + "docs/configuration.md).");
+                    + "docs/docs/configuration.md).");
         }
     }
 

@@ -6,7 +6,7 @@ output_bucket = "example-output-bucket"
 output_prefix = "philter-batch/"
 
 # true: outbound internet through a NAT gateway, and images from Docker Hub and quay.io (no push-images.sh). See
-# docs/aws.md#internet-access. The default, false, has no route to the internet and pulls from the account's ECR.
+# docs/docs/aws.md#internet-access. The default, false, has no route to the internet and pulls from the account's ECR.
 # internet_access = true
 
 # images.yaml does not pin the philter-batch image yet; give the digest scripts/push-images.sh copied (or, with
@@ -15,7 +15,7 @@ image_digests = {
   "philter-batch" = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 }
 
-# Through the access host's port forward (docs/aws.md). Leave unset for the first apply.
+# Through the access host's port forward (docs/docs/aws.md). Leave unset for the first apply.
 # kubernetes_api_server = "https://127.0.0.1:8443"
 
 workers = {

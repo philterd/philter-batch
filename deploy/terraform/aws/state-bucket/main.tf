@@ -1,7 +1,7 @@
 # Creates the S3 bucket that holds the stack's Terraform state, once per customer account, before the first
 # `terraform init` of the stack. It is separate from the stack because a stack cannot store its state in a bucket it
 # creates and destroys. Its own state is local and small; the bucket is deleted by hand at the end of the
-# engagement (docs/aws.md).
+# engagement (docs/docs/aws.md).
 
 terraform {
   required_version = ">= 1.16.0, < 1.17.0"

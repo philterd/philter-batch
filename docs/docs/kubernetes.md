@@ -161,88 +161,88 @@ CI="kubectl exec -i -n philter-batch philter-batch-console-0 --"
 ```
 
 1. **Configure the run.** `run.yaml` ([configuration](configuration.md)) names the run, its input, and its
-   output mode. Leave out `store`, `output.bucket`, and `output.prefix` (the deployment sets them), and `policy`,
-   `worker.threads`, `worker.onnx_threads`, and `worker.shutdown_grace_seconds` (the chart's `workers` values set
-   them). Both are checked before anything is stored, and can be replaced until the run starts. `set-policy`
-   refuses a policy that does not match the redaction policy schema ([policy checks](configuration.md#policy-checks)),
-   refuses a policy holding a key, refuses `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a `shiftKey`
-   when the deployment has no pseudonymization secret, and prints a warning for `CRYPTO_REPLACE`, unsalted
-   `HASH_SHA256_REPLACE`, and `LAST_4` ([strategies and keys](configuration.md#strategies-and-keys)).
+    output mode. Leave out `store`, `output.bucket`, and `output.prefix` (the deployment sets them), and `policy`,
+    `worker.threads`, `worker.onnx_threads`, and `worker.shutdown_grace_seconds` (the chart's `workers` values set
+    them). Both are checked before anything is stored, and can be replaced until the run starts. `set-policy`
+    refuses a policy that does not match the redaction policy schema ([policy checks](configuration.md#policy-checks)),
+    refuses a policy holding a key, refuses `FPE_ENCRYPT_REPLACE`, `CRYPTO_REPLACE`, `HMAC_SHA256_REPLACE`, and a `shiftKey`
+    when the deployment has no pseudonymization secret, and prints a warning for `CRYPTO_REPLACE`, unsalted
+    `HASH_SHA256_REPLACE`, and `LAST_4` ([strategies and keys](configuration.md#strategies-and-keys)).
 
-   ```sh
-   $CI philter-batch configure --stdin < run.yaml
-   $CI philter-batch set-policy pilot-2026-11 --stdin < policy.json
-   ```
+    ```sh
+    $CI philter-batch configure --stdin < run.yaml
+    $CI philter-batch set-policy pilot-2026-11 --stdin < policy.json
+    ```
 
 2. **Start it.** `submit` checks the configuration and policy again, then starts the workflow.
 
-   ```sh
-   $C philter-batch submit pilot-2026-11
-   kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch status pilot-2026-11 --watch
-   ```
+    ```sh
+    $C philter-batch submit pilot-2026-11
+    kubectl exec -it -n philter-batch philter-batch-console-0 -- philter-batch status pilot-2026-11 --watch
+    ```
 
-   `--watch` refreshes until the run waits on a person, here at the sample gate.
+    `--watch` refreshes until the run waits on a person, here at the sample gate.
 
 3. **Review the sample.** After the inventory, a sample is redacted first (50 entries by default), and the run
-   waits. `status` shows `waiting for a decision on the sample (waiting on a person)`. Fetch the report and open
-   it locally; it needs no server and makes no requests:
+    waits. `status` shows `waiting for a decision on the sample (waiting on a person)`. Fetch the report and open
+    it locally; it needs no server and makes no requests:
 
-   ```sh
-   $C philter-batch sample-report pilot-2026-11 > sample-report.html
-   ```
+    ```sh
+    $C philter-batch sample-report pilot-2026-11 > sample-report.html
+    ```
 
-   It shows each sampled entry's redacted text with the replacements highlighted by type, the policy's warnings,
-   how many files the inventory skipped (by reason, and the extensions no handled type has), counts by type,
-   quarantines by reason, the measured throughput, and the estimated time of the rest for `workers.count` pods
-   (and its cost, when the run sets `sample.price_per_worker_hour`). It holds redacted text only, never an original
-   value or an input key. Do not use `kubectl exec -t`: a terminal changes the line endings.
+    It shows each sampled entry's redacted text with the replacements highlighted by type, the policy's warnings,
+    how many files the inventory skipped (by reason, and the extensions no handled type has), counts by type,
+    quarantines by reason, the measured throughput, and the estimated time of the rest for `workers.count` pods
+    (and its cost, when the run sets `sample.price_per_worker_hour`). It holds redacted text only, never an original
+    value or an input key. Do not use `kubectl exec -t`: a terminal changes the line endings.
 
 4. **Decide.** The reviewer (the customer, in a consulting engagement) approves or rejects:
 
-   ```sh
-   $C philter-batch approve pilot-2026-11 sample --by "Avery Example"
-   $C philter-batch reject pilot-2026-11 sample --by "Avery Example" --note "names in headers missed"
-   ```
+    ```sh
+    $C philter-batch approve pilot-2026-11 sample --by "Avery Example"
+    $C philter-batch reject pilot-2026-11 sample --by "Avery Example" --note "names in headers missed"
+    ```
 
-   Approving the sample prints the skipped count again: the run neither redacts nor copies those files, and
-   their keys are in `inventory/skipped-*.jsonl` under the run's prefix.
+    Approving the sample prints the skipped count again: the run neither redacts nor copies those files, and
+    their keys are in `inventory/skipped-*.jsonl` under the run's prefix.
 
-   The decision is a marker object under the run's prefix (`gates/sample-approved.json`), with who, when, any
-   note, and the SHA-256 of the report reviewed. Anyone who can write there can decide without the cluster, for
-   example `aws s3 cp decision.json s3://<bucket>/<prefix>runs/<run_id>/gates/sample-approved.json`: the object's
-   presence is the decision, whatever it holds. The workflow notices within `gates.pollSeconds`.
+    The decision is a marker object under the run's prefix (`gates/sample-approved.json`), with who, when, any
+    note, and the SHA-256 of the report reviewed. Anyone who can write there can decide without the cluster, for
+    example `aws s3 cp decision.json s3://<bucket>/<prefix>runs/<run_id>/gates/sample-approved.json`: the object's
+    presence is the decision, whatever it holds. The workflow notices within `gates.pollSeconds`.
 
-   On approval, the worker pool redacts the rest; the sampled entries are not redone. On rejection, the workflow
-   ends, Succeeded, without running anything past the sample, and the run cannot be resumed: a run is tied to its
-   policy, so a changed policy is a new run with a new `run_id`.
+    On approval, the worker pool redacts the rest; the sampled entries are not redone. On rejection, the workflow
+    ends, Succeeded, without running anything past the sample, and the run cannot be resumed: a run is tied to its
+    policy, so a changed policy is a new run with a new `run_id`.
 
 5. **Release.** After finalize, the run waits again at the release gate. Review `report.json` and the output, then:
 
-   ```sh
-   $C philter-batch approve pilot-2026-11 release --by "Avery Example"
-   ```
+    ```sh
+    $C philter-batch approve pilot-2026-11 release --by "Avery Example"
+    ```
 
-   When more entries were quarantined than `quarantine.max_percent` (5% by default), `status` says so and the
-   approval is refused. Review `quarantined_by_reason` in `report.json`, and the quarantined entries in
-   `manifest/`, then reject, or approve with `--accept-quarantine`, which the decision records.
+    When more entries were quarantined than `quarantine.max_percent` (5% by default), `status` says so and the
+    approval is refused. Review `quarantined_by_reason` in `report.json`, and the quarantined entries in
+    `manifest/`, then reject, or approve with `--accept-quarantine`, which the decision records.
 
-   `status` shows `finished`. Whether the release gate stays, now that the sample gate exists, is an open decision;
-   it is on by default and is turned off with `release_gate.enabled: false` in the run's configuration.
+    `status` shows `finished`. Whether the release gate stays, now that the sample gate exists, is an open decision;
+    it is on by default and is turned off with `release_gate.enabled: false` in the run's configuration.
 
 6. **Retry the quarantined entries (optional).** Once a run is finalized, a new run can take only its quarantined
-   entries, for example its timeouts, with a longer `worker.file_timeout_seconds` or a changed policy. Configure it
-   like any run, with `retry_of`, and start it with `submit`. It goes through the same steps, sample and gates
-   included, over just those entries. It keeps their document IDs, so its output combines with the first run's
-   ([retrying quarantined entries](configuration.md#retrying-quarantined-entries)). The first run can be released
-   before or after.
+    entries, for example its timeouts, with a longer `worker.file_timeout_seconds` or a changed policy. Configure it
+    like any run, with `retry_of`, and start it with `submit`. It goes through the same steps, sample and gates
+    included, over just those entries. It keeps their document IDs, so its output combines with the first run's
+    ([retrying quarantined entries](configuration.md#retrying-quarantined-entries)). The first run can be released
+    before or after.
 
-   ```sh
-   # retry.yaml: run_id: pilot-2026-11-retry1, the same input, and
-   #   retry_of: {run_id: pilot-2026-11, reasons: [TIMEOUT]}
-   $CI philter-batch configure --stdin < retry.yaml
-   $CI philter-batch set-policy pilot-2026-11-retry1 --stdin < policy.json
-   $C philter-batch submit pilot-2026-11-retry1
-   ```
+    ```sh
+    # retry.yaml: run_id: pilot-2026-11-retry1, the same input, and
+    #   retry_of: {run_id: pilot-2026-11, reasons: [TIMEOUT]}
+    $CI philter-batch configure --stdin < retry.yaml
+    $CI philter-batch set-policy pilot-2026-11-retry1 --stdin < policy.json
+    $C philter-batch submit pilot-2026-11-retry1
+    ```
 
 ### The terminal UI
 
