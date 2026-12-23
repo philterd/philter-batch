@@ -2,19 +2,24 @@ name: docs
 
 on:
   push:
+    # Publishes main's docs as "dev". The path filter does not apply to tags.
+    branches: [ main ]
+    paths:
+    - 'docs/**'
+    - '.github/workflows/docs.yml'
+    # Publishes a release's docs under its version, as "latest".
     tags:
-      - '[0-9]+.[0-9]+.[0-9]+'
-  # Publishes the docs before the first release, or tries this workflow without cutting one.
+    - '[0-9]+.[0-9]+.[0-9]+'
+  # Tries this workflow, or publishes the docs under another name.
   workflow_dispatch:
     inputs:
       version:
         description: 'Docs version to publish. Remove one afterwards with: mike delete --push <version>'
         required: false
         default: test
-      make_default:
-        description: 'Make it the version readers land on. For use before the first release, which then takes over.'
-        type: boolean
-        default: false
+
+concurrency:
+  group: docs-${{ github.ref }}
 
 permissions:
   contents: write
@@ -43,12 +48,14 @@ jobs:
       working-directory: ./docs
       env:
         VERSION: ${{ inputs.version }}
-        MAKE_DEFAULT: ${{ inputs.make_default }}
       run: |
         if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
           mike deploy --push "$VERSION"
-          if [ "$MAKE_DEFAULT" = "true" ]; then mike set-default --push "$VERSION"; fi
-        else
+        elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
           mike deploy --push --update-aliases "$GITHUB_REF_NAME" latest
           mike set-default --push latest
+        else
+          mike deploy --push dev
+          # Readers land on dev only until the first release.
+          if ! mike list latest > /dev/null 2>&1; then mike set-default --push dev; fi
         fi

@@ -28,5 +28,9 @@ Indent code blocks and lists inside a list item by four spaces. GitHub accepts f
 
 ## Publishing
 
-`.github/workflows/docs.yml` publishes the site to <https://philterd.github.io/philter-batch/> when a version such as
-`0.1.0` is tagged, and makes that version the default. Run it by hand to publish the docs under another name.
+`.github/workflows/docs.yml` publishes the site to <https://philterd.github.io/philter-batch/>:
+
+- A push to `main` that changes `docs/` publishes it as `dev`. Readers land on `dev` until the first release.
+- A version tag, such as `0.1.0`, publishes it under that version and as `latest`, where readers then land.
+
+Run the workflow by hand to publish the docs under another name.
