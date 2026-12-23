@@ -1,0 +1,1315 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User guide for Philter Batch, open source batch PII and PHI redaction for documents in object storage.">
+      
+      
+        <meta name="author" content="philterd">
+      
+      
+        <link rel="canonical" href="https://philterd.github.io/philter-batch/dev/azure.html">
+      
+      
+        <link rel="prev" href="aws.html">
+      
+      
+        <link rel="next" href="gcp.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Azure - Philter Batch</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#azure" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Philter Batch" class="md-header__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Philter Batch
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Azure
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Philter Batch" class="md-nav__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Philter Batch
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="azure.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-there-is-a-route-to-the-internet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why there is a route to the internet
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#least-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Least access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Helm
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Helm">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#network-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pseudonymization-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The pseudonymization secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Terraform
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Terraform">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-it-creates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it creates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#destroy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Destroy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="on-premises.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    On premises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="record-schema.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSONL record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formats.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run layout and formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-there-is-a-route-to-the-internet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why there is a route to the internet
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#least-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Least access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Helm
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Helm">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#network-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pseudonymization-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The pseudonymization secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Terraform
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Terraform">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-it-creates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it creates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#destroy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Destroy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="azure">Azure</h1>
+<p>Philter Batch runs on AKS with its input and output in Azure Blob Storage and its pseudonymization secret in Azure Key
+Vault. There are two ways to deploy it:</p>
+<ul>
+<li><a href="#deploy-with-helm">With Helm</a> onto an AKS cluster you already run.</li>
+<li><a href="#deploy-with-terraform">With Terraform</a>: <code>deploy/terraform/azure</code> creates a temporary environment in one resource
+  group. That is a virtual network whose only route to the internet is an Azure Firewall allowing
+  <code>login.microsoftonline.com</code>, private endpoints to the storage account, the registry, and the Key Vault, a private,
+  network-isolated AKS cluster with a regular and a Spot node pool, the workers' and the console's managed identities
+  through Workload Identity, and, with Helm, Argo Workflows and the Philter Batch chart.</li>
+</ul>
+<p>Either way, an operator runs the redaction through the console (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>)
+and the documents, the output, and every run's state stay in Blob Storage. Phileas runs in the worker pods; no Philter
+server is needed.</p>
+<h2 id="why-there-is-a-route-to-the-internet">Why there is a route to the internet</h2>
+<p>Azure Workload Identity gives a pod a token by exchanging its Kubernetes service account token with Microsoft Entra ID
+at <code>login.microsoftonline.com</code>. Entra ID has no private endpoint, so every pod that reaches Blob Storage or Key Vault
+also reaches that one public name. AKS lists it as the only outbound requirement of Workload Identity
+(<a href="https://learn.microsoft.com/azure/aks/outbound-rules-control-egress">outbound rules</a>). The Terraform sends all of the
+nodes' outbound traffic through an Azure Firewall whose policy allows HTTPS to that name and nothing else, and the
+cluster pulls AKS's own images through a private registry cache, so nothing else leaves the network.</p>
+<p>The Terraform was applied, run, and destroyed in an Azure subscription on 2026-12-05 (AKS 1.36.5, with an existing Key
+Vault secret): a run with <code>FPE_ENCRYPT_REPLACE</code> and <code>HMAC_SHA256_REPLACE</code> passed both gates and succeeded, with the
+sample and the workers on a Spot node scaled up from zero. Probes using each identity's service account matched
+<a href="#least-access">Least access</a>: neither could list a container outside its prefix or read outside it, only the workers
+read the secret, and neither reached <code>example.com</code> or <code>management.azure.com</code>. The data, the registry, and the Key Vault
+were unchanged by the destroy. The Helm steps below were not run separately from the Terraform.</p>
+<h2 id="least-access">Least access</h2>
+<p>Each identity has only what its part of a run needs:</p>
+<table>
+<thead>
+<tr>
+<th>Identity</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workers' managed identity (the workflow's pods: inventory, sample, workers, finalize)</td>
+<td>Storage Blob Data Reader on the input container and Storage Blob Data Contributor on the output container, each limited to its prefix with a role assignment condition; Key Vault Secrets User on the pseudonymization secret only, if there is one.</td>
+</tr>
+<tr>
+<td>Console's managed identity</td>
+<td>Storage Blob Data Contributor on the output container, limited to the output prefix. Nothing on the input, and not the secret.</td>
+</tr>
+<tr>
+<td>Nodes' (kubelet) identity</td>
+<td>AcrPull on the images' registry. No access to the data.</td>
+</tr>
+</tbody>
+</table>
+<p>A condition limits reads, writes, and deletes by the blob's path, and listing by the prefix the request asks for, as in
+<a href="https://learn.microsoft.com/azure/storage/blobs/storage-auth-abac-examples">Microsoft's examples</a>. Unlike a Cloud
+Storage IAM condition, it does limit listing: an identity cannot list names outside its prefix. Composing a large
+file's segments copies blocks with Put Block From URL, which reads the source with the same identity, so the source
+must be under the output prefix too, as staging is. Accounts with a hierarchical namespace are not tested and are
+refused by the Terraform.</p>
+<p>Each managed identity is federated with its own Kubernetes service account only (subject
+<code>system:serviceaccount:NAMESPACE:KSA</code>, audience <code>api://AzureADTokenExchange</code>).</p>
+<h2 id="deploy-with-helm">Deploy with Helm</h2>
+<p>These steps assume an AKS cluster with the OIDC issuer and Workload Identity on, a network policy engine (Azure CNI
+powered by Cilium, or Calico), and outbound access to <code>login.microsoftonline.com</code>. Run Argo's controller and the console
+on regular nodes and the workers on Spot nodes, as the chart's <code>nodeSelector</code> and <code>tolerations</code> values allow. AKS taints
+Spot nodes <code>kubernetes.azure.com/scalesetpriority=spot:NoSchedule</code>, so the workers need that toleration.</p>
+<ol>
+<li>
+<p><strong>Identities.</strong> Create the workers' and the console's managed identities, federate each with its Kubernetes service
+    account, and grant them the <a href="#least-access">access above</a>. With invented names:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">GROUP</span><span class="o">=</span>example-group
+<span class="nv">ACCOUNT</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>storage<span class="w"> </span>account<span class="w"> </span>show<span class="w"> </span>--resource-group<span class="w"> </span>example-data<span class="w"> </span>--name<span class="w"> </span>examplestorage<span class="w"> </span>--query<span class="w"> </span>id<span class="w"> </span>--output<span class="w"> </span>tsv<span class="k">)</span>
+<span class="nv">ISSUER</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>aks<span class="w"> </span>show<span class="w"> </span>--resource-group<span class="w"> </span><span class="nv">$GROUP</span><span class="w"> </span>--name<span class="w"> </span>example-cluster<span class="w"> </span>--query<span class="w"> </span>oidcIssuerProfile.issuerUrl<span class="w"> </span>--output<span class="w"> </span>tsv<span class="k">)</span>
+<span class="k">for</span><span class="w"> </span>who<span class="w"> </span><span class="k">in</span><span class="w"> </span>workers<span class="w"> </span>console<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>az<span class="w"> </span>identity<span class="w"> </span>create<span class="w"> </span>--resource-group<span class="w"> </span><span class="nv">$GROUP</span><span class="w"> </span>--name<span class="w"> </span>philter-batch-<span class="nv">$who</span><span class="w"> </span>--output<span class="w"> </span>none
+<span class="k">done</span>
+<span class="nv">WORKERS</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>identity<span class="w"> </span>show<span class="w"> </span>--resource-group<span class="w"> </span><span class="nv">$GROUP</span><span class="w"> </span>--name<span class="w"> </span>philter-batch-workers<span class="w"> </span>--query<span class="w"> </span>principalId<span class="w"> </span>--output<span class="w"> </span>tsv<span class="k">)</span>
+<span class="nv">CONSOLE</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>identity<span class="w"> </span>show<span class="w"> </span>--resource-group<span class="w"> </span><span class="nv">$GROUP</span><span class="w"> </span>--name<span class="w"> </span>philter-batch-console<span class="w"> </span>--query<span class="w"> </span>principalId<span class="w"> </span>--output<span class="w"> </span>tsv<span class="k">)</span>
+
+<span class="c1"># The chart's Kubernetes service accounts, in namespace philter-batch, for release philter-batch:</span>
+az<span class="w"> </span>identity<span class="w"> </span>federated-credential<span class="w"> </span>create<span class="w"> </span>--resource-group<span class="w"> </span><span class="nv">$GROUP</span><span class="w"> </span>--identity-name<span class="w"> </span>philter-batch-workers<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>philter-batch-workers<span class="w"> </span>--issuer<span class="w"> </span><span class="s2">"</span><span class="nv">$ISSUER</span><span class="s2">"</span><span class="w"> </span>--audiences<span class="w"> </span>api://AzureADTokenExchange<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--subject<span class="w"> </span>system:serviceaccount:philter-batch:philter-batch
+az<span class="w"> </span>identity<span class="w"> </span>federated-credential<span class="w"> </span>create<span class="w"> </span>--resource-group<span class="w"> </span><span class="nv">$GROUP</span><span class="w"> </span>--identity-name<span class="w"> </span>philter-batch-console<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>philter-batch-console<span class="w"> </span>--issuer<span class="w"> </span><span class="s2">"</span><span class="nv">$ISSUER</span><span class="s2">"</span><span class="w"> </span>--audiences<span class="w"> </span>api://AzureADTokenExchange<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--subject<span class="w"> </span>system:serviceaccount:philter-batch:philter-batch-console
+
+<span class="c1"># A condition limiting a role to blobs under a prefix, by path and by listing prefix.</span>
+<span class="nv">B</span><span class="o">=</span>Microsoft.Storage/storageAccounts/blobServices/containers/blobs
+condition<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"((!(ActionMatches{'</span><span class="nv">$B</span><span class="s2">/read'} AND NOT SubOperationMatches{'Blob.List'}) AND !(ActionMatches{'</span><span class="nv">$B</span><span class="s2">/write'}) AND !(ActionMatches{'</span><span class="nv">$B</span><span class="s2">/add/action'}) AND !(ActionMatches{'</span><span class="nv">$B</span><span class="s2">/delete'})) OR (@Resource[</span><span class="nv">$B</span><span class="s2">:path] StringStartsWith '</span><span class="nv">$1</span><span class="s2">')) AND ((!(ActionMatches{'</span><span class="nv">$B</span><span class="s2">/read'} AND SubOperationMatches{'Blob.List'})) OR (@Request[</span><span class="nv">$B</span><span class="s2">:prefix] StringStartsWith '</span><span class="nv">$1</span><span class="s2">'))"</span>
+<span class="o">}</span>
+az<span class="w"> </span>role<span class="w"> </span>assignment<span class="w"> </span>create<span class="w"> </span>--assignee-object-id<span class="w"> </span><span class="nv">$WORKERS</span><span class="w"> </span>--assignee-principal-type<span class="w"> </span>ServicePrincipal<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span><span class="s2">"Storage Blob Data Reader"</span><span class="w"> </span>--scope<span class="w"> </span><span class="nv">$ACCOUNT</span>/blobServices/default/containers/input<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--condition<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>condition<span class="w"> </span>documents/<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--condition-version<span class="w"> </span><span class="m">2</span>.0
+<span class="k">for</span><span class="w"> </span>who<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nv">$WORKERS</span><span class="w"> </span><span class="nv">$CONSOLE</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>az<span class="w"> </span>role<span class="w"> </span>assignment<span class="w"> </span>create<span class="w"> </span>--assignee-object-id<span class="w"> </span><span class="nv">$who</span><span class="w"> </span>--assignee-principal-type<span class="w"> </span>ServicePrincipal<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--role<span class="w"> </span><span class="s2">"Storage Blob Data Contributor"</span><span class="w"> </span>--scope<span class="w"> </span><span class="nv">$ACCOUNT</span>/blobServices/default/containers/output<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--condition<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>condition<span class="w"> </span>philter-batch/<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--condition-version<span class="w"> </span><span class="m">2</span>.0
+<span class="k">done</span>
+</code></pre></div>
+<p>The Kubernetes service accounts' names default to the release's full name and <code>&lt;full name&gt;-console</code>; set
+<code>serviceAccount.name</code> and <code>console.serviceAccount.name</code> to fix them.</p>
+</li>
+<li>
+<p><strong>Images.</strong> Copy the images into a Premium Azure Container Registry by digest (<a href="#images">Images</a>), and let the
+   nodes pull from it: <code>az aks update --resource-group $GROUP --name example-cluster --attach-acr examplebatch</code>.</p>
+</li>
+<li>
+<p><strong>The pseudonymization secret</strong>, if a policy uses <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, or
+   a <code>shiftKey</code> (<a href="#the-pseudonymization-secret">The pseudonymization secret</a>).</p>
+</li>
+<li>
+<p><strong>Argo Workflows</strong>, as in <a href="kubernetes.html#install-argo-workflows">Kubernetes</a>, with <code>REGISTRY</code> set to the registry,
+   such as <code>examplebatch.azurecr.io</code>.</p>
+</li>
+<li>
+<p><strong>The chart</strong>, as in <a href="kubernetes.html#install-the-chart">Kubernetes</a>, with values like these:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">image</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">examplebatch.azurecr.io</span>
+<span class="nt">store</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">azure</span>
+<span class="w">  </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://examplestorage.blob.core.windows.net</span>
+<span class="nt">output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">output</span><span class="w">              </span><span class="c1"># the output container</span>
+<span class="w">  </span><span class="nt">prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">philter-batch/</span>
+<span class="nt">pseudonymization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">azureSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://example-vault.vault.azure.net/secrets/philter-batch-pseudonymization</span>
+<span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;the workers' identity's client ID&gt;</span>
+<span class="nt">console</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;the console's identity's client ID&gt;</span>
+<span class="nt">networkPolicy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetesApi</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">10.40.0.0/20</span><span class="p p-Indicator">}}]</span><span class="w">   </span><span class="c1"># see Network policy below</span>
+<span class="w">  </span><span class="nt">objectStore</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">10.40.16.4/32</span><span class="p p-Indicator">}}]</span>
+<span class="w">  </span><span class="nt">secretsManager</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">10.40.16.5/32</span><span class="p p-Indicator">}}]</span>
+<span class="w">  </span><span class="nt">entraId</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">0.0.0.0/0</span><span class="p p-Indicator">,</span><span class="nt"> except</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">10.0.0.0/8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">172.16.0.0/12</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">192.168.0.0/16</span><span class="p p-Indicator">]}}]</span>
+</code></pre></div>
+<p>The chart labels the pods <code>azure.workload.identity/use: "true"</code>, which Workload Identity's webhook needs, when the
+store is <code>azure</code> or <code>pseudonymization.azureSecret</code> is set. It refuses <code>credentialsSecret</code> with an <code>azure</code> store: its
+pods get Azure credentials only through Workload Identity.</p>
+</li>
+<li>
+<p><strong>Run the job</strong> from the console (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>), through the release
+   gate.</p>
+</li>
+</ol>
+<h3 id="network-policy">Network policy</h3>
+<p>The chart's egress policy needs these destinations on AKS:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Destination</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>networkPolicy.kubernetesApi.to</code></td>
+<td>The API server: <code>kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes</code> shows its address. For a private cluster, its private endpoint is in the nodes' subnet. Also list the <code>kubernetes</code> Service's ClusterIP. With Azure CNI powered by Cilium, an <code>ipBlock</code> cannot select node or pod addresses (<a href="https://learn.microsoft.com/azure/aks/azure-cni-powered-by-cilium">AKS's Cilium limitations</a>); the API's private endpoint is neither.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.objectStore.to</code></td>
+<td>The storage account's private endpoint. Without one, its public addresses, which a CIDR policy cannot follow.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.secretsManager.to</code></td>
+<td>The Key Vault's private endpoint, when <code>pseudonymization.azureSecret</code> is set.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.entraId.to</code></td>
+<td>Microsoft Entra ID (<code>login.microsoftonline.com</code>), where Workload Identity's tokens come from. It has no private endpoint and many public addresses, so this is any public address, and a firewall restricts it by name. Required when the store is <code>azure</code> or <code>pseudonymization.azureSecret</code> is set.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="images">Images</h2>
+<p><code>scripts/push-images-azure.sh</code> copies every image in <code>deploy/helm/philter-batch/images.yaml</code> by digest into an Azure
+Container Registry. It skips <code>fluent-bit</code>, which only the AWS stack uses. It creates the registry with the Premium SKU,
+which private endpoints need, if it is missing, and refuses an existing registry that is not Premium. It locks each
+image it copies (write and delete disabled), so the tag cannot be moved, and skips an image already there at the same
+digest. It needs the Azure CLI, signed in, and <a href="https://github.com/google/go-containerregistry">crane</a>. Until the
+philter-batch image is published, give your build's digest:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">PHILTER_BATCH_IMAGE</span><span class="o">=</span>registry.example.com/philter-batch@sha256:&lt;digest&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>scripts/push-images-azure.sh<span class="w"> </span>examplebatch<span class="w"> </span>example-images<span class="w"> </span>eastus
+</code></pre></div>
+<p>Images land at <code>&lt;registry&gt;.azurecr.io/&lt;repository&gt;</code>, where <code>&lt;repository&gt;</code> is each image's path in <code>images.yaml</code>.
+<code>crane copy</code> keeps the digest.</p>
+<h2 id="the-pseudonymization-secret">The pseudonymization secret</h2>
+<p>A Key Vault secret holding one random value of at least 32 bytes
+(<a href="configuration.html#pseudonymization-secret">configuration</a>), in a vault that uses Azure RBAC:</p>
+<div class="highlight"><pre><span></span><code>az<span class="w"> </span>keyvault<span class="w"> </span>create<span class="w"> </span>--resource-group<span class="w"> </span>example-secrets<span class="w"> </span>--name<span class="w"> </span>example-vault<span class="w"> </span>--location<span class="w"> </span>eastus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-rbac-authorization<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--enable-purge-protection<span class="w"> </span><span class="nb">true</span>
+openssl<span class="w"> </span>rand<span class="w"> </span>-base64<span class="w"> </span><span class="m">48</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/shm/secret
+az<span class="w"> </span>keyvault<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--vault-name<span class="w"> </span>example-vault<span class="w"> </span>--name<span class="w"> </span>philter-batch-pseudonymization<span class="w"> </span>--file<span class="w"> </span>/dev/shm/secret<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>none
+rm<span class="w"> </span>/dev/shm/secret
+</code></pre></div>
+<p>The value goes through a file in memory, not the command line, where other processes could read it. Creating the
+secret needs Key Vault Secrets Officer on the vault, and network access to it.</p>
+<p>Each pod reads it with its own managed identity, so the value is never in a Kubernetes object. A run pins the version it
+started with, by Key Vault's version identifier, and refuses to resume if that version is gone or disabled. Do not set
+new versions to change the keys mid-project: a new version gives later runs other keys. Disabling or deleting a version
+that runs used makes their <code>FPE_ENCRYPT_REPLACE</code> values irreversible; purge protection keeps a deleted secret
+recoverable for its retention period.</p>
+<h2 id="deploy-with-terraform">Deploy with Terraform</h2>
+<p><code>terraform apply</code> does not start a run, and the stack never creates, changes, or deletes the storage account, its
+containers, the registry, or the Key Vault: it adds private endpoints to them and role assignments on them.</p>
+<ol>
+<li>
+<p><strong>Tools and permissions.</strong> Terraform 1.16, the Azure CLI with its <code>bastion</code> extension
+   (<code>az extension add --name bastion</code>), <code>ssh</code>, <code>kubectl</code>, <a href="https://azure.github.io/kubelogin/">kubelogin</a>, and <code>crane</code>. Sign in
+   with <code>az login</code>. The operator needs Owner on the subscription, or Contributor and Role Based Access Control
+   Administrator on it, plus the same on the resource groups of the storage account, the registry, and the Key Vault
+   (for their private endpoints and role assignments).</p>
+</li>
+<li>
+<p><strong>Resource providers, once per subscription:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span>p<span class="w"> </span><span class="k">in</span><span class="w"> </span>Microsoft.ContainerService<span class="w"> </span>Microsoft.Network<span class="w"> </span>Microsoft.ManagedIdentity<span class="w"> </span>Microsoft.ContainerRegistry<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>Microsoft.KeyVault<span class="w"> </span>Microsoft.Storage<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>az<span class="w"> </span>provider<span class="w"> </span>register<span class="w"> </span>--namespace<span class="w"> </span><span class="nv">$p</span>
+<span class="k">done</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>State container, once per subscription.</strong> Create a storage account and container for Terraform's state, with
+    versioning, and point the backend at it:</p>
+<div class="highlight"><pre><span></span><code>az<span class="w"> </span>group<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>example-tfstate<span class="w"> </span>--location<span class="w"> </span>eastus
+az<span class="w"> </span>storage<span class="w"> </span>account<span class="w"> </span>create<span class="w"> </span>--resource-group<span class="w"> </span>example-tfstate<span class="w"> </span>--name<span class="w"> </span>exampletfstate<span class="w"> </span>--sku<span class="w"> </span>Standard_LRS<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--allow-blob-public-access<span class="w"> </span><span class="nb">false</span><span class="w"> </span>--allow-shared-key-access<span class="w"> </span><span class="nb">false</span><span class="w"> </span>--min-tls-version<span class="w"> </span>TLS1_2
+az<span class="w"> </span>storage<span class="w"> </span>account<span class="w"> </span>blob-service-properties<span class="w"> </span>update<span class="w"> </span>--resource-group<span class="w"> </span>example-tfstate<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--account-name<span class="w"> </span>exampletfstate<span class="w"> </span>--enable-versioning<span class="w"> </span><span class="nb">true</span>
+az<span class="w"> </span>storage<span class="w"> </span>container<span class="w"> </span>create<span class="w"> </span>--account-name<span class="w"> </span>exampletfstate<span class="w"> </span>--name<span class="w"> </span>tfstate<span class="w"> </span>--auth-mode<span class="w"> </span>login
+cp<span class="w"> </span>deploy/terraform/azure/backend.hcl.example<span class="w"> </span>deploy/terraform/azure/backend.hcl<span class="w">   </span><span class="c1"># then edit</span>
+</code></pre></div>
+<p>The operator needs Storage Blob Data Contributor on that account.</p>
+</li>
+<li>
+<p><strong>Images</strong> (<a href="#images">Images</a>).</p>
+</li>
+<li>
+<p><strong>Variables.</strong> In <code>deploy/terraform/azure</code>, copy <code>terraform.tfvars.example</code> to <code>terraform.tfvars</code>. Set the
+   subscription, the location, the storage account, the input and output containers and prefixes, and the registry.
+   Until <code>images.yaml</code> pins the philter-batch image, set <code>image_digests["philter-batch"]</code> to the digest from step 4.
+   For pseudonymization, set <code>pseudonymization_key_vault_id</code> (and <code>pseudonymization_secret_name</code> if it is not
+   <code>philter-batch-pseudonymization</code>). Set <code>access_host_ssh_public_key</code> to the operator's SSH public key, for the access
+   host the tunnel goes through.</p>
+</li>
+<li>
+<p><strong>Apply</strong>, in two steps. The API is private, so the Helm provider reaches it through a tunnel, which needs the
+    cluster first. The tunnel command takes the SSH private key as its last argument (<code>~/.ssh/id_ed25519</code> in the
+    output; change it if yours is elsewhere):</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>deploy/terraform/azure
+terraform<span class="w"> </span>init<span class="w"> </span>-backend-config<span class="o">=</span>backend.hcl
+terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">install_software</span><span class="o">=</span><span class="nb">false</span>
+<span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>tunnel_command<span class="k">)</span><span class="w"> </span><span class="p">&amp;</span><span class="w">      </span><span class="c1"># keeps 127.0.0.1:8443 open to the API</span>
+terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">kubernetes_api_server</span><span class="o">=</span>https://127.0.0.1:8443
+</code></pre></div>
+<p>For <code>kubectl</code>, write a kubeconfig and point it at the tunnel:</p>
+<div class="highlight"><pre><span></span><code><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>kubeconfig_command<span class="k">)</span>
+kubectl<span class="w"> </span>config<span class="w"> </span>set-cluster<span class="w"> </span>philter-batch<span class="w"> </span>--server<span class="w"> </span>https://127.0.0.1:8443<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--tls-server-name<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>cluster_private_fqdn<span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
+<p>The Helm provider does not notice a change inside the chart's own files. After updating the repository, reinstall
+the chart with <code>terraform apply -replace='helm_release.philter_batch[0]'</code>.</p>
+</li>
+<li>
+<p><strong>Run the job</strong> from the console (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>):
+   <code>terraform output -raw console_command</code> opens a shell in it.</p>
+</li>
+<li>
+<p><strong>Destroy</strong> (<a href="#destroy">Destroy</a>).</p>
+</li>
+</ol>
+<h3 id="what-it-creates">What it creates</h3>
+<ul>
+<li>A resource group named for the stack, holding everything below.</li>
+<li>A virtual network with subnets for the nodes, the private endpoints, the firewall, Bastion, and the access host. The nodes' subnet has
+  no default outbound access, and its route table sends everything to an Azure Firewall (Basic SKU). The firewall's
+  policy allows HTTPS from the nodes to <code>login.microsoftonline.com</code> and denies everything else.</li>
+<li>Private endpoints to the storage account's blob service, the registry, the bootstrap registry, and the Key Vault, with private DNS zones
+  (<code>privatelink.blob.core.windows.net</code>, <code>privatelink.azurecr.io</code>, <code>privatelink.vaultcore.azure.net</code>) linked to the
+  network, so their public names resolve to the endpoints inside it.</li>
+<li>A private AKS cluster:<ul>
+<li>network isolated: AKS pulls its own images (CoreDNS, Cilium, and its other add-ons) from Microsoft Artifact
+  Registry through a cache in a Premium registry the stack creates, with public access off and the cache rule AKS
+  requires (<code>aks-managed-mcr</code>), and the cluster's outbound type is <code>none</code>. AKS manages such a registry itself only in
+  a network it creates;</li>
+<li>Azure CNI Overlay powered by Cilium, which enforces the chart's NetworkPolicy;</li>
+<li>Entra ID authentication and Azure RBAC, with local accounts disabled. The identity running Terraform gets Azure
+  Kubernetes Service RBAC Cluster Admin, as do any in <code>cluster_admin_object_ids</code>;</li>
+<li>the OIDC issuer and Workload Identity;</li>
+<li>automatic patch upgrades and node image upgrades.</li>
+</ul>
+</li>
+<li>Two node pools. The system pool is regular VMs and autoscales. The workers pool is Spot by default, tainted for
+  workers only, and autoscales from zero.</li>
+<li>The managed identities and role assignments in <a href="#least-access">Least access</a>, and the cluster's own identity, with
+  Network Contributor on the nodes' subnet and route table.</li>
+<li>With <code>bastion_enabled</code> (the default), Azure Bastion (Standard SKU, native client tunneling) and an access host: a
+  small Ubuntu VM with no public address, no identity, no extensions, and SSH keys only, whose network security group
+  allows SSH in from Bastion's subnet and HTTPS out to the nodes' subnet, nothing else. <code>scripts/api-tunnel.sh</code>
+  tunnels a local port to the access host's SSH through Bastion and forwards another over SSH to the API's private
+  endpoint. Bastion's IP-based tunnels allow only ports 22 and 3389, so they cannot reach the API directly.</li>
+<li>With Helm, Argo Workflows (without its server) and the Philter Batch chart, with the chart's network policy filled in.</li>
+</ul>
+<h3 id="logs">Logs</h3>
+<p>Container logs stay on the nodes, readable with <code>kubectl logs</code> while a pod exists. Container insights and the Azure
+Policy add-on need outbound access to Azure Monitor and Azure Policy, which a network-isolated cluster has only through
+an Azure Monitor Private Link Scope or more firewall rules; the stack creates neither. Logs carry IDs, counts, and reason
+codes, never document text or detected values.</p>
+<h3 id="destroy">Destroy</h3>
+<p>Destroy the stack when the job is done, with the tunnel open:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>destroy<span class="w"> </span>-var<span class="w"> </span><span class="nv">kubernetes_api_server</span><span class="o">=</span>https://127.0.0.1:8443
+</code></pre></div>
+<p>A check first refuses the destroy while a workflow is running or waiting at a gate
+(<code>scripts/check-no-running-workflows.sh</code>). <code>allow_destroy_while_running = true</code> skips it. A run stopped this way
+resumes on a new stack with <code>submit</code>.</p>
+<p>The storage account, the registry, and the Key Vault are not part of the stack and stay, with their data. Destroying
+removes only the private endpoints to them and the role assignments on them.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright 2026 Philterd, LLC
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": [], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

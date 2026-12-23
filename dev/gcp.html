@@ -1,0 +1,1215 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User guide for Philter Batch, open source batch PII and PHI redaction for documents in object storage.">
+      
+      
+        <meta name="author" content="philterd">
+      
+      
+        <link rel="canonical" href="https://philterd.github.io/philter-batch/dev/gcp.html">
+      
+      
+        <link rel="prev" href="azure.html">
+      
+      
+        <link rel="next" href="on-premises.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Google Cloud - Philter Batch</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#google-cloud" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Philter Batch" class="md-header__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Philter Batch
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Google Cloud
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Philter Batch" class="md-nav__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Philter Batch
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="azure.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="gcp.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#least-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Least access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Helm
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Helm">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#network-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pseudonymization-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The pseudonymization secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Terraform
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Terraform">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-it-creates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it creates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#destroy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Destroy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="on-premises.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    On premises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="record-schema.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSONL record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formats.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run layout and formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#least-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Least access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Helm
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Helm">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#network-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pseudonymization-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The pseudonymization secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-with-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy with Terraform
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy with Terraform">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-it-creates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it creates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#destroy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Destroy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="google-cloud">Google Cloud</h1>
+<p>Philter Batch runs on GKE with its input and output in Cloud Storage and its pseudonymization secret in Secret
+Manager. There are two ways to deploy it:</p>
+<ul>
+<li><a href="#deploy-with-helm">With Helm</a> onto a GKE cluster you already run.</li>
+<li><a href="#deploy-with-terraform">With Terraform</a>: <code>deploy/terraform/gcp</code> creates a temporary environment in one project.
+  That is a private network with no route to the internet, a GKE cluster with private nodes, an on-demand node pool
+  and a Spot worker pool, the workers' and the console's Google service accounts bound through Workload Identity, and,
+  with Helm, Argo Workflows and the Philter Batch chart.</li>
+</ul>
+<p>Either way, an operator runs the redaction through the console (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>)
+and the documents, the output, and every run's state stay in Cloud Storage. Phileas runs in the worker pods; no
+Philter server is needed.</p>
+<p>The Terraform was applied, run, and destroyed in a Google Cloud project on 2026-12-05 (GKE 1.36.4, the REGULAR
+channel, with a created pseudonymization secret): a run with <code>FPE_ENCRYPT_REPLACE</code> passed both gates and succeeded,
+with the sample and the workers on Spot nodes scaled up from zero, and the console's access matched
+<a href="#least-access">Least access</a>. The Helm steps below were not run separately from the Terraform.</p>
+<h2 id="least-access">Least access</h2>
+<p>Each identity has only what its part of a run needs:</p>
+<table>
+<thead>
+<tr>
+<th>Identity</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workers' Google service account (the workflow's pods: inventory, sample, workers, finalize)</td>
+<td><code>roles/storage.objectViewer</code> on the input bucket, <code>roles/storage.objectUser</code> on the output bucket, each limited to its prefix with an IAM condition; <code>roles/secretmanager.secretAccessor</code> on the pseudonymization secret only, if there is one.</td>
+</tr>
+<tr>
+<td>Console's Google service account</td>
+<td><code>roles/storage.objectUser</code> on the output bucket, limited to the output prefix. Nothing on the input, and not the secret.</td>
+</tr>
+<tr>
+<td>Nodes' Google service account</td>
+<td><code>roles/container.defaultNodeServiceAccount</code> (logs and metrics) and <code>roles/artifactregistry.reader</code> on the images' repository. No access to the data.</td>
+</tr>
+</tbody>
+</table>
+<p>Overwriting an object needs <code>storage.objects.delete</code>, which <code>roles/storage.objectUser</code> includes and
+<code>roles/storage.objectCreator</code> does not. An IAM condition matches the bucket itself as well as the objects under the
+prefix, since a listing names the bucket. So listing is not limited by prefix, and an identity can list every object
+name in the bucket. IAM conditions on a bucket need uniform bucket-level access.</p>
+<p>Each Kubernetes service account may impersonate only its own Google service account
+(<code>roles/iam.workloadIdentityUser</code> for <code>serviceAccount:PROJECT.svc.id.goog[NAMESPACE/KSA]</code>).</p>
+<h2 id="deploy-with-helm">Deploy with Helm</h2>
+<p>These steps assume a GKE Standard cluster with Workload Identity on, and either Dataplane V2 or another way of enforcing
+NetworkPolicy. Run Argo's controller and the console on regular nodes and the workers on Spot nodes, as the chart's
+<code>nodeSelector</code> and <code>tolerations</code> values allow.</p>
+<ol>
+<li>
+<p><strong>Service accounts.</strong> Create the workers' and the console's Google service accounts and grant them the
+    <a href="#least-access">access above</a>. With invented names:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">PROJECT</span><span class="o">=</span>example-project
+gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>create<span class="w"> </span>philter-batch-workers<span class="w"> </span>--project<span class="w"> </span><span class="nv">$PROJECT</span>
+gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>create<span class="w"> </span>philter-batch-console<span class="w"> </span>--project<span class="w"> </span><span class="nv">$PROJECT</span>
+<span class="nv">WORKERS</span><span class="o">=</span>philter-batch-workers@<span class="nv">$PROJECT</span>.iam.gserviceaccount.com
+<span class="nv">CONSOLE</span><span class="o">=</span>philter-batch-console@<span class="nv">$PROJECT</span>.iam.gserviceaccount.com
+
+gcloud<span class="w"> </span>storage<span class="w"> </span>buckets<span class="w"> </span>add-iam-policy-binding<span class="w"> </span>gs://example-input-bucket<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--member<span class="w"> </span>serviceAccount:<span class="nv">$WORKERS</span><span class="w"> </span>--role<span class="w"> </span>roles/storage.objectViewer<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--condition<span class="w"> </span><span class="s1">'title=input-prefix,expression=resource.name == "projects/_/buckets/example-input-bucket" || resource.name.startsWith("projects/_/buckets/example-input-bucket/objects/documents/")'</span>
+<span class="k">for</span><span class="w"> </span>sa<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nv">$WORKERS</span><span class="w"> </span><span class="nv">$CONSOLE</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>gcloud<span class="w"> </span>storage<span class="w"> </span>buckets<span class="w"> </span>add-iam-policy-binding<span class="w"> </span>gs://example-output-bucket<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--member<span class="w"> </span>serviceAccount:<span class="nv">$sa</span><span class="w"> </span>--role<span class="w"> </span>roles/storage.objectUser<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--condition<span class="w"> </span><span class="s1">'title=output-prefix,expression=resource.name == "projects/_/buckets/example-output-bucket" || resource.name.startsWith("projects/_/buckets/example-output-bucket/objects/philter-batch/")'</span>
+<span class="k">done</span>
+
+<span class="c1"># The chart's Kubernetes service accounts, in namespace philter-batch, for release philter-batch:</span>
+gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>add-iam-policy-binding<span class="w"> </span><span class="nv">$WORKERS</span><span class="w"> </span>--role<span class="w"> </span>roles/iam.workloadIdentityUser<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--member<span class="w"> </span><span class="s2">"serviceAccount:</span><span class="nv">$PROJECT</span><span class="s2">.svc.id.goog[philter-batch/philter-batch]"</span>
+gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>add-iam-policy-binding<span class="w"> </span><span class="nv">$CONSOLE</span><span class="w"> </span>--role<span class="w"> </span>roles/iam.workloadIdentityUser<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--member<span class="w"> </span><span class="s2">"serviceAccount:</span><span class="nv">$PROJECT</span><span class="s2">.svc.id.goog[philter-batch/philter-batch-console]"</span>
+</code></pre></div>
+<p>The Kubernetes service accounts' names default to the release's full name and <code>&lt;full name&gt;-console</code>; set
+<code>serviceAccount.name</code> and <code>console.serviceAccount.name</code> to fix them.</p>
+</li>
+<li>
+<p><strong>Images.</strong> Copy the images into an Artifact Registry repository by digest (<a href="#images">Images</a>), and grant the nodes'
+   service account <code>roles/artifactregistry.reader</code> on it.</p>
+</li>
+<li>
+<p><strong>The pseudonymization secret</strong>, if a policy uses <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, or
+   a <code>shiftKey</code> (<a href="#the-pseudonymization-secret">The pseudonymization secret</a>).</p>
+</li>
+<li>
+<p><strong>Argo Workflows</strong>, as in <a href="kubernetes.html#install-argo-workflows">Kubernetes</a>, with <code>REGISTRY</code> set to the
+   repository, such as <code>us-central1-docker.pkg.dev/example-project/philter-batch</code>.</p>
+</li>
+<li>
+<p><strong>The chart</strong>, as in <a href="kubernetes.html#install-the-chart">Kubernetes</a>, with values like these:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">image</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">us-central1-docker.pkg.dev/example-project/philter-batch</span>
+<span class="nt">store</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gcs</span>
+<span class="nt">output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">example-output-bucket</span>
+<span class="w">  </span><span class="nt">prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">philter-batch/</span>
+<span class="nt">pseudonymization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">gcpSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">projects/example-project/secrets/philter-batch-pseudonymization</span>
+<span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">philter-batch-workers@example-project.iam.gserviceaccount.com</span>
+<span class="nt">console</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">philter-batch-console@example-project.iam.gserviceaccount.com</span>
+<span class="nt">networkPolicy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetesApi</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">10.10.0.0/20</span><span class="p p-Indicator">}}]</span><span class="w">   </span><span class="c1"># see Network policy below</span>
+<span class="w">  </span><span class="nt">objectStore</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">199.36.153.8/30</span><span class="p p-Indicator">}}]</span>
+<span class="w">  </span><span class="nt">secretsManager</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">199.36.153.8/30</span><span class="p p-Indicator">}}]</span>
+<span class="w">  </span><span class="nt">metadataServer</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">169.254.169.254/32</span><span class="p p-Indicator">}}]</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="p p-Indicator">,</span><span class="nt"> protocol</span><span class="p">:</span><span class="w"> </span><span class="nv">TCP</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="nv">8080</span><span class="p p-Indicator">,</span><span class="nt"> protocol</span><span class="p">:</span><span class="w"> </span><span class="nv">TCP</span><span class="p p-Indicator">}]</span>
+</code></pre></div>
+<p>The chart refuses <code>credentialsSecret</code> with a <code>gcs</code> store: its pods get Google credentials only through Workload
+Identity.</p>
+</li>
+<li>
+<p><strong>Run the job</strong> from the console (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>), through the release
+   gate.</p>
+</li>
+</ol>
+<h3 id="network-policy">Network policy</h3>
+<p>The chart's egress policy needs these destinations on GKE:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Destination</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>networkPolicy.kubernetesApi.to</code></td>
+<td>The control plane's private endpoint: <code>kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes</code> shows its address. Also list the <code>kubernetes</code> Service's ClusterIP.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.objectStore.to</code></td>
+<td>Cloud Storage. With Private Google Access and DNS for <code>private.googleapis.com</code>, <code>199.36.153.8/30</code>. With Google's default domains, its addresses are public and change, and a CIDR policy cannot follow them.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.secretsManager.to</code></td>
+<td>Secret Manager, when <code>pseudonymization.gcpSecret</code> is set: the same range as the store.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.dns</code></td>
+<td>The default allows both <code>kube-dns</code> and <code>node-local-dns</code> in <code>kube-system</code>. GKE turns NodeLocal DNSCache on by default from 1.36, and with Dataplane V2 a pod's DNS queries go to the <code>node-local-dns</code> pod, so a policy allowing only <code>kube-dns</code> breaks every name lookup.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.metadataServer.to</code></td>
+<td>GKE's metadata server, where Workload Identity's credentials come from. With Dataplane V2, <code>169.254.169.254/32</code> on ports 80 and 8080. Otherwise <code>169.254.169.252/32</code> on ports 987 and 988 (<a href="https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy">GKE's network policy page</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>The chart requires <code>metadataServer.to</code> when the store is <code>gcs</code> or <code>pseudonymization.gcpSecret</code> is set.</p>
+<h2 id="images">Images</h2>
+<p><code>scripts/push-images-gcp.sh</code> copies every image in <code>deploy/helm/philter-batch/images.yaml</code> by digest into an Artifact
+Registry Docker repository. It skips <code>fluent-bit</code>, which only the AWS stack uses. It creates the repository with
+immutable tags if it is missing. It refuses an existing repository whose tags are not immutable, and skips an image
+already there. It needs <code>gcloud</code>, signed in, and <a href="https://github.com/google/go-containerregistry">crane</a>. Until the
+philter-batch image is published, give your build's digest:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">PHILTER_BATCH_IMAGE</span><span class="o">=</span>registry.example.com/philter-batch@sha256:&lt;digest&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>scripts/push-images-gcp.sh<span class="w"> </span>example-project<span class="w"> </span>us-central1
+</code></pre></div>
+<p>Images land at <code>&lt;region&gt;-docker.pkg.dev/&lt;project&gt;/philter-batch/&lt;repository&gt;</code>, where <code>&lt;repository&gt;</code> is each image's
+path in <code>images.yaml</code>. <code>crane copy</code> keeps the digest.</p>
+<h2 id="the-pseudonymization-secret">The pseudonymization secret</h2>
+<p>A Secret Manager secret holding one random value of at least 32 bytes (<a href="configuration.html#pseudonymization-secret">configuration</a>):</p>
+<div class="highlight"><pre><span></span><code>openssl<span class="w"> </span>rand<span class="w"> </span>-base64<span class="w"> </span><span class="m">48</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gcloud<span class="w"> </span>secrets<span class="w"> </span>create<span class="w"> </span>philter-batch-pseudonymization<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>example-project<span class="w"> </span>--replication-policy<span class="w"> </span>automatic<span class="w"> </span>--data-file<span class="o">=</span>-
+</code></pre></div>
+<p>Each pod reads it with its own Google service account, so the value is never in a Kubernetes object. A run pins the
+version it started with, by number, and refuses to resume if that version is gone or disabled. Do not add versions to
+change the keys mid-project: a new version gives later runs other keys. Disabling or destroying a version that runs
+used makes their <code>FPE_ENCRYPT_REPLACE</code> values irreversible.</p>
+<h2 id="deploy-with-terraform">Deploy with Terraform</h2>
+<p><code>terraform apply</code> does not start a run, and the stack never creates, changes, or deletes the data buckets.</p>
+<ol>
+<li>
+<p><strong>Tools and permissions.</strong> Terraform 1.16, the gcloud CLI, <code>kubectl</code> with <code>gke-gcloud-auth-plugin</code>, and <code>crane</code>.
+   Sign in with <code>gcloud auth login</code> and <code>gcloud auth application-default login</code>. The operator needs to create the
+   network, DNS zones, cluster, service accounts, and IAM bindings: <code>roles/owner</code> on a project used only for this,
+   or <code>roles/compute.networkAdmin</code>, <code>roles/dns.admin</code>, <code>roles/container.admin</code>, <code>roles/iam.serviceAccountAdmin</code>,
+   <code>roles/iam.serviceAccountUser</code>, <code>roles/resourcemanager.projectIamAdmin</code>, <code>roles/storage.admin</code> on the two buckets
+   (for their IAM bindings), and <code>roles/secretmanager.admin</code> with a pseudonymization secret.</p>
+</li>
+<li>
+<p><strong>APIs, once per project:</strong></p>
+<div class="highlight"><pre><span></span><code>gcloud<span class="w"> </span>services<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>compute.googleapis.com<span class="w"> </span>container.googleapis.com<span class="w"> </span>dns.googleapis.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>artifactregistry.googleapis.com<span class="w"> </span>secretmanager.googleapis.com<span class="w"> </span>iam.googleapis.com<span class="w"> </span>--project<span class="w"> </span>example-project
+</code></pre></div>
+</li>
+<li>
+<p><strong>State bucket, once per project.</strong> Create a bucket for Terraform's state, with versioning, and point the backend at
+    it:</p>
+<div class="highlight"><pre><span></span><code>gcloud<span class="w"> </span>storage<span class="w"> </span>buckets<span class="w"> </span>create<span class="w"> </span>gs://example-project-philter-batch-tfstate<span class="w"> </span>--project<span class="w"> </span>example-project<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--location<span class="w"> </span>us-central1<span class="w"> </span>--uniform-bucket-level-access<span class="w"> </span>--public-access-prevention
+gcloud<span class="w"> </span>storage<span class="w"> </span>buckets<span class="w"> </span>update<span class="w"> </span>gs://example-project-philter-batch-tfstate<span class="w"> </span>--versioning
+cp<span class="w"> </span>deploy/terraform/gcp/backend.hcl.example<span class="w"> </span>deploy/terraform/gcp/backend.hcl<span class="w">   </span><span class="c1"># then edit</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>Images</strong> (<a href="#images">Images</a>).</p>
+</li>
+<li>
+<p><strong>Variables.</strong> In <code>deploy/terraform/gcp</code>, copy <code>terraform.tfvars.example</code> to <code>terraform.tfvars</code>. Set the project,
+   the region, and the input and output buckets and prefixes. Until <code>images.yaml</code> pins the philter-batch image, set
+   <code>image_digests["philter-batch"]</code> to the digest from step 4. For pseudonymization, set <code>pseudonymization_secret</code>
+   (an existing secret) or <code>create_pseudonymization_secret</code>.</p>
+</li>
+<li>
+<p><strong>Apply</strong>, in two steps: the Helm provider needs the cluster to exist before it can reach it.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>deploy/terraform/gcp
+terraform<span class="w"> </span>init<span class="w"> </span>-backend-config<span class="o">=</span>backend.hcl
+terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">install_software</span><span class="o">=</span><span class="nb">false</span>
+terraform<span class="w"> </span>apply
+<span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>kubeconfig_command<span class="k">)</span>
+</code></pre></div>
+<p>The Helm provider does not notice a change inside the chart's own files. After updating the repository, reinstall
+the chart with <code>terraform apply -replace='helm_release.philter_batch[0]'</code>.</p>
+</li>
+<li>
+<p><strong>Run the job</strong> from the console (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>):
+   <code>terraform output -raw console_command</code> opens a shell in it.</p>
+</li>
+<li>
+<p><strong>Destroy</strong> (<a href="#destroy">Destroy</a>).</p>
+</li>
+</ol>
+<h3 id="what-it-creates">What it creates</h3>
+<ul>
+<li>A VPC whose only route out is to <code>private.googleapis.com</code> (<code>199.36.153.8/30</code>), with no Cloud NAT. Firewall rules
+  deny egress except inside the network and to that range on port 443. Private DNS zones resolve <code>googleapis.com</code>,
+  <code>pkg.dev</code>, and <code>gcr.io</code> to it, so Cloud Storage, Secret Manager, Artifact Registry, and Cloud Logging are reached
+  privately. The nodes' subnet keeps flow logs.</li>
+<li>A regional GKE Standard cluster on the chosen release channel:<ul>
+<li>private nodes, Dataplane V2, Workload Identity, and Shielded nodes with Secure Boot;</li>
+<li>application-layer encryption of Secrets with <code>secrets_kms_key</code>;</li>
+<li>a control plane reached only at its DNS endpoint, by IAM. Its IP endpoints are off.</li>
+</ul>
+</li>
+<li>Two node pools. The system pool is on-demand and autoscales per zone. The workers pool is Spot by default, tainted
+  for workers only, and autoscales from zero.</li>
+<li>The three service accounts and the grants in <a href="#least-access">Least access</a>.</li>
+<li>With <code>create_pseudonymization_secret</code>, the secret <code>&lt;name&gt;-pseudonymization</code>. Its value comes from an ephemeral
+  resource and is written once through a write-only argument, so it is in neither the plan nor the state.</li>
+<li>With Helm, Argo Workflows (without its server) and the Philter Batch chart, with the chart's network policy filled in.</li>
+</ul>
+<p>Container logs go to Cloud Logging, as on any GKE cluster.</p>
+<h3 id="destroy">Destroy</h3>
+<p>Destroy the stack when the job is done:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>destroy
+</code></pre></div>
+<p>A check first refuses the destroy while a workflow is running or waiting at a gate
+(<code>scripts/check-no-running-workflows.sh</code>). <code>allow_destroy_while_running = true</code> skips it. A run stopped this way
+resumes on a new stack with <code>submit</code>.</p>
+<p>The buckets and the Artifact Registry repository are not part of the stack and stay. A secret the stack created is
+kept too: <code>prevent_destroy</code> makes the destroy fail until it is removed from the state:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>state<span class="w"> </span>rm<span class="w"> </span>google_secret_manager_secret.pseudonymization<span class="w"> </span>google_secret_manager_secret_version.pseudonymization
+terraform<span class="w"> </span>destroy
+</code></pre></div>
+<p>A later stack uses it again with <code>pseudonymization_secret = "philter-batch-pseudonymization"</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright 2026 Philterd, LLC
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": [], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

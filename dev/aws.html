@@ -1,0 +1,1727 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User guide for Philter Batch, open source batch PII and PHI redaction for documents in object storage.">
+      
+      
+        <meta name="author" content="philterd">
+      
+      
+        <link rel="canonical" href="https://philterd.github.io/philter-batch/dev/aws.html">
+      
+      
+        <link rel="prev" href="kubernetes.html">
+      
+      
+        <link rel="next" href="azure.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>AWS - Philter Batch</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#aws" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Philter Batch" class="md-header__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Philter Batch
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AWS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Philter Batch" class="md-nav__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Philter Batch
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="aws.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#run-a-job-on-eks-step-by-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run a job on EKS, step by step
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#internet-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internet access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-creates-and-what-it-does-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it creates, and what it does not
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Prerequisites">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-operators-permissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The operator's permissions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apply
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pod-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pod logs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#destroy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Destroy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="azure.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="on-premises.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    On premises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="record-schema.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSONL record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formats.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run layout and formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#run-a-job-on-eks-step-by-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run a job on EKS, step by step
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#internet-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internet access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-creates-and-what-it-does-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it creates, and what it does not
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Prerequisites">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-operators-permissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The operator's permissions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apply
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pod-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pod logs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#destroy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Destroy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="aws">AWS</h1>
+<p><code>deploy/terraform/aws</code> deploys a temporary Philter Batch environment into one AWS account: a VPC with no route to the
+internet by default (see <a href="#internet-access">Internet access</a>), or an existing VPC, an EKS cluster with a private endpoint, an on-demand node group and a Spot worker node
+group, the VPC endpoints the nodes need, the workers' and the console's IAM roles bound through EKS Pod Identity, and,
+with Helm, Argo Workflows and the Philter Batch chart. An operator applies it, runs the redaction through the console
+(<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>), and destroys it. The documents, the output, and every run's
+state stay in S3 and outlive the stack.</p>
+<p><code>terraform apply</code> does not start a run. Phileas runs in the worker pods; no Philter server is needed.</p>
+<p>The stack was applied, run, and destroyed in an AWS account on 2026-12-02 without <code>internet_access</code>: once with a new
+VPC and a created pseudonymization secret, and once with an existing VPC and an existing secret under a customer
+managed key. On 2026-12-06 it was applied, run, and destroyed in <code>us-east-1</code> with <code>internet_access = true</code>, a new VPC,
+the <code>0.1.0-rc1</code> image from Docker Hub, and an existing secret under a customer managed key, and again with
+Kubernetes 1.37, the current default.</p>
+<h2 id="run-a-job-on-eks-step-by-step">Run a job on EKS, step by step</h2>
+<p>The whole path, from an empty account to a destroyed stack, with the default access host. Each step links to its
+details below. Run the commands from the repository's root unless a step changes directory.</p>
+<ol>
+<li>
+<p><strong>Tools and permissions.</strong> Terraform 1.16, the AWS CLI v2, <code>kubectl</code>, <code>crane</code> (not needed with
+   <code>internet_access</code>), and the Session Manager plugin,
+   with AWS credentials for the customer's account that have the <a href="#the-operators-permissions">operator's permissions</a>
+   and no read on the input bucket.</p>
+</li>
+<li>
+<p><strong>State bucket, once per account</strong> (<a href="#state">State</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>deploy/terraform/aws/state-bucket<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>terraform<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">region</span><span class="o">=</span>us-east-1<span class="w"> </span>-var<span class="w"> </span><span class="nv">bucket</span><span class="o">=</span>example-philter-batch-tfstate<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>backend_config<span class="w"> </span>&gt;<span class="w"> </span>../backend.hcl<span class="o">)</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>Images</strong> (<a href="#images">Images</a>). Skip this step with <code>internet_access = true</code>: the nodes pull from the public
+    registries. Otherwise, copy the images into the account's ECR; until the philter-batch image is published, give
+    your build's digest:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">PHILTER_BATCH_IMAGE</span><span class="o">=</span>registry.example.com/philter-batch@sha256:&lt;digest&gt;<span class="w"> </span>scripts/push-images.sh<span class="w"> </span>us-east-1
+</code></pre></div>
+</li>
+<li>
+<p><strong>Variables</strong> (<a href="#variables">Variables</a>). In <code>deploy/terraform/aws</code>, copy <code>terraform.tfvars.example</code> to
+   <code>terraform.tfvars</code> and set the region, the input and output buckets and prefixes,
+   <code>image_digests["philter-batch"]</code> (the digest from step 3, or with <code>internet_access</code> the published one, until
+   <code>images.yaml</code> pins it), and the worker count.</p>
+</li>
+<li>
+<p><strong>Apply</strong> (<a href="#apply">Apply</a>). <code>scripts/aws-stack.sh up</code> runs both applies: the first creates the network,
+    cluster, and access host; the second installs Argo and Philter Batch through the port forward, which it starts in
+    the background and leaves running. It writes a kubeconfig of its own and prints the line that uses it:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>-chdir<span class="o">=</span>deploy/terraform/aws<span class="w"> </span>init<span class="w"> </span>-backend-config<span class="o">=</span>backend.hcl
+scripts/aws-stack.sh<span class="w"> </span>up
+<span class="nb">export</span><span class="w"> </span><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/deploy/terraform/aws/.philter-batch/kubeconfig"</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>Run the job</strong> (<a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>). Write <code>run.yaml</code> with <code>run_id</code>, <code>input</code>,
+    and <code>output.mode</code> (the deployment sets the store and output location), and a Phileas policy. Then, with the
+    console's <code>kubectl exec</code> lines from <code>terraform output -json console_commands</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">C</span><span class="o">=</span><span class="s2">"kubectl exec -n philter-batch philter-batch-console-0 --"</span>
+<span class="nv">CI</span><span class="o">=</span><span class="s2">"kubectl exec -i -n philter-batch philter-batch-console-0 --"</span>
+<span class="nv">$CI</span><span class="w"> </span>philter-batch<span class="w"> </span>configure<span class="w"> </span>--stdin<span class="w"> </span>&lt;<span class="w"> </span>run.yaml
+<span class="nv">$CI</span><span class="w"> </span>philter-batch<span class="w"> </span>set-policy<span class="w"> </span>pilot-2026-11<span class="w"> </span>--stdin<span class="w"> </span>&lt;<span class="w"> </span>policy.json
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>submit<span class="w"> </span>pilot-2026-11
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>status<span class="w"> </span>pilot-2026-11<span class="w">                                  </span><span class="c1"># until it waits on the sample</span>
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>sample-report<span class="w"> </span>pilot-2026-11<span class="w"> </span>&gt;<span class="w"> </span>sample-report.html<span class="w">      </span><span class="c1"># the customer reviews it</span>
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>approve<span class="w"> </span>pilot-2026-11<span class="w"> </span>sample<span class="w"> </span>--by<span class="w"> </span><span class="s2">"&lt;reviewer&gt;"</span><span class="w">        </span><span class="c1"># or reject</span>
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>status<span class="w"> </span>pilot-2026-11<span class="w">                                  </span><span class="c1"># until it waits on the release</span>
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>approve<span class="w"> </span>pilot-2026-11<span class="w"> </span>release<span class="w"> </span>--by<span class="w"> </span><span class="s2">"&lt;reviewer&gt;"</span>
+</code></pre></div>
+<p>Or follow the run and decide its gates in the <a href="kubernetes.html#the-terminal-ui">terminal UI</a>:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>philter-batch<span class="w"> </span>philter-batch-console-0<span class="w"> </span>--<span class="w"> </span>philter-batch<span class="w"> </span>tui
+</code></pre></div>
+</li>
+<li>
+<p><strong>Collect the output.</strong> Under <code>s3://&lt;output_bucket&gt;/&lt;output_prefix&gt;runs/&lt;run_id&gt;/</code>: <code>parts/</code> (JSONL),
+   <code>documents/</code> (redacted files, in document mode), <code>report.json</code>, and <code>_SUCCESS</code>. The manifest that maps output
+   IDs to input keys is in <code>manifest/</code>, which holds input keys: do not give it to the training pipeline
+(<a href="formats.html">formats</a>).</p>
+</li>
+<li>
+<p><strong>Destroy</strong> (<a href="#destroy">Destroy</a>). <code>scripts/aws-stack.sh down</code> starts the port forward if it stopped, runs the
+    destroy check (it stops while a workflow is running or waiting), runs <code>terraform destroy</code>, then stops the port
+    forward:</p>
+<div class="highlight"><pre><span></span><code>scripts/aws-stack.sh<span class="w"> </span>down
+</code></pre></div>
+<p>The buckets, the run's state and output, the state bucket, and the ECR repositories (if any) remain. At the end of the
+engagement, delete the ECR repositories (<code>aws ecr delete-repository --force</code>) and, if no longer needed, the state
+bucket.</p>
+</li>
+</ol>
+<h2 id="internet-access">Internet access</h2>
+<p><code>internet_access</code> chooses where the nodes pull images from, and whether they can reach the internet at all.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>internet_access = false</code> (default)</th>
+<th><code>internet_access = true</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Images</td>
+<td>The account's ECR, copied by <code>scripts/push-images.sh</code></td>
+<td>Their public registries, from <code>images.yaml</code>'s <code>source</code>: <code>docker.io/philterd/philter-batch</code> and <code>quay.io/argoproj/*</code></td>
+</tr>
+<tr>
+<td>Pinning</td>
+<td>By digest</td>
+<td>By digest, the same digests</td>
+</tr>
+<tr>
+<td>Route to the internet</td>
+<td>None</td>
+<td>Outbound only, through one NAT gateway in a public subnet. No inbound route to the nodes.</td>
+</tr>
+<tr>
+<td>VPC endpoints</td>
+<td><code>ec2</code>, <code>ecr.api</code>, <code>ecr.dkr</code>, <code>eks</code>, <code>eks-auth</code>, S3 (with ECR's layer bucket)</td>
+<td><code>ec2</code>, <code>eks</code>, <code>eks-auth</code>, S3 (with ECR's layer bucket, for EKS's add-on images, which come from EKS's ECR either way, and Docker Hub's). AWS traffic still uses them.</td>
+</tr>
+<tr>
+<td>Extra cost</td>
+<td>ECR storage while the repositories exist</td>
+<td>The NAT gateway, by the hour and by the GB; each node pulls the philter-batch image (about 1.1 GB) through it</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>internet_access</code>, the nodes, anything on the host network, and Argo's controller (in the <code>argo</code> namespace,
+which has no NetworkPolicy) can reach the internet. The pods in the Philter Batch namespace, which are the ones that
+read documents, cannot: the chart's NetworkPolicy, enforced by the VPC CNI, allows them only DNS, the Kubernetes API,
+S3, and the Pod Identity agent, the same as without it. Choose the default when the customer requires that the environment have no
+route to the internet.</p>
+<p>Docker Hub allows 100 anonymous pulls per 6 hours per IPv4 address
+(<a href="https://docs.docker.com/docker-hub/usage/">docs.docker.com/docker-hub/usage</a>, read 2026-11-27), and every node pulls
+through the NAT gateway's one address. Each node pulls the philter-batch image once (<code>IfNotPresent</code>), and a Spot node
+that is replaced pulls it again. If pulls fail with "You have reached your pull rate limit", use the default (ECR)
+instead.</p>
+<p>With <code>create_vpc = false</code>, the stack creates no NAT gateway: with <code>internet_access</code>, the given subnets must already
+route to the internet.</p>
+<p>The S3 gateway endpoint's route takes all of the region's S3 traffic, so an image layer a registry serves from S3 in
+the stack's region goes through the endpoint, not the NAT gateway. From inside AWS, Docker Hub (and <code>cr.fluentbit.io</code>,
+which it backs) redirects layer downloads to its bucket <code>docker-images-prod</code> in <code>us-east-1</code> (seen on EKS on
+2026-12-06), so with <code>internet_access</code> the endpoint's policy also allows <code>s3:GetObject</code> on the buckets in
+<code>registry_layer_buckets</code>, by default that one. quay.io served its layers from its CDN in the same test. If Docker
+changes the bucket, pulls fail with an error from a GET to the new bucket in the pod's events: add it to
+<code>registry_layer_buckets</code>.</p>
+<h2 id="what-it-creates-and-what-it-does-not">What it creates, and what it does not</h2>
+<table>
+<thead>
+<tr>
+<th>Created</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VPC, one private subnet per availability zone (2 by default), one route table</td>
+<td>By default no internet gateway and no NAT gateway: the route table holds only the local and S3 gateway routes, and Terraform removes any other route added later. Skipped with <code>create_vpc = false</code>.</td>
+</tr>
+<tr>
+<td>Internet gateway, public subnet (the VPC's last /20), Elastic IP, NAT gateway</td>
+<td>Only with <code>internet_access</code> and <code>create_vpc</code>. The private route table then holds one more route, <code>0.0.0.0/0</code> to the NAT gateway.</td>
+</tr>
+<tr>
+<td>S3 gateway endpoint</td>
+<td>Its policy allows only the input (read), the output prefix (read and write), ECR's layer bucket <code>prod-&lt;region&gt;-starport-layer-bucket</code>, which EKS's add-on images (the VPC CNI, kube-proxy, the Pod Identity agent) are pulled from with <code>internet_access</code> too, and with <code>internet_access</code> the registries' layer buckets (<code>registry_layer_buckets</code>, read only).</td>
+</tr>
+<tr>
+<td>Interface endpoints, private DNS on</td>
+<td><code>ec2</code>, <code>eks</code>, <code>eks-auth</code>, <code>ecr.api</code> and <code>ecr.dkr</code> (without <code>internet_access</code>), for the access host <code>ssm</code>, <code>ssmmessages</code>, <code>ec2messages</code>, with a pseudonymization secret <code>secretsmanager</code> (with <code>internet_access</code> too, so the pods' network policy allows Secrets Manager at the VPC's addresses only), and with <code>pod_logs</code> (the default) <code>logs</code> (with <code>internet_access</code> too, so the logs do not cross the NAT gateway).</td>
+</tr>
+<tr>
+<td>EKS cluster</td>
+<td>Kubernetes 1.37, private endpoint, <code>API</code> authentication mode, standard support only, all control plane log types to a log group the stack owns.</td>
+</tr>
+<tr>
+<td>Add-ons</td>
+<td>VPC CNI with <code>enableNetworkPolicy</code>, kube-proxy, EKS Pod Identity agent, CoreDNS, at EKS's default version for the Kubernetes version unless <code>addon_versions</code> pins them.</td>
+</tr>
+<tr>
+<td>Node groups</td>
+<td><code>system</code>: on demand, label <code>philterd.ai/node-pool=system</code>. <code>workers</code>: Spot, label <code>philterd.ai/node-pool=workers</code>, taint <code>philterd.ai/node-pool=workers:NoSchedule</code>. IMDSv2 with a hop limit of 1, encrypted gp3 volumes.</td>
+</tr>
+<tr>
+<td>Placement</td>
+<td>Set in the chart values the stack passes, not by the charts' defaults. On <code>system</code>: Argo's controller and CRD installer, the console, and the workflow's preflight, inventory, gate, and finalize steps. On <code>workers</code>, with a toleration for its taint: the sample pod and the worker pods. CoreDNS runs on <code>system</code>; the add-ons that run on every node (the VPC CNI, kube-proxy, and the Pod Identity agent) run on both.</td>
+</tr>
+<tr>
+<td>Access entry</td>
+<td>The operator's role or user, as cluster admin.</td>
+</tr>
+<tr>
+<td>IAM roles</td>
+<td>Workers, console, cluster, nodes, access host, and with <code>pod_logs</code> Fluent Bit's.</td>
+</tr>
+<tr>
+<td>Pod logs</td>
+<td>With <code>pod_logs</code> (the default): the log group <code>/philter-batch/&lt;name&gt;/pods</code>, and Fluent Bit (chart 0.58.3, image 5.1.5) in <code>fluent-bit</code>, on every node. See <a href="#pod-logs">Pod logs</a>.</td>
+</tr>
+<tr>
+<td>Access host</td>
+<td>A <code>t3.micro</code> with no public address and no inbound rules, for an SSM port forward to the private endpoint. Skipped with <code>access_host_enabled = false</code>.</td>
+</tr>
+<tr>
+<td>Helm releases</td>
+<td>Fluent Bit (with <code>pod_logs</code>) in <code>fluent-bit</code>; Argo Workflows (chart 2.0.18, v4.1.6, no server) in <code>argo</code>; Philter Batch in <code>philter-batch</code>.</td>
+</tr>
+<tr>
+<td>Output bucket</td>
+<td>Only with <code>create_output_bucket = true</code>; kept on destroy.</td>
+</tr>
+<tr>
+<td>Pseudonymization secret</td>
+<td>Only with <code>create_pseudonymization_secret = true</code>: a Secrets Manager secret with a random value of 64 letters and digits, written through <code>secret_string_wo</code> so it is in neither the plan nor the state; no rotation; kept on destroy.</td>
+</tr>
+</tbody>
+</table>
+<p>Not created: the input bucket (only referenced), the ECR repositories (<code>scripts/push-images.sh</code>, without
+<code>internet_access</code>), the state bucket
+(<code>state-bucket/</code>), load balancers, ingress, or persistent volumes. Nothing in the cluster creates AWS resources.</p>
+<p>The interface endpoints are those AWS lists for private clusters
+(<a href="https://docs.aws.amazon.com/eks/latest/userguide/private-clusters.html">private-clusters.html</a>, read 2026-11-26)
+that this stack uses: <code>ec2</code> (the VPC CNI and node names), <code>ecr.api</code> and <code>ecr.dkr</code> (images), <code>eks</code>, <code>eks-auth</code>
+(Pod Identity), and <code>logs</code> (pod logs). Not created, because nothing here uses them: <code>sts</code> and <code>oidc-eks</code> (IRSA),
+<code>elasticloadbalancing</code>, <code>xray</code>, <code>acm</code>, <code>route53</code>, and <code>autoscaling</code>. The SSM endpoints are from
+<a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html">setup-create-vpc.html</a>.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<p>On the operator's machine: Terraform 1.16, the AWS CLI v2, <code>kubectl</code>, and, with the access host (the default), the
+<a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html">Session Manager plugin</a>.
+<code>scripts/push-images.sh</code> also needs <a href="https://github.com/google/go-containerregistry">crane</a>.</p>
+<h3 id="the-operators-permissions">The operator's permissions</h3>
+<p>The operator's role is outside this module. It needs to create and delete everything in the table above, and nothing
+on the documents. At minimum:</p>
+<ul>
+<li>EKS: clusters, node groups, add-ons (<code>eks:DescribeAddonVersions</code>), access entries and access policy associations,
+  Pod Identity associations.</li>
+<li>EC2: VPCs, subnets, route tables, security groups and rules, VPC endpoints, launch templates, instances, and
+  with <code>internet_access</code> internet gateways, NAT gateways, and Elastic IPs,
+  <code>ec2:DescribeNetworkInterfaces</code> and <code>ec2:DeleteNetworkInterface</code> (the destroy-time cleanup), and the <code>Describe*</code>
+  calls Terraform makes.</li>
+<li>IAM: create, tag, and delete the six roles, their inline policies, attachments, and the access host's instance
+  profile; <code>iam:PassRole</code> on the cluster, node, and access host roles; <code>iam:GetRole</code> on its own role
+  (<code>aws_iam_session_context</code>).</li>
+<li>CloudWatch Logs: create, tag, set the retention of, and delete <code>/aws/eks/&lt;name&gt;/cluster</code> and
+  <code>/philter-batch/&lt;name&gt;/pods</code>, and with <code>pod_logs.kms_key_arn</code>, <code>kms:DescribeKey</code> on that key, which CloudWatch Logs
+  requires of whoever creates a log group with a key.</li>
+<li>SSM: <code>ssm:GetParameter</code> on <code>/aws/service/ami-amazon-linux-latest/*</code>; <code>ssm:StartSession</code> on the access host with
+  the <code>AWS-StartPortForwardingSessionToRemoteHost</code> document, and <code>ssm:TerminateSession</code> on its own sessions.</li>
+<li>ECR (not with <code>internet_access</code>): for <code>push-images.sh</code>, <code>ecr:GetAuthorizationToken</code>, and on the Philter Batch repositories
+  <code>ecr:DescribeRepositories</code>, <code>ecr:CreateRepository</code>, <code>ecr:BatchGetImage</code>, <code>ecr:BatchCheckLayerAvailability</code>,
+  <code>ecr:InitiateLayerUpload</code>, <code>ecr:UploadLayerPart</code>, <code>ecr:CompleteLayerUpload</code>, and <code>ecr:PutImage</code>; for the plan,
+  <code>ecr:DescribeImages</code> on them.</li>
+<li>S3: on the state bucket only, <code>s3:ListBucket</code>, and <code>s3:GetObject</code>, <code>s3:PutObject</code>, <code>s3:DeleteObject</code> on the state
+  key and its <code>.tflock</code> object. With <code>create_output_bucket</code>, creating and configuring that bucket.</li>
+<li>KMS: with <code>secrets_kms_key_arn</code>, <code>kms:DescribeKey</code> and <code>kms:CreateGrant</code> on it.</li>
+<li>Secrets Manager: with <code>pseudonymization_secret_arn</code>, <code>secretsmanager:DescribeSecret</code> on it (for its KMS key; never
+  its value). With <code>create_pseudonymization_secret</code>, <code>secretsmanager:CreateSecret</code>, <code>TagResource</code>, <code>PutSecretValue</code>,
+  <code>DescribeSecret</code>, <code>GetResourcePolicy</code>, and <code>GetSecretValue</code> on <code>&lt;name&gt;-pseudonymization-*</code> (the AWS provider
+  refreshes the secret's version with <code>GetSecretValue</code>; the value is not kept in the state), and
+  <code>kms:GenerateDataKey</code> and <code>kms:Decrypt</code> on <code>pseudonymization_secret_kms_key_arn</code> if set.</li>
+<li>STS: <code>sts:GetCallerIdentity</code>.</li>
+</ul>
+<p>No read on the input bucket: Terraform only names it. Add an explicit deny to the operator's role so nothing else
+grants it:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Deny"</span><span class="p">,</span><span class="w"> </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"s3:GetObject"</span><span class="p">,</span><span class="w"> </span><span class="s2">"s3:GetObjectVersion"</span><span class="p">],</span><span class="w"> </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arn:aws:s3:::&lt;input bucket&gt;/*"</span><span class="p">}</span>
+</code></pre></div>
+<p>The operator is cluster admin, and so can still start a pod as the workers' service account and act with the workers'
+role. The IAM boundary keeps the documents out of the operator's own AWS credentials; it does not stop a cluster admin.
+The console cannot do it on the operator's behalf: Argo runs only workflows that reference a <code>WorkflowTemplate</code>
+(<code>templateReferencing: Strict</code>).</p>
+<p>The console's <code>sample-report</code> prints the redacted sample report to the operator's terminal. It holds redacted text
+only.</p>
+<h2 id="state">State</h2>
+<p>State goes to an S3 bucket in the customer's account, created once per account with <code>state-bucket/</code> (versioned,
+encrypted, public access blocked, TLS only, <code>prevent_destroy</code>). It is not part of the stack.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>deploy/terraform/aws/state-bucket
+terraform<span class="w"> </span>init
+terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">region</span><span class="o">=</span>us-east-1<span class="w"> </span>-var<span class="w"> </span><span class="nv">bucket</span><span class="o">=</span>example-philter-batch-tfstate
+terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>backend_config<span class="w"> </span>&gt;<span class="w"> </span>../backend.hcl
+</code></pre></div>
+<p>The bootstrap's own state is local; keep it with the engagement, or discard it and delete the bucket by hand at the end
+of the engagement (<code>aws s3 rb s3://&lt;bucket&gt; --force</code> after removing its versions). <code>backend.hcl</code> and <code>*.tfvars</code> are
+ignored by git: an engagement's values stay with the engagement.</p>
+<h2 id="images">Images</h2>
+<p>With <code>internet_access</code>, the nodes pull each image from its <code>source</code> in <code>images.yaml</code>, by digest, and nothing needs
+copying. Without it (the default), the nodes cannot reach the internet, so every image comes from the account's ECR,
+copied by digest beforehand:</p>
+<div class="highlight"><pre><span></span><code>scripts/push-images.sh<span class="w"> </span>us-east-1
+</code></pre></div>
+<p>It copies into the ECR of the account your AWS CLI credentials belong to; see
+<a href="kubernetes.html#images">Kubernetes</a> for what it does and for copying a philter-batch build before the image is
+published.</p>
+<p>The stack reads <code>deploy/helm/philter-batch/images.yaml</code> for the sources, repositories, tags, and digests, and without
+<code>internet_access</code> looks each image up in ECR at plan time, so a missing image fails the plan. While <code>images.yaml</code> does not pin a
+<code>philter-batch</code> digest, give it in <code>image_digests</code>; a digest given for an image that <code>images.yaml</code> pins must equal it.
+<code>images.yaml</code> includes Argo's CRD installer (<code>argo-workflows-crdinstaller</code>), which Argo's chart runs as a Job before
+installing, and Fluent Bit (<code>fluent-bit</code>), which is looked up only with <code>pod_logs</code>.</p>
+<h2 id="variables">Variables</h2>
+<p>Copy <code>terraform.tfvars.example</code> to <code>terraform.tfvars</code>. Required: <code>region</code>, <code>input_bucket</code>, <code>output_bucket</code>, and, until
+the philter-batch image is published, <code>image_digests["philter-batch"]</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input_bucket</code>, <code>input_prefix</code></td>
+<td>required, <code>""</code></td>
+<td>The documents. Only referenced.</td>
+</tr>
+<tr>
+<td><code>input_kms_key_arns</code></td>
+<td><code>[]</code></td>
+<td>SSE-KMS keys of the input; the workers may decrypt, through S3 only.</td>
+</tr>
+<tr>
+<td><code>output_bucket</code>, <code>output_prefix</code></td>
+<td>required, <code>philter-batch/</code></td>
+<td>Where runs write. Must not overlap the input.</td>
+</tr>
+<tr>
+<td><code>output_kms_key_arns</code></td>
+<td><code>[]</code></td>
+<td>SSE-KMS keys of the output.</td>
+</tr>
+<tr>
+<td><code>create_output_bucket</code></td>
+<td><code>false</code></td>
+<td>Create the output bucket (versioned, encrypted, kept on destroy).</td>
+</tr>
+<tr>
+<td><code>pseudonymization_secret_arn</code></td>
+<td>null</td>
+<td>An existing Secrets Manager secret in this account and region that keys <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, and a date filter's <code>shiftKey</code> (<a href="configuration.html#pseudonymization-secret">configuration</a>). The workers' role gets <code>secretsmanager:GetSecretValue</code> on this ARN only and, if the secret has a customer managed key, <code>kms:Decrypt</code> on it through Secrets Manager for this secret only. Terraform never reads or changes the value and never deletes the secret.</td>
+</tr>
+<tr>
+<td><code>create_pseudonymization_secret</code></td>
+<td><code>false</code></td>
+<td>Create the secret instead (see <a href="#what-it-creates-and-what-it-does-not">What it creates</a>). Setting it and <code>pseudonymization_secret_arn</code> is refused; setting neither leaves the feature off, and keyed policies are refused.</td>
+</tr>
+<tr>
+<td><code>pseudonymization_secret_kms_key_arn</code></td>
+<td>null</td>
+<td>A customer managed key for a created secret. Null: Secrets Manager's AWS managed key.</td>
+</tr>
+<tr>
+<td><code>console_reads_pseudonymization_secret</code></td>
+<td><code>false</code></td>
+<td>Give the console's role the same read, so <code>fpe-key</code> works in the console. Anyone who can run commands in the console can then reverse the runs' FPE values.</td>
+</tr>
+<tr>
+<td><code>internet_access</code></td>
+<td><code>false</code></td>
+<td>Outbound internet through a NAT gateway, and images from their public registries. See <a href="#internet-access">Internet access</a>.</td>
+</tr>
+<tr>
+<td><code>registry_layer_buckets</code></td>
+<td><code>["docker-images-prod"]</code></td>
+<td>With <code>internet_access</code>, S3 buckets that registries serve image layers from, which the S3 endpoint allows to be read. See <a href="#internet-access">Internet access</a>.</td>
+</tr>
+<tr>
+<td><code>create_vpc</code></td>
+<td><code>true</code></td>
+<td>Otherwise <code>vpc_id</code>, <code>subnet_ids</code> (two zones or more), <code>route_table_ids</code>.</td>
+</tr>
+<tr>
+<td><code>vpc_cidr</code>, <code>availability_zone_count</code></td>
+<td><code>10.80.0.0/16</code>, <code>2</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>create_vpc_endpoints</code></td>
+<td><code>true</code></td>
+<td>Turn off only if the VPC already has all of them.</td>
+</tr>
+<tr>
+<td><code>kubernetes_version</code></td>
+<td><code>1.37</code></td>
+<td>EKS's default, with standard support to 2027-11-30. Argo Workflows v4.1.6 is tested by its project on 1.34 and 1.36.</td>
+</tr>
+<tr>
+<td><code>service_cidr</code></td>
+<td><code>172.20.0.0/16</code></td>
+<td>Must not overlap the VPC.</td>
+</tr>
+<tr>
+<td><code>cluster_public_access_cidrs</code></td>
+<td><code>[]</code></td>
+<td>A public endpoint limited to these CIDRs. Empty: private only.</td>
+</tr>
+<tr>
+<td><code>access_host_enabled</code></td>
+<td><code>true</code></td>
+<td>The SSM access host.</td>
+</tr>
+<tr>
+<td><code>kubernetes_api_server</code></td>
+<td>null</td>
+<td>The address Terraform uses for the API, such as <code>https://127.0.0.1:8443</code> through the access host.</td>
+</tr>
+<tr>
+<td><code>operator_principal_arn</code></td>
+<td>the caller's role or user</td>
+<td>Given cluster admin.</td>
+</tr>
+<tr>
+<td><code>system_nodes</code>, <code>worker_nodes</code></td>
+<td>see <code>variables.tf</code></td>
+<td>Instance types and sizes. Workers default to 4 Spot nodes of 8 vCPUs, one worker pod each.</td>
+</tr>
+<tr>
+<td><code>workers</code></td>
+<td>4 pods, 4 CPUs, <code>6Gi</code>, 1 thread</td>
+<td>The chart's worker pool. Keep <code>worker_nodes.desired_size</code> at or above <code>workers.count</code>; there is no autoscaler.</td>
+</tr>
+<tr>
+<td><code>extra_chart_values</code></td>
+<td><code>[]</code></td>
+<td>Further Philter Batch chart values, as YAML.</td>
+</tr>
+<tr>
+<td><code>install_software</code></td>
+<td><code>true</code></td>
+<td><code>false</code> for the first apply through the access host.</td>
+</tr>
+<tr>
+<td><code>check_images_in_ecr</code></td>
+<td><code>true</code></td>
+<td>Not used with <code>internet_access</code>.</td>
+</tr>
+<tr>
+<td><code>allow_destroy_while_running</code></td>
+<td><code>false</code></td>
+<td>Skip the destroy check. Takes effect after an apply.</td>
+</tr>
+<tr>
+<td><code>secrets_kms_key_arn</code></td>
+<td>null</td>
+<td>A customer key for Kubernetes secrets; EKS envelope-encrypts API data with an AWS owned key otherwise.</td>
+</tr>
+<tr>
+<td><code>cluster_log_types</code>, <code>cluster_log_retention_days</code></td>
+<td>all five, <code>90</code></td>
+<td>The log group is deleted with the stack.</td>
+</tr>
+<tr>
+<td><code>pod_logs</code></td>
+<td>on, <code>90</code> days, no customer key, kept on destroy</td>
+<td>Ships every pod's and node's logs to CloudWatch Logs. See <a href="#pod-logs">Pod logs</a>.</td>
+</tr>
+<tr>
+<td><code>fluent_bit_chart_version</code></td>
+<td><code>0.58.3</code></td>
+<td>The fluent-bit chart's version. Its image is pinned in <code>images.yaml</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="apply">Apply</h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>deploy/terraform/aws
+terraform<span class="w"> </span>init<span class="w"> </span>-backend-config<span class="o">=</span>backend.hcl
+</code></pre></div>
+<p>The cluster's endpoint is private. Terraform's Helm provider and <code>kubectl</code> reach it in one of three ways.</p>
+<p><strong>Through the access host (the default).</strong> The host does not exist before the first apply, so apply twice.
+<code>scripts/aws-stack.sh</code> does the steps below:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>up [--kubeconfig FILE] [TERRAFORM_ARGS]</code></td>
+<td>Applies with <code>install_software=false</code> when there is no cluster yet, starts the port forward, waits for the API, applies with <code>kubernetes_api_server=https://127.0.0.1:8443</code>, and writes the kubeconfig. Safe to run again. Leaves the port forward running.</td>
+</tr>
+<tr>
+<td><code>down [TERRAFORM_ARGS]</code></td>
+<td>Starts the port forward if needed, runs the destroy check unless <code>allow_destroy_while_running</code> is set, runs <code>terraform destroy</code>, and stops the port forward.</td>
+</tr>
+<tr>
+<td><code>tunnel</code>, optionally with <code>start</code>, <code>restart</code>, or <code>stop</code></td>
+<td>The port forward alone. It runs in the background and reconnects when the Session Manager session drops.</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Whether the stack, the access host, and the port forward exist.</td>
+</tr>
+</tbody>
+</table>
+<p><code>TERRAFORM_ARGS</code> go to <code>terraform apply</code> or <code>destroy</code>, such as <code>-var-file=customer.tfvars</code> or <code>-auto-approve</code>;
+Terraform runs in <code>deploy/terraform/aws</code>, so a relative <code>-var-file</code> is found there. The
+kubeconfig is <code>deploy/terraform/aws/.philter-batch/kubeconfig</code> unless <code>--kubeconfig</code> names another file; the
+operator's <code>~/.kube/config</code> is not changed. The port forward's PID and log (<code>tunnel.log</code>) are in the same directory,
+which git ignores. The script refuses to start a port forward when something else listens on port 8443, and stops one
+it started when <code>up</code> or <code>down</code> fails or is interrupted. If the API does not answer through a running port forward, whose
+session can stay open after it stops reaching the endpoint, <code>up</code> and <code>down</code> start it again once. Without the access host (<code>access_host_enabled = false</code>), <code>up</code> applies once and
+<code>down</code> destroys without a port forward. When a cluster exists without an access host, <code>up</code> stops rather than apply
+with <code>install_software=false</code>, which would uninstall the software.</p>
+<p>By hand, the same steps:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">install_software</span><span class="o">=</span><span class="nb">false</span>
+terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>access_host_tunnel<span class="w">      </span><span class="c1"># run this command in its own terminal or tmux session; leave it running</span>
+terraform<span class="w"> </span>apply<span class="w"> </span>-var<span class="w"> </span><span class="nv">kubernetes_api_server</span><span class="o">=</span>https://127.0.0.1:8443
+</code></pre></div>
+<p>Set <code>kubernetes_api_server</code> in <code>terraform.tfvars</code> once the host exists, so every later plan and the destroy use the
+port forward. Then point <code>kubectl</code> at it:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>output<span class="w"> </span>-json<span class="w"> </span>kubeconfig_commands<span class="w">    </span><span class="c1"># aws eks update-kubeconfig ..., then kubectl config set-cluster ... --server=https://127.0.0.1:8443 --tls-server-name=&lt;endpoint&gt;</span>
+</code></pre></div>
+<p><strong>From the customer's network</strong> (VPN, Direct Connect, or a peered VPC that resolves the VPC's private DNS):
+<code>access_host_enabled = false</code>, one <code>terraform apply</code>, then <code>aws eks update-kubeconfig</code>.</p>
+<p><strong>Through a public endpoint limited to the operator's address:</strong> <code>cluster_public_access_cidrs = ["192.0.2.10/32"]</code>,
+<code>access_host_enabled = false</code>, one <code>terraform apply</code>. Prefer the first two: the API is then reachable from nowhere else.</p>
+<h2 id="run">Run</h2>
+<p><code>terraform output -json console_commands</code> prints the console steps; <a href="kubernetes.html#run-a-job-from-the-console">Kubernetes</a>
+describes them. The customer reviews the sample report and approves.</p>
+<h2 id="pod-logs">Pod logs</h2>
+<p>Pod logs outlive their pods: the workflow deletes a run's pods when it succeeds (<code>podGC</code>), and the stack's nodes and
+cluster when it is destroyed, so <code>kubectl logs</code> shows a run's logs only while its pods exist. With <code>pod_logs</code> on (the
+default), Fluent Bit runs on every node, tolerating every taint, and ships to the log group <code>/philter-batch/&lt;name&gt;/pods</code>
+(<code>terraform output -raw pod_log_group</code>):</p>
+<ul>
+<li>every container's log, in every namespace: the workers, the sample, the workflow's steps, the console, Argo, and the
+  cluster's own pods. A pod cannot opt out.</li>
+<li>the kubelet's and containerd's journal, on every node.</li>
+</ul>
+<p>Each container's log is in the stream <code>&lt;namespace&gt;.&lt;pod&gt;.&lt;container&gt;</code>, and a node's in <code>node.&lt;host&gt;.&lt;unit&gt;</code>. Each event
+is the line as the container wrote it (<code>log</code>), its <code>stream</code> and <code>time</code>, containerd's partial-line flag (<code>_p</code>), and the
+pod's namespace, name, and container (<code>kubernetes</code>); labels and annotations are left out. Fluent Bit reads every log
+from its start and keeps its read offsets and unsent records on the node, so a restart neither drops nor repeats them.
+While CloudWatch Logs cannot be reached, it retries until it can, keeping up to 1 GB of unsent records per output on
+the node's disk and dropping the oldest past that. A node that is reclaimed (Spot) loses whatever it had not sent.</p>
+<div class="highlight"><pre><span></span><code>aws<span class="w"> </span>logs<span class="w"> </span>tail<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>pod_log_group<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--follow<span class="w"> </span>--log-stream-name-prefix<span class="w"> </span>philter-batch.
+</code></pre></div>
+<p>What is in them: Philter Batch's own logs carry IDs, counts, and reason codes, never document text, detected values,
+or input keys, and a library's exception is logged by its class only, since its message could quote the text. One
+case differs: when Phileas refuses a policy while building its filters, before any document is read, its message is
+logged, since it names the policy's settings, with any regular expression cut from it. Phileas's own warnings are
+logged, except its warning that an ignored pattern was slow on a token, which quotes the pattern. A test
+(<code>LogContentTest</code>) runs a whole run with the shipped logging configuration and checks this. A container that is not
+Philter Batch's logs what it logs.</p>
+<p>The rest of the setup:</p>
+<ul>
+<li><strong>Permissions.</strong> Fluent Bit's role, bound by Pod Identity to its service account only, can create log streams in
+  the log group and write to them, and nothing else. It does not create the group or set its retention; the stack
+  does.</li>
+<li><strong>Network.</strong> Fluent Bit reaches CloudWatch Logs through the <code>logs</code> interface endpoint, with <code>internet_access</code> too.</li>
+<li><strong>Retention and encryption.</strong> <code>pod_logs.retention_days</code> (90 by default) is how long CloudWatch Logs keeps the logs.
+  CloudWatch Logs encrypts them at rest either way; <code>pod_logs.kms_key_arn</code> uses a customer key instead. It must be a
+  symmetric key in the stack's region, whose key policy allows the <code>logs.&lt;region&gt;.amazonaws.com</code> service principal
+  <code>kms:Encrypt</code>, <code>kms:Decrypt</code>, <code>kms:ReEncrypt*</code>, <code>kms:GenerateDataKey*</code>, and <code>kms:Describe*</code>, which can be limited to
+  this log group with a condition on <code>kms:EncryptionContext:aws:logs:arn</code> (CloudWatch Logs'
+  <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html">encryption guide</a>, read
+  2026-11-28).</li>
+<li><strong>Cost.</strong> CloudWatch Logs bills each GB ingested and each GB stored per month, and Logs Insights queries by the
+  data they scan; the <code>logs</code> endpoint bills for each hour in each availability zone and for each GB it processes
+  (<a href="https://aws.amazon.com/cloudwatch/pricing/">CloudWatch pricing</a>, <a href="https://aws.amazon.com/privatelink/pricing/">PrivateLink
+  pricing</a>, read 2026-11-28). Philter Batch logs a few lines per shard, and one or two per
+  file that is quarantined or whose content's type differs from its extension, never the documents, so its volume
+  grows with the number of shards and quarantines, not with the documents' size.</li>
+<li>
+<p><strong>On destroy.</strong> The log group is kept by default (<code>pod_logs.keep_on_destroy</code>), with its logs, until its retention
+    expires them, so a run's logs outlive the stack; delete it with <code>aws logs delete-log-group</code> when they are no longer
+    needed. A new stack of the same <code>name</code> then finds the group already there: import it in the first apply, or
+    delete it. <code>terraform import</code> fails before the cluster exists ("depends on values that cannot be determined until
+    apply"), so import it with an <code>import</code> block in a temporary file, such as <code>import.tf</code> in <code>deploy/terraform/aws</code>, and
+    delete the file after the apply:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">module.pod_logs[0].aws_cloudwatch_log_group.pods</span>
+<span class="w">  </span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/philter-batch/&lt;name&gt;/pods"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>With <code>keep_on_destroy = false</code>, it is deleted with the stack.</p>
+</li>
+<li>
+<p><strong>Off.</strong> <code>pod_logs = { enabled = false }</code> installs no Fluent Bit and creates no log group, role, or endpoint. The
+  logs are then only in <code>kubectl logs</code>, while the pods exist.</p>
+</li>
+</ul>
+<h2 id="destroy">Destroy</h2>
+<div class="highlight"><pre><span></span><code>scripts/aws-stack.sh<span class="w"> </span>down
+</code></pre></div>
+<p>By hand, with the port forward running:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>destroy_check<span class="w">   </span><span class="c1"># run it: exits 1 while a workflow is running or waiting at a gate</span>
+terraform<span class="w"> </span>destroy
+</code></pre></div>
+<ul>
+<li><strong>Running workflows.</strong> Destroy runs the same check first and stops if any workflow in the namespace is Pending or
+  Running, which includes a run waiting at a gate. A run stopped deliberately (<code>kubectl delete workflow</code>) resumes on a
+  new stack with <code>submit</code>: its state is in the bucket. To skip the check, apply with
+  <code>allow_destroy_while_running = true</code>, then destroy. Through the access host, keep the port forward running until
+  the destroy finishes.</li>
+<li>
+<p><strong>A created output bucket</strong> makes <code>terraform destroy</code> fail with "Instance cannot be destroyed". Remove it from the
+    state first, which leaves it in place:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>state<span class="w"> </span>rm<span class="w"> </span><span class="s1">'module.output_bucket[0]'</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>A created pseudonymization secret</strong> is refused the same way. Remove it from the state first, which leaves it, and
+    every run's keys, in place:</p>
+<div class="highlight"><pre><span></span><code>terraform<span class="w"> </span>state<span class="w"> </span>rm<span class="w"> </span><span class="s1">'module.pseudonymization_secret[0]'</span>
+</code></pre></div>
+<p>Delete it only when no run's FPE or <code>CRYPTO_REPLACE</code> values will need reversing, no later run needs to give values
+the same <code>HMAC_SHA256_REPLACE</code> tokens or date offsets, and no run will resume: deleting it makes them irreversible
+(<a href="configuration.html#pseudonymization-secret">configuration</a>). An existing secret given by
+<code>pseudonymization_secret_arn</code> is never deleted by the stack.</p>
+</li>
+<li>
+<p><strong>Order.</strong> The Helm releases are removed first, while the nodes, endpoints, and access host still exist; then the
+  node groups and the cluster; then the network. Before the subnets are deleted, <code>scripts/cleanup-cni-enis.sh</code>
+  deletes network interfaces the VPC CNI left behind (status <code>available</code>, tagged
+  <code>node.k8s.amazonaws.com/instance_id</code>). The cluster's own security group is deleted by EKS with the cluster.</p>
+</li>
+<li>
+<p><strong>Kept:</strong> the input and output buckets, the pseudonymization secret, the pods' log group (unless
+  <code>pod_logs.keep_on_destroy</code> is false), the state bucket, and the ECR repositories, if any (delete those with
+  <code>aws ecr delete-repository --force</code> at the end of the engagement). The NAT gateway and its Elastic IP are
+  destroyed with the stack.</p>
+</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apply</code> fails at the Helm releases with a connection error</td>
+<td>The API is not reachable: start the port forward and set <code>kubernetes_api_server</code>, or use one of the other access paths.</td>
+</tr>
+<tr>
+<td>The plan fails in <code>data.aws_ecr_image</code></td>
+<td>An image is not in ECR at its digest: run <code>scripts/push-images.sh</code>.</td>
+</tr>
+<tr>
+<td>Pods stay <code>ImagePullBackOff</code></td>
+<td>Without <code>internet_access</code>: the S3 endpoint policy or the <code>ecr.*</code> endpoints, or an image was copied to another region or registry than <code>ecr_registry</code>. With it: no route to the internet (an existing VPC's subnets), or Docker Hub's pull limit ("You have reached your pull rate limit" in the pod's events).</td>
+</tr>
+<tr>
+<td>The console, Argo's controller, or a preflight, inventory, gate, or finalize pod stays <code>Pending</code></td>
+<td>The <code>system</code> group lacks room: they all run there, beside CoreDNS. Raise <code>system_nodes.desired_size</code> or use larger <code>system_nodes.instance_types</code>.</td>
+</tr>
+<tr>
+<td>Worker pods stay <code>Pending</code></td>
+<td>Fewer worker nodes than <code>workers.count</code>, or Spot capacity unavailable for the instance types: add types to <code>worker_nodes.instance_types</code>, or set <code>capacity_type = "ON_DEMAND"</code>.</td>
+</tr>
+<tr>
+<td><code>check-store</code> fails with access denied</td>
+<td>The workers' role, its Pod Identity association, or the network policy's egress to the Pod Identity agent (<code>169.254.170.23:80</code>).</td>
+</tr>
+<tr>
+<td><code>apply</code> fails with "cannot re-use a name that is still in use"</td>
+<td>An earlier apply failed while installing that Helm release, which stays in the cluster as <code>failed</code> but not in the state. Remove it (<code>helm uninstall &lt;release&gt; -n &lt;namespace&gt;</code>, after <code>helm list -n &lt;namespace&gt;</code>) and apply again.</td>
+</tr>
+<tr>
+<td><code>destroy</code> stops at <code>workflow_guard</code></td>
+<td>A workflow is running; see Destroy. With exit 2, the API was not reachable.</td>
+</tr>
+<tr>
+<td><code>destroy</code> fails deleting a subnet or security group</td>
+<td>An ENI is still attached: rerun <code>terraform destroy</code>, or run <code>scripts/cleanup-cni-enis.sh --region &lt;r&gt; --vpc-id &lt;vpc&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>submit</code> fails with "The Kubernetes API refused the request (429): storage is (re)initializing"</td>
+<td>The cluster was created minutes ago and its API is still starting. Run <code>submit</code> again.</td>
+</tr>
+<tr>
+<td>The first apply fails creating <code>/philter-batch/&lt;name&gt;/pods</code> because it exists</td>
+<td>The pods' log group was kept from an earlier stack of the same <code>name</code>: import it with an <code>import</code> block (see <a href="#pod-logs">Pod logs</a>), or delete it.</td>
+</tr>
+</tbody>
+</table>
+<p>On EKS, the chart's NetworkPolicy allows the API at the cluster subnets' CIDRs and at the <code>kubernetes</code> Service IP, S3
+at the region's S3 prefix list, the Pod Identity agent, and with a pseudonymization secret, Secrets Manager at the VPC's
+CIDR. These rules were exercised on EKS on 2026-12-02 without <code>internet_access</code>. If a pod cannot reach one of them,
+check the network policy agent's logs on the node (<code>aws-eks-nodeagent</code> container of <code>aws-node</code>).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright 2026 Philterd, LLC
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": [], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

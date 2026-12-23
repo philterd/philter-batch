@@ -1,0 +1,1484 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User guide for Philter Batch, open source batch PII and PHI redaction for documents in object storage.">
+      
+      
+        <meta name="author" content="philterd">
+      
+      
+        <link rel="canonical" href="https://philterd.github.io/philter-batch/dev/formats.html">
+      
+      
+        <link rel="prev" href="record-schema.html">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Run layout and formats - Philter Batch</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#run-layout-and-coordination-formats" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Philter Batch" class="md-header__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Philter Batch
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Run layout and formats
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Philter Batch" class="md-nav__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Philter Batch
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="azure.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="on-premises.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    On premises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="record-schema.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSONL record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run layout and formats
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="formats.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run layout and formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#versioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Versioning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configrunyaml-and-configpolicyjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        config/run.yaml and config/policy.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#policyjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        policy.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inventoryjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inventory.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shardsnnnnnnjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shards/NNNNNN.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claimsnnnnnn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        claims/NNNNNN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#progressnnnnnn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        progress/NNNNNN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#donennnnnnjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        done/NNNNNN.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#countsnnnnnnjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        counts/NNNNNN.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reportjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        report.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-sample-and-the-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sample and the gates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The sample and the gates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#samplereportjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample/report.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gates/
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exit codes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#versioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Versioning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configrunyaml-and-configpolicyjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        config/run.yaml and config/policy.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#policyjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        policy.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inventoryjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inventory.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shardsnnnnnnjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shards/NNNNNN.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claimsnnnnnn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        claims/NNNNNN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#progressnnnnnn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        progress/NNNNNN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#donennnnnnjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        done/NNNNNN.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#countsnnnnnnjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        counts/NNNNNN.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reportjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        report.json
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-sample-and-the-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sample and the gates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The sample and the gates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#samplereportjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sample/report.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gates/
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exit codes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="run-layout-and-coordination-formats">Run layout and coordination formats</h1>
+<p>Philter Batch keeps all of a run's state in the output bucket, beside its output. Workers coordinate only
+through conditional writes to these objects: create-if-absent (<code>If-None-Match: *</code>) and replace-if-match
+(<code>If-Match: &lt;ETag&gt;</code>). There is no database, queue, or other shared state, and no conditional delete is used
+(MinIO accepts a <code>DeleteObject</code> with a non-matching <code>If-Match</code> and deletes the object).</p>
+<p>This page specifies format version <strong>1</strong>. The Java records are in
+<code>src/main/java/ai/philterd/batch/run/Formats.java</code>; change both together.</p>
+<h2 id="versioning">Versioning</h2>
+<p>Every coordination object has a <code>format</code> field. A reader refuses an object whose <code>format</code> is newer than it
+knows, so a run is never processed by a build that would misread it. Readers ignore fields they do not know, so
+a field can be added without a version change. Removing or changing the meaning of a field requires a new
+format version. All objects are JSON with snake_case keys and ISO-8601 UTC times; fields that are null are
+left out.</p>
+<h2 id="layout">Layout</h2>
+<p>Everything is under <code>&lt;output.prefix&gt;runs/&lt;run_id&gt;/</code> in <code>output.bucket</code>:</p>
+<div class="highlight"><pre><span></span><code>config/run.yaml                                the run's configuration, stored by configure (deployments only)
+config/policy.json                             the run's policy, stored by set-policy (deployments only)
+run.json                                       settings the run was inventoried with
+policy.json                                    the Phileas policy, as given to the inventory
+inventory.json                                 inventory summary; written last, marks the inventory complete
+inventory/skipped-NNNNNN.jsonl                 objects left out, with keys and reasons
+shards/NNNNNN.json                             one shard each, written once
+claims/NNNNNN                                  who holds a shard, until when
+progress/NNNNNN                                a shard's cursor and committed results
+done/NNNNNN.json                               created once when a shard is complete
+counts/NNNNNN.json                             a completed shard's counts, for status
+parts/part-NNNNNN-&lt;worker&gt;-NNNNN.jsonl         redacted text records (output)
+staging/&lt;document_id&gt;[-sNNNNN]-&lt;worker&gt;.&lt;ext&gt;  redacted documents before finalize
+documents/&lt;document_id&gt;.&lt;ext&gt;                  redacted documents (output)
+manifest/id-key                                the run's secret for document IDs
+manifest/documents-NNNNNN.jsonl                document ID to input key, with status (finalize)
+manifest/skipped.jsonl                         every skipped object (finalize)
+report.json                                    counts (finalize)
+_SUCCESS                                       what produced the output, and counts (finalize)
+sample/records.jsonl                           the sample's redacted text records (text and both modes)
+sample/documents/&lt;document_id&gt;[-sNNNNN].&lt;ext&gt;  the sample's redacted documents (document and both modes)
+sample/report.html                             the sample report, for people
+sample/report.json                             the sample report; written last, marks the sample complete
+gates/&lt;gate&gt;-approved.json                     a decision at a gate (sample or release)
+gates/&lt;gate&gt;-rejected.json
+</code></pre></div>
+<p>Shard IDs are six-digit zero-padded numbers from <code>000000</code>. <code>&lt;worker&gt;</code> is the pod's host name, a random suffix,
+and a thread number, such as <code>philter-batch-work-7xk2p-3f9a1c-t2</code>.</p>
+<p>Only <code>parts/</code> and <code>documents/</code> are output for the training pipeline or the customer. Everything else, and
+<code>manifest/</code> in particular, holds input keys, which can contain names: do not give it to the training pipeline.
+<code>sample/</code> holds redacted text, a copy of output that is also in <code>parts/</code> or <code>documents/</code>, and no keys.</p>
+<h2 id="runjson">run.json</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"output_mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nt">"charset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"UTF-8"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"extensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"txt"</span><span class="p">,</span><span class="w"> </span><span class="s2">"md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"log"</span><span class="p">],</span><span class="w"> </span><span class="nt">"policy_sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c2e4..."</span><span class="p">}</span>
+</code></pre></div>
+<p>A run that handles more than plain text also records <code>types</code>, each handled type with its extensions, such as
+<code>"types": {"pdf": ["pdf"], "text": ["txt", "md", "log"]}</code>. A plain-text-only run has no <code>types</code>.</p>
+<p>A <a href="configuration.html#retrying-quarantined-entries">retry run</a> also records <code>retry_of</code>, the run it retries and the
+reason codes it retries (empty for every reason):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">"retry_of"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"reasons"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"TIMEOUT"</span><span class="p">]}</span>
+</code></pre></div>
+<p>A run whose policy uses <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, or a <code>shiftKey</code> also records <code>key</code>, the
+pseudonymization secret's version its keys come from:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"secret_arn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arn:aws:secretsmanager:us-east-1:111122223333:secret:philter-batch-AbCdEf"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0d0f2c4e-0000-4000-8000-000000000000"</span><span class="p">,</span><span class="w"> </span><span class="nt">"fingerprint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b0f7..."</span><span class="p">}</span>
+</code></pre></div>
+<p>With a Kubernetes Secret, <code>kubernetes_secret</code> (its name) replaces <code>secret_arn</code>, and <code>version_id</code> is the version's
+key in it:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"kubernetes_secret"</span><span class="p">:</span><span class="w"> </span><span class="s2">"philter-batch-pseudonymization"</span><span class="p">,</span><span class="w"> </span><span class="nt">"version_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"fingerprint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b0f7..."</span><span class="p">}</span>
+</code></pre></div>
+<p><code>fingerprint</code> is 32 bytes derived from the secret's value with HKDF-SHA256 and its own label, in hex; it reveals
+neither the value nor a key. Every process reads <code>version_id</code> and stops if the value does not give <code>fingerprint</code>
+(<a href="configuration.html#pseudonymization-secret">configuration</a>). <code>run.json</code> never holds a key.</p>
+<p>Written once by the inventory. Every worker compares its own configuration with it and refuses to start on a
+difference, so all shards of a run are processed the same way.</p>
+<h2 id="configrunyaml-and-configpolicyjson">config/run.yaml and config/policy.json</h2>
+<p>In a deployment, <code>configure</code> stores the run's YAML configuration as given, and <code>set-policy</code> stores the policy
+file's bytes, after checking each. Both can be replaced until <code>run.json</code> exists. Every pod of the run reads them by
+run ID, with the deployment's store and output location filled in (<a href="configuration.html#in-a-deployment">configuration</a>).
+They are not versioned objects of their own: <code>run.yaml</code> is the configuration format, and <code>policy.json</code> is a Phileas
+policy.</p>
+<h2 id="policyjson">policy.json</h2>
+<p>The policy file's bytes, written once by the inventory (from <code>config/policy.json</code> in a deployment). Workers load the policy from here, not from a local
+file, and check its SHA-256 against <code>run.json</code>.</p>
+<h2 id="inventoryjson">inventory.json</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"completed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-25T12:00:00Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"shards"</span><span class="p">:</span><span class="w"> </span><span class="mi">412</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"documents"</span><span class="p">:</span><span class="w"> </span><span class="mi">18734</span><span class="p">,</span><span class="w"> </span><span class="nt">"entries"</span><span class="p">:</span><span class="w"> </span><span class="mi">18790</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">52428800000</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"by_extension"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"txt"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"objects"</span><span class="p">:</span><span class="w"> </span><span class="mi">18000</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">50000000000</span><span class="p">,</span><span class="w"> </span><span class="nt">"included"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
+<span class="w">                  </span><span class="nt">"pdf"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"objects"</span><span class="p">:</span><span class="w"> </span><span class="mi">950</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">9100000000</span><span class="p">,</span><span class="w"> </span><span class="nt">"included"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}},</span>
+<span class="w"> </span><span class="nt">"skipped_by_reason"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"UNSUPPORTED_TYPE"</span><span class="p">:</span><span class="w"> </span><span class="mi">950</span><span class="p">,</span><span class="w"> </span><span class="nt">"EMPTY_FILE"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">},</span><span class="w"> </span><span class="nt">"skipped_files"</span><span class="p">:</span><span class="w"> </span><span class="mi">962</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"sample_shards"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"sample_entries"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"sample_bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">2621440</span><span class="p">}</span>
+</code></pre></div>
+<p><code>sample_shards</code>, <code>sample_entries</code>, and <code>sample_bytes</code> describe the sample: shards <code>000000</code> to <code>sample_shards - 1</code>
+are the sample's, one entry each. All three are 0 when the sample is turned off.</p>
+<p>An extension that is not 1 to 10 letters or digits is counted as <code>(other)</code>; a key with none as <code>(none)</code>.
+Skip reasons: <code>UNSUPPORTED_TYPE</code> (no handled type has the extension), <code>TOO_LARGE</code> (over
+<code>inventory.max_file_bytes</code>, or for a type other than plain text over <code>input_types.max_document_bytes</code>),
+<code>EMPTY_FILE</code>, <code>DIRECTORY_MARKER</code>.</p>
+<p>The inventory can be run again after a crash: until <code>inventory.json</code> exists it rewrites the same shards from
+the same listing (and deletes shard numbers past the new count); afterwards it does nothing.</p>
+<p>In a retry run, the counts are of the retried entries, not of a listing. <code>documents</code> is the files they belong to,
+<code>entries</code> the entries, and <code>bytes</code> their bytes (a segment counts its own range, not its whole file).
+<code>by_extension</code> counts those files.</p>
+<h2 id="shardsnnnnnnjson">shards/NNNNNN.json</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"shard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"000012"</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">134201221</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"entries"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">   </span><span class="p">{</span><span class="nt">"document_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"716979bb1f65e1c1ef5124bda44e129f"</span><span class="p">,</span><span class="w"> </span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in/notes/a.txt"</span><span class="p">,</span><span class="w"> </span><span class="nt">"etag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\"9b2c...\""</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">52011</span><span class="p">,</span><span class="w"> </span><span class="nt">"extension"</span><span class="p">:</span><span class="w"> </span><span class="s2">"txt"</span><span class="p">,</span><span class="w"> </span><span class="nt">"segment"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"start"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"end"</span><span class="p">:</span><span class="w"> </span><span class="mi">52011</span><span class="p">},</span>
+<span class="w">   </span><span class="p">{</span><span class="nt">"document_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0d4f..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in/logs/big.log"</span><span class="p">,</span><span class="w"> </span><span class="nt">"etag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\"77a1...-3\""</span><span class="p">,</span><span class="w"> </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">40000000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"extension"</span><span class="p">:</span><span class="w"> </span><span class="s2">"log"</span><span class="p">,</span><span class="w"> </span><span class="nt">"segment"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"start"</span><span class="p">:</span><span class="w"> </span><span class="mi">16777216</span><span class="p">,</span><span class="w"> </span><span class="nt">"end"</span><span class="p">:</span><span class="w"> </span><span class="mi">33554432</span><span class="p">}]}</span>
+</code></pre></div>
+<p>Written once and never changed. <code>document_id</code> is the first 128 bits of HMAC-SHA256 over
+<code>bucket \0 key \0 etag</code>, keyed with <code>manifest/id-key</code>, in hex. It is the same for every segment of a file.</p>
+<p>In a retry run, the entries are its source run's, with their document IDs, and <code>manifest/id-key</code> is a copy of the
+source run's, so the IDs are keyed the same way. Each entry the source run quarantined also has <code>source_reason</code>,
+its reason code there. An entry retried only because another segment of its file was quarantined (document output)
+has none.</p>
+<p>A file larger than <code>inventory.segment_bytes</code> is split into segments without being read: segment <em>i</em> covers
+the byte range <code>[start, end)</code>, and holds the lines that <strong>start</strong> in that range, each through its newline. The
+last line of a segment may run past <code>end</code>, by at most <code>inventory.max_line_bytes</code>. A worker reads a segment from
+<code>start - 1</code> (to see whether a line starts exactly at <code>start</code>) to <code>end + max_line_bytes</code>. Segments are only made
+for character sets in which byte <code>0x0A</code> is always a newline (UTF-8, ASCII, the ISO-8859 and Windows code pages);
+files in other character sets are kept whole.</p>
+<p>A worker reads an entry only if the input's ETag still matches <code>etag</code>; otherwise the entry is quarantined.</p>
+<h2 id="claimsnnnnnn">claims/NNNNNN</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"shard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"000012"</span><span class="p">,</span><span class="w"> </span><span class="nt">"holder"</span><span class="p">:</span><span class="w"> </span><span class="s2">"work-7xk2p-3f9a1c-t2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"attempt"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"revision"</span><span class="p">:</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"lease_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">1200</span><span class="p">,</span><span class="w"> </span><span class="nt">"acquired"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-25T12:00:00Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"expires"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-25T12:20:30Z"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"cursor_at_acquire"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="nt">"stalled_attempts"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"released"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>attempt</code>: one more than the number of leases on this shard that expired.</li>
+<li><code>revision</code>: changes on every write. S3 gives identical bytes the same ETag, so without it a rewrite with the
+  same content would not invalidate other workers' ETags.</li>
+<li><code>lease_seconds</code>: <code>lease.initial_seconds</code> doubled once per expired attempt, capped at <code>lease.max_seconds</code>.</li>
+<li><code>expires</code>: by the store's clock (below).</li>
+<li><code>cursor_at_acquire</code>: the progress cursor when this holder took the shard.</li>
+<li><code>stalled_attempts</code>: how many holders in a row ended by expiry on the entry at the cursor (see Claim, below).</li>
+<li><code>released</code>: the holder stopped cleanly (on SIGTERM) after saving progress.</li>
+</ul>
+<h2 id="progressnnnnnn">progress/NNNNNN</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"shard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"000012"</span><span class="p">,</span><span class="w"> </span><span class="nt">"holder"</span><span class="p">:</span><span class="w"> </span><span class="s2">"work-7xk2p-3f9a1c-t2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"attempt"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"revision"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"cursor"</span><span class="p">:</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span><span class="w"> </span><span class="nt">"results"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="err">...docume</span><span class="kc">nt</span><span class="w"> </span><span class="err">resul</span><span class="kc">ts</span><span class="w"> </span><span class="kc">f</span><span class="err">or</span><span class="w"> </span><span class="err">e</span><span class="kc">ntr</span><span class="err">ies</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kc">t</span><span class="err">o</span><span class="w"> </span><span class="mf">40...</span><span class="w"> </span><span class="p">],</span>
+<span class="w"> </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"philter-batch/runs/pilot-2026-11/parts/part-000012-work-7xk2p-3f9a1c-t2-00000.jsonl"</span><span class="p">]}</span>
+</code></pre></div>
+<p><code>cursor</code> is the next entry to process. <code>results</code> and <code>parts</code> hold everything committed before it.</p>
+<p>A document result:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"entry"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"document_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"716979bb1f65e1c1ef5124bda44e129f"</span><span class="p">,</span><span class="w"> </span><span class="nt">"segment"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"quarantined"</span><span class="p">,</span><span class="w"> </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"UNDECODABLE"</span><span class="p">,</span><span class="w"> </span><span class="nt">"leftover_checked"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"record"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"micros"</span><span class="p">:</span><span class="w"> </span><span class="mi">48211</span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>status</code>: <code>redacted</code>, <code>quarantined</code>, or <code>empty</code> (no text).</li>
+<li><code>reason</code>, for <code>quarantined</code>: <code>CHANGED_SINCE_INVENTORY</code>, <code>INPUT_MISSING</code>, <code>UNDECODABLE</code>, <code>LINE_TOO_LONG</code>,
+  <code>REDACTION_FAILED</code>, <code>TIMEOUT</code>, <code>LEFTOVER_FOUND</code>, <code>ENCODING_FAILED</code>, <code>POISON</code>, or <code>SEGMENT_QUARANTINED</code>, and for
+  <a href="configuration.html#input-types">input types</a> other than plain text, <code>UNSUPPORTED_CONTENT</code>, <code>ENCRYPTED</code>,
+  <code>MALFORMED</code>, or <code>LIMIT_EXCEEDED</code>.</li>
+<li><code>type</code>: the type the entry was redacted as, detected from its content (<code>csv</code>, <code>pdf</code>, <code>docx</code>, <code>xlsx</code>, <code>rtf</code>, or
+  <code>email</code>). Absent for plain text and for an entry quarantined before its type was known. <code>type_mismatch</code>: <code>true</code>
+  when the content's type is not the one its extension names. <code>sections_without_text</code>: sections (such as pages)
+  Phileas found no text in, which were not redacted; absent when there were none.</li>
+<li><code>removed_attachments</code>: for an email message, the attachments Phileas removed rather than redacted, each with
+  <code>file_name</code> (redacted with the policy; absent when the part had none), <code>content_type</code>, <code>message</code> (0 for the
+  message itself, otherwise the attached message's number, from 1 in document order), and <code>reason</code>: <code>policy</code> (the
+  policy's <code>config.email.attachments</code> is <code>remove</code>, the default), <code>unsupportedType</code> (under <code>redact</code>, a type Phileas
+  cannot redact, such as <code>.doc</code>, <code>.xls</code>, an image, or an archive), or <code>redactionFailed</code> (under <code>redact</code>, a supported
+  type that could not be redacted, such as a damaged file). Absent when none were removed.</li>
+<li><code>pii_counts</code>: values replaced, by Phileas filter type. <code>leftover_counts</code>: what Phileas's leftover check still
+  found, by filter type, when that quarantined the entry. Neither ever holds a value.</li>
+<li><code>leftover_checked</code>: whether the leftover check ran on the entry. The report counts these as <code>leftover_checked</code>. The check is not run for now (see <a href="configuration.html#leftover-check">configuration</a>), so it is <code>false</code>.</li>
+<li><code>record</code>: whether a JSONL record was written. <code>staged</code>: the key of the staged document, in document mode.</li>
+<li><code>micros</code>: how long the entry took to read, redact, and check, in microseconds. Absent for a <code>POISON</code> entry.</li>
+<li><code>replacements</code>: for sample entries only, where each replacement is in the redacted text, by type:
+  <code>[{"start": 9, "end": 37, "type": "email-address"}]</code>, in UTF-16 code units, end exclusive. Absent when Phileas's
+  ranges could not be matched to its replacements exactly. Never holds a value.</li>
+</ul>
+<h2 id="donennnnnnjson">done/NNNNNN.json</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"shard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"000012"</span><span class="p">,</span><span class="w"> </span><span class="nt">"holder"</span><span class="p">:</span><span class="w"> </span><span class="s2">"work-7xk2p-3f9a1c-t2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"attempt"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"completed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-25T12:31:02Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"policy_sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c2e4..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"phileas_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4.6.0"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"pheye_onnx_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4.6.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"models"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ph-eye-pii-en-small"</span><span class="p">,</span><span class="w"> </span><span class="nt">"onnx_sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0ec8..."</span><span class="p">}],</span>
+<span class="w"> </span><span class="nt">"output_mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nt">"results"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="err">...</span><span class="w"> </span><span class="p">],</span><span class="w"> </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="err">...</span><span class="w"> </span><span class="p">]}</span>
+</code></pre></div>
+<p>Created if absent, from the final progress. Finalize refuses a run whose done markers disagree on the policy,
+the Phileas versions, or the models.</p>
+<h2 id="countsnnnnnnjson">counts/NNNNNN.json</h2>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"shard"</span><span class="p">:</span><span class="w"> </span><span class="s2">"000012"</span><span class="p">,</span><span class="w"> </span><span class="nt">"entries"</span><span class="p">:</span><span class="w"> </span><span class="mi">9950</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"entries_by_status"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"redacted"</span><span class="p">:</span><span class="w"> </span><span class="mi">9941</span><span class="p">,</span><span class="w"> </span><span class="nt">"quarantined"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">},</span><span class="w"> </span><span class="nt">"quarantined_by_reason"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"UNDECODABLE"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">}}</span>
+</code></pre></div>
+<p>Written by the worker that created the shard's done marker, after creating it, so that <code>status</code> can count
+quarantines during a run by reading one small object per completed shard. It holds counts only. A shard whose done
+marker exists without one (the worker stopped in between) is counted from its done marker. Finalize does not read
+it.</p>
+<h2 id="reportjson">report.json</h2>
+<p>The run's counts, written by finalize, and repeated as <code>counts</code> in <code>_SUCCESS</code>: shards, documents, and entries;
+<code>entries_by_status</code>, <code>quarantined_by_reason</code>, <code>skipped_by_reason</code>, and <code>pii_counts</code>; records and documents written,
+and documents withheld. A run that handles more than plain text also has <code>entries_by_type</code> (redacted entries by
+the type they were redacted as), <code>type_mismatches</code>, <code>sections_without_text</code>,
+<code>entries_with_sections_without_text</code>, <code>removed_attachments</code> (attachments removed from email messages, by reason),
+and <code>entries_with_removed_attachments</code>. <code>quarantined_percent</code> is quarantined entries over all entries, <code>quarantine_max_percent</code> the
+run's <code>quarantine.max_percent</code>, and <code>quarantine_limit_exceeded</code> whether the first is above the second. Reports
+written before the limit existed lack these three.</p>
+<p>A retry run's report also has <code>retry_of</code>: the source run, the reasons retried, and what became of the retried
+entries. <code>entries_by_source_reason</code> counts them by the reason the source run quarantined each, then by their status
+in the retry. <code>companion_entries</code> counts, by status, the entries retried only because another segment of their file
+was:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">"retry_of"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"reasons"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"TIMEOUT"</span><span class="p">],</span>
+<span class="w">             </span><span class="nt">"entries_by_source_reason"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"TIMEOUT"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"redacted"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="nt">"quarantined"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}},</span>
+<span class="w">             </span><span class="nt">"companion_entries"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"redacted"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">}}</span>
+</code></pre></div>
+<h2 id="the-sample-and-the-gates">The sample and the gates</h2>
+<p><strong>Choosing the sample.</strong> The inventory groups the entries by extension and by size band (each band 16 times the
+size of the one below), puts the groups in a random order, and takes one entry from each group in turn, at random
+within the group, until <code>sample.size</code> entries are chosen, so every type and size gets a place before any gets two.
+The random choice is seeded with <code>sample.seed</code> (default: from the run ID), so a rerun of the inventory chooses the
+same entries. Each sampled entry is its own shard, numbered first.</p>
+<p><strong>The sample step</strong> (<code>sample</code>) runs a worker that claims only the sample's shards, with the usual protocol, and
+records <code>micros</code> and <code>replacements</code> in their results. When every sample shard is done, it writes <code>sample/</code>:
+<code>records.jsonl</code> (the sample's JSONL records, as in <code>parts/</code>) or <code>documents/</code> (copies of the staged documents), then
+<code>report.html</code>, then <code>report.json</code>. The rest of the run treats the sample's shards like any other: they have done
+markers, so they are not redone, and finalize includes their output.</p>
+<h3 id="samplereportjson">sample/report.json</h3>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"completed"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-26T12:00:00Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"policy_sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c2e4..."</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"phileas_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4.6.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"pheye_onnx_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4.6.0"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"models"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ph-eye-pii-en-small"</span><span class="p">,</span><span class="w"> </span><span class="nt">"onnx_sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0ec8..."</span><span class="p">}],</span><span class="w"> </span><span class="nt">"output_mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nt">"seed"</span><span class="p">:</span><span class="w"> </span><span class="mi">-81264</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"entries"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"documents"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">2621440</span><span class="p">,</span><span class="w"> </span><span class="nt">"entries_by_extension"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"log"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"txt"</span><span class="p">:</span><span class="w"> </span><span class="mi">38</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"entries_by_status"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"redacted"</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span><span class="w"> </span><span class="nt">"quarantined"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">},</span><span class="w"> </span><span class="nt">"quarantined_by_reason"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"UNDECODABLE"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"pii_counts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"email-address"</span><span class="p">:</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="nt">"person"</span><span class="p">:</span><span class="w"> </span><span class="mi">240</span><span class="p">},</span><span class="w"> </span><span class="nt">"leftover_counts"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"leftover_checked"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"throughput"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">2621440</span><span class="p">,</span><span class="w"> </span><span class="nt">"processing_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mf">412.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes_per_second_per_thread"</span><span class="p">:</span><span class="w"> </span><span class="mf">6354.9</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">"threads"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes_per_second_per_pod"</span><span class="p">:</span><span class="w"> </span><span class="mf">6354.9</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"estimate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"remaining_bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">52425000000</span><span class="p">,</span><span class="w"> </span><span class="nt">"remaining_entries"</span><span class="p">:</span><span class="w"> </span><span class="mi">18740</span><span class="p">,</span><span class="w"> </span><span class="nt">"worker_pods"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nt">"hours"</span><span class="p">:</span><span class="w"> </span><span class="mf">286.6</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"worker_hours"</span><span class="p">:</span><span class="w"> </span><span class="mf">2292.6</span><span class="p">,</span><span class="w"> </span><span class="nt">"price_per_worker_hour"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.68</span><span class="p">,</span><span class="w"> </span><span class="nt">"currency"</span><span class="p">:</span><span class="w"> </span><span class="s2">"USD"</span><span class="p">,</span><span class="w"> </span><span class="nt">"cost"</span><span class="p">:</span><span class="w"> </span><span class="mf">1559.0</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"samples"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"716979bb1f65e1c1ef5124bda44e129f"</span><span class="p">,</span><span class="w"> </span><span class="nt">"document_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"716979bb1f65e1c1ef5124bda44e129f"</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"segment"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"extension"</span><span class="p">:</span><span class="w"> </span><span class="s2">"txt"</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">52011</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"redacted"</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"pii_counts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"person"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">},</span><span class="w"> </span><span class="nt">"leftover_checked"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"micros"</span><span class="p">:</span><span class="w"> </span><span class="mi">8231544</span><span class="p">}],</span>
+<span class="w"> </span><span class="nt">"policy_warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nt">"skipped_files"</span><span class="p">:</span><span class="w"> </span><span class="mi">962</span><span class="p">,</span><span class="w"> </span><span class="nt">"skipped_by_reason"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"EMPTY_FILE"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"UNSUPPORTED_TYPE"</span><span class="p">:</span><span class="w"> </span><span class="mi">950</span><span class="p">},</span>
+<span class="w"> </span><span class="nt">"unhandled_extensions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"pdf"</span><span class="p">:</span><span class="w"> </span><span class="mi">950</span><span class="p">}}</span>
+</code></pre></div>
+<ul>
+<li><code>throughput</code>: <code>bytes</code> over the summed <code>micros</code> of the sampled entries is the rate per thread; times <code>threads</code>
+  (the sample pod's, the same as a worker's) is the rate per pod. Absent if no entry was timed.</li>
+<li><code>estimate</code>: the inventory's bytes and entries less the sample's, at that rate, over <code>worker_pods</code> pods. <code>cost</code>
+  and <code>price_per_worker_hour</code> are present when the configuration sets <code>sample.price_per_worker_hour</code>.</li>
+<li><code>policy_warnings</code>: the policy's strategies the reviewer should know about (<code>CRYPTO_REPLACE</code>, <code>HASH_SHA256_REPLACE</code>
+  without <code>salt</code>, <code>LAST_4</code>), each with <code>where</code> (such as <code>identifiers.ssn.ssnFilterStrategies[0]</code>), <code>strategy</code>, and
+  <code>message</code>. Empty when there are none.</li>
+<li><code>skipped_files</code> and <code>skipped_by_reason</code>: the input's objects the inventory skipped, which the run neither redacts
+  nor copies to the output, as in <code>inventory.json</code>. <code>unhandled_extensions</code>: objects by extension, for the extensions
+  no handled type has (those <code>by_extension</code> marks <code>"included": false</code>). Absent from reports written before they
+  were added.</li>
+<li><code>samples</code>: one per sampled entry, with no input key or file name. <code>output</code> names its sample document, in document
+  and both modes.</li>
+</ul>
+<p><code>report.html</code> is the same report for people: each sampled entry's redacted text, with the replacements highlighted
+by type, the policy's warnings, the skipped files (before the decision, so that approving the sample accepts them
+knowingly), and the counts, throughput, and estimate. It holds redacted text only, never an original value or an input
+key, and is self-contained: its content security policy forbids scripts and any request.</p>
+<h3 id="gates">gates/</h3>
+<p>A gate is a point where the run waits for a person: <code>sample</code> (after the sample; on unless <code>sample.enabled</code> is
+false) and <code>release</code> (after finalize; on unless <code>release_gate.enabled</code> is false). A decision is an object at
+<code>gates/&lt;gate&gt;-approved.json</code> or <code>gates/&lt;gate&gt;-rejected.json</code>. Its presence is the decision, so it can be written with
+any tool that can write to the bucket. <code>approve</code> and <code>reject</code> write it if absent, with a record:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pilot-2026-11"</span><span class="p">,</span><span class="w"> </span><span class="nt">"gate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sample"</span><span class="p">,</span><span class="w"> </span><span class="nt">"decision"</span><span class="p">:</span><span class="w"> </span><span class="s2">"approved"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"decided"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-26T15:04:05Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Avery Example"</span><span class="p">,</span><span class="w"> </span><span class="nt">"note"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spot-checked"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"sample_report_sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"9f2c..."</span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>A rejection wins when both exist.</li>
+<li><code>approve sample</code> needs <code>sample/report.json</code>; <code>approve release</code> needs <code>_SUCCESS</code>. A rejection needs neither.</li>
+<li><code>sample_report_sha256</code> is the SHA-256 of the <code>report.html</code> that was reviewed (sample gate only).</li>
+<li><code>approve release</code> refuses a run whose <code>report.json</code> is above <code>quarantine.max_percent</code> unless given
+  <code>--accept-quarantine</code>, and then records <code>"quarantine_accepted": true</code>. A marker written by hand skips this check.</li>
+<li><code>work</code> refuses to start while the run has a sample that is not approved.</li>
+</ul>
+<h2 id="the-protocol">The protocol</h2>
+<p><strong>Store clock.</strong> Every lease time is the store's: a worker keeps the offset between its own clock and the
+<code>Date</code> header of the store's responses, and computes <code>now</code> as its clock plus that offset. A worker whose clock
+differs from the store's by more than <code>lease.max_clock_skew_seconds</code> refuses to run.</p>
+<p><strong>Claim.</strong> A worker lists <code>shards/</code>, <code>done/</code>, and <code>claims/</code>, and goes through the shards without a done marker,
+starting at a random one. It first tries shards with no claim, creating the claim if absent; on 412 another
+worker won and it moves on. Then it tries existing claims: a claim that is <code>released</code>, or whose <code>expires</code> plus
+<code>lease.expiry_grace_seconds</code> has passed, is replaced with <code>If-Match</code> on its ETag. Taking an expired claim adds
+one to <code>attempt</code> (doubling the lease). It adds one to <code>stalled_attempts</code> if the progress cursor equals
+<code>cursor_at_acquire</code>. If the cursor moved, it sets <code>stalled_attempts</code> to 1 when it was above 0 (that holder saved
+progress after every entry, so it died on the entry at the cursor), and to 0 otherwise (the holder died somewhere
+after its last progress write). Taking a released claim changes neither.</p>
+<p><strong>Renew.</strong> The holder rewrites its claim with a new <code>expires</code> every <code>lease.renew_seconds</code>, with <code>If-Match</code>. A
+412 means another worker took the shard: the holder stops writing for it. A holder never renews a claim it has
+released.</p>
+<p><strong>Fence.</strong> After claiming, the holder rewrites <code>progress/NNNNNN</code> with its own name, conditioned on the ETag it
+just read (or creates it if absent). From then on it writes progress only with <code>If-Match</code> on the ETag of its
+own last write, so a previous holder that lost its lease without noticing cannot overwrite it. If a previous
+holder writes between the read and the write, the fence reads again and keeps that progress.</p>
+<p><strong>Process.</strong> From the cursor, each entry is read, decoded and redacted, or quarantined.
+Records are buffered; every <code>worker.flush_bytes</code> or <code>worker.flush_seconds</code>, the buffer is uploaded as a new part
+and progress is written with the new cursor, the results, and the part's key. Before each entry, each part upload,
+and each progress write, the holder checks that its lease has not run out by the store's clock.</p>
+<p><strong>Poison entries.</strong> If <code>stalled_attempts</code> is above 0, the holder writes progress after every entry, so the
+cursor stops exactly at an entry that kills workers. When <code>stalled_attempts</code> reaches <code>lease.poison_attempts</code>,
+the entry at the cursor is recorded as quarantined (<code>POISON</code>) without being read, the cursor moves past it, and
+<code>stalled_attempts</code> is reset.</p>
+<p><strong>Done.</strong> When the cursor reaches the end, the holder writes the final progress, then creates
+<code>done/NNNNNN.json</code> if absent. A worker that takes over a shard whose cursor is already at the end only creates
+the done marker. If two workers both finished a shard, only one done marker exists, and finalize deletes the
+other's parts.</p>
+<p><strong>Stop.</strong> On SIGTERM a worker finishes the entry in hand, writes progress, and releases its claim
+(<code>released: true</code>, <code>expires</code> now), so another worker can take the shard at once. It exits with code 3. It stops
+the same way when as many redactions as it has threads are still running after the file timeout (their entries
+are quarantined as <code>TIMEOUT</code>, but a redaction does not stop when cancelled), so that its restart frees their
+CPUs.</p>
+<p><strong>Finalize.</strong> Once every shard has a done marker: deletes parts no done marker names; for each document in
+document mode whose entries were all redacted or empty, copies its staged pieces, in segment order, to
+<code>documents/&lt;document_id&gt;.&lt;ext&gt;</code> (server-side where the store allows); deletes <code>staging/</code>; writes the manifest,
+<code>report.json</code>, and <code>_SUCCESS</code>. It can be run again after a crash: a document already in <code>documents/</code> is kept, whatever is left of its staged
+pieces. <code>&lt;ext&gt;</code> is the input's extension, except that an
+email is <code>eml</code> and a document whose content is another type than its extension names takes that type's extension.
+Each line of <code>manifest/documents-NNNNNN.jsonl</code> has the entry's key, status, reason, and document, and its <code>type</code>,
+<code>type_mismatch</code>, and <code>removed_attachments</code> as in its result. In a retry run, it also has the entry's <code>source_reason</code>.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>work</code>: no work left. <code>await-gate</code>: decided, either way (the decision is on standard output). Other commands: done.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Error: configuration, policy, a store failure that would repeat (such as access denied), clock difference, a settings mismatch with the run, or <code>work</code> before the sample is approved.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Command-line usage error.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Stopped by SIGTERM or SIGINT, or by redactions stuck past the file timeout, with progress saved. Work remains.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>work</code>: work remains, but every remaining shard is claimed by another worker.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>finalize</code>: not every shard has a done marker yet. <code>sample</code>: not every sample shard has one.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>finalize</code> and <code>run</code>: finalized, but the quarantined entries are above <code>quarantine.max_percent</code>, and no release gate holds the output for a person (<code>run</code> never waits at it; <code>finalize</code> when <code>release_gate.enabled</code> is false). Again on every rerun.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>The store kept failing in a way that may pass (server errors, throttling, timeouts, dropped connections), after <code>work</code>'s threads backed off and retried for about half a minute. Nothing is lost; run it again.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright 2026 Philterd, LLC
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": [], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1674 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User guide for Philter Batch, open source batch PII and PHI redaction for documents in object storage.">
+      
+      
+        <meta name="author" content="philterd">
+      
+      
+        <link rel="canonical" href="https://philterd.github.io/philter-batch/dev/kubernetes.html">
+      
+      
+        <link rel="prev" href="configuration.html">
+      
+      
+        <link rel="next" href="aws.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Kubernetes - Philter Batch</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="red" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#kubernetes" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Philter Batch" class="md-header__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Philter Batch
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Kubernetes
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Philter Batch" class="md-nav__button md-logo" aria-label="Philter Batch" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Philter Batch
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/philterd/philter-batch" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="kubernetes.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-argo-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install Argo Workflows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-the-chart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the chart
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Install the chart">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-kubernetes-secret-for-the-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Kubernetes Secret for the keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-a-job-from-the-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run a job from the console
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run a job from the console">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-terminal-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The terminal UI
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#watch-and-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watch and resume
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Values
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="azure.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="on-premises.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    On premises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="record-schema.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSONL record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formats.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run layout and formats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-argo-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install Argo Workflows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-the-chart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the chart
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Install the chart">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-kubernetes-secret-for-the-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Kubernetes Secret for the keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-a-job-from-the-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run a job from the console
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run a job from the console">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-terminal-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The terminal UI
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#watch-and-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watch and resume
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Values
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="kubernetes">Kubernetes</h1>
+<p>The Helm chart in <code>deploy/helm/philter-batch</code> installs Philter Batch into one namespace: a console pod, the
+deployment's store and output location (a ConfigMap), service accounts and the RBAC each needs, a default-deny
+NetworkPolicy, and an Argo Workflows <code>WorkflowTemplate</code>. Runs are not configured through Helm: the operator
+configures, starts, follows, and approves each run from the console, and everything a run has (its configuration,
+policy, state, and output) is in the bucket, so it outlives the cluster. The worker pods run Phileas in-process; no
+Philter server is needed.</p>
+<p>Tested on k3s v1.35.10 with Argo Workflows v4.1.6 (chart <code>argo-workflows</code> 2.0.18) and RustFS 1.0.6 as the
+object store. It has not been run on EKS, AKS, or GKE.</p>
+<p>On AWS, <code>deploy/terraform/aws</code> does everything on this page up to <a href="#run-a-job-from-the-console">Run a job from the console</a>:
+the cluster, Argo Workflows, the chart, the IAM roles with EKS Pod Identity, and the network policy's destinations. See
+<a href="aws.html">AWS</a>; the console steps below are the same.</p>
+<p>On a cluster outside AWS, <a href="on-premises.html">on premises</a> covers what differs: an S3-compatible store and its access
+key, a registry other than ECR, the pseudonymization secret, and logs.</p>
+<h2 id="images">Images</h2>
+<p>Every image a run needs is pinned by digest in <code>deploy/helm/philter-batch/images.yaml</code>: <code>philter-batch</code> (workers
+and console), and Argo Workflows' <code>workflow-controller</code>, <code>argoexec</code>, and <code>argo-workflows-crdinstaller</code> (the Job
+Argo's chart runs before installing, to apply its CRDs). The chart reads the philter-batch entry
+from it. Argo's server (<code>argocli</code>) is not used: the console replaces it.</p>
+<p><code>scripts/push-images.sh</code> copies the images, by digest, into the private ECR of the account your AWS CLI credentials
+belong to. For another registry, see <a href="on-premises.html#images">on premises</a>. It needs the AWS CLI and <a href="https://github.com/google/go-containerregistry">crane</a>, and permission to
+create ECR repositories and push to them:</p>
+<div class="highlight"><pre><span></span><code>scripts/push-images.sh<span class="w">             </span><span class="c1"># AWS_REGION, AWS_DEFAULT_REGION, or the AWS CLI's region</span>
+scripts/push-images.sh<span class="w"> </span>us-east-1
+</code></pre></div>
+<p>It creates each missing repository (immutable tags, scan on push, AES-256 encryption), logs <code>crane</code> in to ECR with a
+temporary configuration, and copies each image from where it is published. An image whose tag is already in the
+repository at its pinned digest is skipped, so the script can be run again. An existing repository is used as it
+is, with its own settings, but only if its tags are immutable: otherwise the script stops before pushing to it. With immutable tags, ECR refuses to move an existing tag to another digest.</p>
+<p>The philter-batch image is not published yet, so <code>images.yaml</code> has no digest for it and the script skips it. Push
+your build to a registry you can reach and give it with <code>PHILTER_BATCH_IMAGE=&lt;image&gt;@sha256:&lt;digest&gt;</code>, and set
+<code>image.digest</code> to that digest.</p>
+<p>The copy runs on your machine: <code>crane</code> reads each image from its public registry and writes it to ECR's endpoint
+under your AWS credentials, so the layers pass through your connection. ECR is private because every request needs
+the account's IAM credentials, not because it is unreachable. The cluster's nodes only read from it, with their own
+role, through the VPC endpoints.</p>
+<h2 id="install-argo-workflows">Install Argo Workflows</h2>
+<p>From its own chart, in its own namespace (the chart's NetworkPolicy denies all traffic in Philter Batch's
+namespace), with the images from <code>images.yaml</code>, from your registry, without the Argo server:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">REGISTRY</span><span class="o">=</span><span class="m">111122223333</span>.dkr.ecr.us-east-1.amazonaws.com
+helm<span class="w"> </span>install<span class="w"> </span>argo-workflows<span class="w"> </span>argo-workflows<span class="w"> </span>--repo<span class="w"> </span>https://argoproj.github.io/argo-helm<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span><span class="m">2</span>.0.18<span class="w"> </span>-n<span class="w"> </span>argo<span class="w"> </span>--create-namespace<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>server.enabled<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>controller.image.registry<span class="o">=</span><span class="nv">$REGISTRY</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>controller.image.tag<span class="o">=</span>v4.1.6@sha256:a012a639ead374a4a9306093d6b29dfdc7e6c4c1a85c684582cb961a6cc8bcf3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>executor.image.registry<span class="o">=</span><span class="nv">$REGISTRY</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>executor.image.tag<span class="o">=</span>v4.1.6@sha256:28432d912a716167709429b28e2755f49416eb4754c35ca3013863fb72717a00<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>crds.upgradeJob.image.registry<span class="o">=</span><span class="nv">$REGISTRY</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>crds.upgradeJob.image.tag<span class="o">=</span>v4.1.6@sha256:b9be70ef3f4a0709d771e9c098a99fd2d97be1b095c1b160c668a2fde61dc237<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>controller.workflowRestrictions.templateReferencing<span class="o">=</span>Strict
+</code></pre></div>
+<p>The tags and digests are those in <code>images.yaml</code>. Without the <code>crds.upgradeJob.image</code> values, the chart's CRD Job
+pulls from quay.io, which fails on nodes without internet access. <code>templateReferencing=Strict</code> makes Argo run only
+workflows that reference a <code>WorkflowTemplate</code>, as the console's <code>submit</code> does, so the console's permission to create
+workflows cannot run arbitrary pods as the workers' service account. Place the controller on regular nodes, not spot
+or preemptible ones (<code>controller.nodeSelector</code> in that chart).</p>
+<h2 id="install-the-chart">Install the chart</h2>
+<p>Write a values file:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">image</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">111122223333.dkr.ecr.us-east-1.amazonaws.com</span>
+<span class="w">  </span><span class="nt">digest</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sha256:&lt;digest&gt;</span><span class="w">          </span><span class="c1"># until images.yaml pins the philter-batch image</span>
+<span class="nt">store</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="nv">s3</span><span class="p p-Indicator">,</span><span class="nt"> region</span><span class="p">:</span><span class="w"> </span><span class="nv">us-east-1</span><span class="p p-Indicator">}</span>
+<span class="nt">output</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="nv">example-output-bucket</span><span class="p p-Indicator">,</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="nv">philter-batch/</span><span class="p p-Indicator">}</span>
+<span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arn:aws:iam::111122223333:role/philter-batch-workers</span><span class="w">     </span><span class="c1"># IRSA</span>
+<span class="nt">console</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arn:aws:iam::111122223333:role/philter-batch-console</span>
+<span class="nt">workers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">count</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">  </span><span class="nt">nodeSelector</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">karpenter.sh/capacity-type</span><span class="p">:</span><span class="w"> </span><span class="nv">spot</span><span class="p p-Indicator">}</span>
+<span class="nt">networkPolicy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetesApi</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">10.0.0.0/16</span><span class="p p-Indicator">}}]</span>
+<span class="w">  </span><span class="nt">objectStore</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ipBlock</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="nv">192.0.2.0/24</span><span class="p p-Indicator">}}]</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>philter-batch<span class="w"> </span>deploy/helm/philter-batch<span class="w"> </span>-n<span class="w"> </span>philter-batch<span class="w"> </span>--create-namespace<span class="w"> </span>-f<span class="w"> </span>values.yaml
+</code></pre></div>
+<p>Two identities, each through its own service account:</p>
+<ul>
+<li>The workflow's pods (<code>&lt;release full name&gt;</code>): read on the input, and read, write, and delete under the output
+  prefix.</li>
+<li>The console (<code>&lt;release full name&gt;-console</code>): <code>s3:ListBucket</code> on the output bucket, and read and write under the
+  output prefix, for <code>configure</code>, <code>set-policy</code>, <code>approve</code>, and <code>reject</code>, and read for <code>status</code> and <code>sample-report</code>.
+  It deletes nothing and needs nothing on the input.
+  In Kubernetes it may create and read Argo workflows in the namespace, and list the namespace's pods and read their
+  logs for the <a href="#the-terminal-ui">terminal UI</a>'s log view, and nothing else.</li>
+</ul>
+<p>Both identities need <code>s3:ListBucket</code> on the output bucket without a prefix condition: the store treats a 404 as a
+missing object, and S3 returns 404 rather than 403 only to a caller with <code>s3:ListBucket</code> on the bucket; it also reads
+the store's clock from HeadBucket, which <code>s3:ListBucket</code> authorizes.</p>
+<p>With EKS Pod Identity, associate each role with its service account instead of annotating it. Without workload
+identity, set <code>credentialsSecret</code> to a Secret holding <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>; every pod,
+the console's included, gets it.</p>
+<p>The chart writes the store and output location to <code>deployment.yaml</code> in its ConfigMap. Every pod reads it, so a run
+is named by its ID alone. One release holds any number of runs, one running at a time (an Argo mutex; a second
+submission waits).</p>
+<h3 id="a-kubernetes-secret-for-the-keys">A Kubernetes Secret for the keys</h3>
+<p>On AWS, the keys for <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, and a <code>shiftKey</code> come from a
+Secrets Manager secret (<code>pseudonymization.secretArn</code>). On a cluster outside AWS, with an S3-compatible store
+(<code>store.endpoint</code>), they can come from a Kubernetes Secret in the release namespace instead. Its layout, and how to
+create and rotate it, are in <a href="configuration.html#a-kubernetes-secret">configuration</a>. Then set:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">pseudonymization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetesSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">philter-batch-pseudonymization</span>
+</code></pre></div>
+<p>The chart mounts it read-only at <code>/var/run/philter-batch/pseudonymization</code> in the console and in every workflow pod
+that reads keys. The chart refuses it without <code>store.endpoint</code>, and with <code>pseudonymization.secretArn</code>.</p>
+<p>The value is in etcd. Before putting a real one there:</p>
+<ul>
+<li><strong>Encrypt Secrets at rest.</strong> Configure the API server's <code>EncryptionConfiguration</code> for <code>secrets</code>, with <code>secretbox</code>
+  or a KMS provider, then rewrite the existing Secrets so they are stored encrypted. Distributions have their own
+  switch for it, such as k3s's <code>--secrets-encryption</code>. etcd backups hold the Secret too, encrypted only if this is set.</li>
+<li><strong>Limit who can read it.</strong> Anyone who can <code>get</code>, <code>list</code>, or <code>watch</code> Secrets in the namespace can read the value,
+  and so can anyone who can create pods or Argo workflows there, since a pod can mount it. Give those rights only to
+  the operators who run Philter Batch. The chart's service accounts need no access to Secrets: the kubelet mounts it.</li>
+<li><strong>Keep the namespace to Philter Batch</strong>, so no other workload's operators get those rights.</li>
+</ul>
+<h2 id="run-a-job-from-the-console">Run a job from the console</h2>
+<p>The console is <code>&lt;release full name&gt;-console-0</code> (<code>philter-batch-console-0</code> for a release named <code>philter-batch</code>).
+Every step is one <code>kubectl exec</code> line, run from the operator's machine:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">C</span><span class="o">=</span><span class="s2">"kubectl exec -n philter-batch philter-batch-console-0 --"</span>
+<span class="nv">CI</span><span class="o">=</span><span class="s2">"kubectl exec -i -n philter-batch philter-batch-console-0 --"</span>
+</code></pre></div>
+<ol>
+<li>
+<p><strong>Configure the run.</strong> <code>run.yaml</code> (<a href="configuration.html">configuration</a>) names the run, its input, and its
+    output mode. Leave out <code>store</code>, <code>output.bucket</code>, and <code>output.prefix</code> (the deployment sets them), and <code>policy</code>,
+    <code>worker.threads</code>, <code>worker.onnx_threads</code>, and <code>worker.shutdown_grace_seconds</code> (the chart's <code>workers</code> values set
+    them). Both are checked before anything is stored, and can be replaced until the run starts. <code>set-policy</code>
+    refuses a policy that does not match the redaction policy schema (<a href="configuration.html#policy-checks">policy checks</a>),
+    refuses a policy holding a key, refuses <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, and a <code>shiftKey</code>
+    when the deployment has no pseudonymization secret, and prints a warning for <code>CRYPTO_REPLACE</code>, unsalted
+    <code>HASH_SHA256_REPLACE</code>, and <code>LAST_4</code> (<a href="configuration.html#strategies-and-keys">strategies and keys</a>).</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$CI</span><span class="w"> </span>philter-batch<span class="w"> </span>configure<span class="w"> </span>--stdin<span class="w"> </span>&lt;<span class="w"> </span>run.yaml
+<span class="nv">$CI</span><span class="w"> </span>philter-batch<span class="w"> </span>set-policy<span class="w"> </span>pilot-2026-11<span class="w"> </span>--stdin<span class="w"> </span>&lt;<span class="w"> </span>policy.json
+</code></pre></div>
+</li>
+<li>
+<p><strong>Start it.</strong> <code>submit</code> checks the configuration and policy again, then starts the workflow.</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>submit<span class="w"> </span>pilot-2026-11
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>philter-batch<span class="w"> </span>philter-batch-console-0<span class="w"> </span>--<span class="w"> </span>philter-batch<span class="w"> </span>status<span class="w"> </span>pilot-2026-11<span class="w"> </span>--watch
+</code></pre></div>
+<p><code>--watch</code> refreshes until the run waits on a person, here at the sample gate.</p>
+</li>
+<li>
+<p><strong>Review the sample.</strong> After the inventory, a sample is redacted first (50 entries by default), and the run
+    waits. <code>status</code> shows <code>waiting for a decision on the sample (waiting on a person)</code>. Fetch the report and open
+    it locally; it needs no server and makes no requests:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>sample-report<span class="w"> </span>pilot-2026-11<span class="w"> </span>&gt;<span class="w"> </span>sample-report.html
+</code></pre></div>
+<p>It shows each sampled entry's redacted text with the replacements highlighted by type, the policy's warnings,
+how many files the inventory skipped (by reason, and the extensions no handled type has), counts by type,
+quarantines by reason, the measured throughput, and the estimated time of the rest for <code>workers.count</code> pods
+(and its cost, when the run sets <code>sample.price_per_worker_hour</code>). It holds redacted text only, never an original
+value or an input key. Do not use <code>kubectl exec -t</code>: a terminal changes the line endings.</p>
+</li>
+<li>
+<p><strong>Decide.</strong> The reviewer (the customer, in a consulting engagement) approves or rejects:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>approve<span class="w"> </span>pilot-2026-11<span class="w"> </span>sample<span class="w"> </span>--by<span class="w"> </span><span class="s2">"Avery Example"</span>
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>reject<span class="w"> </span>pilot-2026-11<span class="w"> </span>sample<span class="w"> </span>--by<span class="w"> </span><span class="s2">"Avery Example"</span><span class="w"> </span>--note<span class="w"> </span><span class="s2">"names in headers missed"</span>
+</code></pre></div>
+<p>Approving the sample prints the skipped count again: the run neither redacts nor copies those files, and
+their keys are in <code>inventory/skipped-*.jsonl</code> under the run's prefix.</p>
+<p>The decision is a marker object under the run's prefix (<code>gates/sample-approved.json</code>), with who, when, any
+note, and the SHA-256 of the report reviewed. Anyone who can write there can decide without the cluster, for
+example <code>aws s3 cp decision.json s3://&lt;bucket&gt;/&lt;prefix&gt;runs/&lt;run_id&gt;/gates/sample-approved.json</code>: the object's
+presence is the decision, whatever it holds. The workflow notices within <code>gates.pollSeconds</code>.</p>
+<p>On approval, the worker pool redacts the rest; the sampled entries are not redone. On rejection, the workflow
+ends, Succeeded, without running anything past the sample, and the run cannot be resumed: a run is tied to its
+policy, so a changed policy is a new run with a new <code>run_id</code>.</p>
+</li>
+<li>
+<p><strong>Release.</strong> After finalize, the run waits again at the release gate. Review <code>report.json</code> and the output, then:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>approve<span class="w"> </span>pilot-2026-11<span class="w"> </span>release<span class="w"> </span>--by<span class="w"> </span><span class="s2">"Avery Example"</span>
+</code></pre></div>
+<p>When more entries were quarantined than <code>quarantine.max_percent</code> (5% by default), <code>status</code> says so and the
+approval is refused. Review <code>quarantined_by_reason</code> in <code>report.json</code>, and the quarantined entries in
+<code>manifest/</code>, then reject, or approve with <code>--accept-quarantine</code>, which the decision records.</p>
+<p><code>status</code> shows <code>finished</code>. Whether the release gate stays, now that the sample gate exists, is an open decision;
+it is on by default and is turned off with <code>release_gate.enabled: false</code> in the run's configuration.</p>
+</li>
+<li>
+<p><strong>Retry the quarantined entries (optional).</strong> Once a run is finalized, a new run can take only its quarantined
+    entries, for example its timeouts, with a longer <code>worker.file_timeout_seconds</code> or a changed policy. Configure it
+    like any run, with <code>retry_of</code>, and start it with <code>submit</code>. It goes through the same steps, sample and gates
+    included, over just those entries. It keeps their document IDs, so its output combines with the first run's
+    (<a href="configuration.html#retrying-quarantined-entries">retrying quarantined entries</a>). The first run can be released
+    before or after.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># retry.yaml: run_id: pilot-2026-11-retry1, the same input, and</span>
+<span class="c1">#   retry_of: {run_id: pilot-2026-11, reasons: [TIMEOUT]}</span>
+<span class="nv">$CI</span><span class="w"> </span>philter-batch<span class="w"> </span>configure<span class="w"> </span>--stdin<span class="w"> </span>&lt;<span class="w"> </span>retry.yaml
+<span class="nv">$CI</span><span class="w"> </span>philter-batch<span class="w"> </span>set-policy<span class="w"> </span>pilot-2026-11-retry1<span class="w"> </span>--stdin<span class="w"> </span>&lt;<span class="w"> </span>policy.json
+<span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>submit<span class="w"> </span>pilot-2026-11-retry1
+</code></pre></div>
+</li>
+</ol>
+<h3 id="the-terminal-ui">The terminal UI</h3>
+<p><code>philter-batch tui</code> shows the same as the commands above in one screen, refreshing every 5 seconds (<code>--interval</code>):</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>philter-batch<span class="w"> </span>philter-batch-console-0<span class="w"> </span>--<span class="w"> </span>philter-batch<span class="w"> </span>tui
+</code></pre></div>
+<ul>
+<li><strong>Runs:</strong> each run in the output prefix, its workflow's phase, and its stage, marking the ones waiting on a person.
+  Enter opens one.</li>
+<li><strong>A run:</strong> a progress bar over its shards, then what <code>status --watch</code> shows: the rate and estimated finish,
+  quarantines against the limit, the interrupted worker attempts, and each gate's decision. Once the sample report is
+  written, its counts by status and type, quarantines by reason, skipped files, estimate, and policy warnings. The
+  report itself is still fetched with <code>sample-report</code> and opened locally.</li>
+<li><strong>Gates:</strong> at a waiting gate, <code>a</code> approves and <code>x</code> rejects. Each asks for a name and an optional note, recorded as
+  <code>--by</code> and <code>--note</code> are, and a confirmation before anything is written. Approving the sample shows how many
+  files the inventory skipped. Approving a release above <code>quarantine.max_percent</code> also asks for <code>yes</code>, as
+  <code>--accept-quarantine</code> does. It writes the same marker as
+  <code>approve</code> and <code>reject</code>.</li>
+<li><strong>Logs:</strong> <code>l</code> shows the last 200 lines of each of the run's newest 20 workflow pods, from the Kubernetes API.</li>
+</ul>
+<p>It shows counts and the steps' logs, which hold no document text, detected value, or input key, never a document.
+It needs a terminal: without <code>-t</code> it exits with a message. It keeps no state, and the commands stay the scriptable
+path. Keys: the arrows move and scroll (<code>j</code> and <code>k</code> also move in the run list), Esc goes back, <code>r</code> refreshes, and
+<code>q</code> quits.</p>
+<h2 id="the-workflow">The workflow</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+<th>Retried on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>preflight</code></td>
+<td><code>check-store</code>: conditional writes and the clock difference.</td>
+<td>pod error, exit 7, 137, or 143</td>
+</tr>
+<tr>
+<td><code>inventory</code></td>
+<td>Lists the input, chooses the sample, and writes the shards. Does nothing if the inventory exists.</td>
+<td>pod error, exit 7, 137, or 143</td>
+</tr>
+<tr>
+<td><code>sample</code></td>
+<td>Redacts the sample and writes <code>sample/</code>, in one pod shaped like a worker. Does nothing for a run without a sample or once its report exists.</td>
+<td>pod error, exit 3, 7, 137, or 143</td>
+</tr>
+<tr>
+<td><code>sample-gate</code></td>
+<td>Waits for <code>gates/sample-approved.json</code> or <code>-rejected.json</code>. Approved at once for a run without a sample.</td>
+<td>pod error, exit 3, 7, 137, or 143</td>
+</tr>
+<tr>
+<td><code>workers</code></td>
+<td>Only when the sample is approved: <code>workers.count</code> pods (Argo <code>parallelism</code>), each running <code>work</code> until no shard is left.</td>
+<td>pod error, exit 3, 4, 7, 137, or 143, with backoff</td>
+</tr>
+<tr>
+<td><code>finalize</code></td>
+<td>Cleans up and writes the manifest, report, and <code>_SUCCESS</code>. Exits 6 when the quarantines are above <code>quarantine.max_percent</code> and <code>release_gate.enabled</code> is false.</td>
+<td>pod error, exit 7, 137, or 143</td>
+</tr>
+<tr>
+<td><code>release-gate</code></td>
+<td>Waits for <code>gates/release-approved.json</code> or <code>-rejected.json</code>. Approved at once when <code>release_gate.enabled</code> is false.</td>
+<td>pod error, exit 3, 7, 137, or 143</td>
+</tr>
+<tr>
+<td><code>sample-rejected</code>, <code>release-rejected</code></td>
+<td>On a rejection, log it.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>exit-handler</code></td>
+<td>Logs the run's status and failed steps. Touches neither input nor output.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Exit 1 (error) and 2 (usage) are never retried, nor are finalize's 5 (a shard has no done marker) and 6 (the
+quarantine limit, with no release gate). A worker
+exiting 4 (the remaining shards are claimed by other pods) is retried with backoff (30 s, doubling, capped at
+5 minutes, up to <code>workers.retry.limit</code> times) so that it takes over the claim of a pod that died once the
+claim's lease expires. Exit 7 (the store kept failing, as in an outage or heavy throttling, after each thread has
+backed off and retried for about half a minute) is retried the same way, and resumes from the saved progress. A
+store failure that would repeat, such as access denied, exits 1. Exit codes are listed in
+<a href="formats.html#exit-codes">formats</a>.</p>
+<p>The gates are enforced by the application too: <code>work</code> refuses to start while the sample waits or was rejected.</p>
+<p>Not built yet: the canary preflight, the OCR pool, QA scoring (Philter Scope and the second leftover scan), and
+the cleanup step.</p>
+<h2 id="watch-and-resume">Watch and resume</h2>
+<p><code>status</code> reads the run's objects and its workflows: the stage, whether it waits on a person, shards done, the
+entries quarantined so far by reason against <code>quarantine.max_percent</code>, each gate's decision, and the worker attempts
+that failed, by reason. <code>--json</code> prints the same for scripts. Before finalize, the quarantine counts are those of the
+completed shards, from <code>counts/</code>; after it, the run's, from <code>report.json</code>. Progress is done markers over shards, and
+entries done are those of the completed shards.</p>
+<p><code>Interrupted</code> counts the attempts of the <code>sample</code> and <code>work</code> steps that failed, which Argo retries as the
+<a href="#the-workflow">workflow</a> describes. They are read from the workflow's steps, with the console's permission to list
+workflows:</p>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stopped</code></td>
+<td>The pod was deleted or evicted, or its node was shut down or replaced (as Spot nodes are), or it exited 3 (SIGTERM, or as many redactions stuck past the file timeout as threads), 137, or 143. Another attempt resumes its shard.</td>
+</tr>
+<tr>
+<td><code>out of memory</code></td>
+<td>Killed for going over its memory limit (<code>OOMKilled</code>). Raise <code>workers.memory</code> if it repeats.</td>
+</tr>
+<tr>
+<td><code>no shard left</code></td>
+<td>Exit 4: the remaining shards were claimed by other workers. Expected near the end of a run.</td>
+</tr>
+<tr>
+<td><code>store unavailable</code></td>
+<td>Exit 7: the store kept failing. A retry resumes from the saved progress.</td>
+</tr>
+<tr>
+<td><code>other</code></td>
+<td>Any other failure, such as exit 1, which is not retried, or a pod error with an unfamiliar message.</td>
+</tr>
+</tbody>
+</table>
+<p><code>status --watch</code> refreshes every 10 seconds (<code>--interval</code>) and adds the rate and an estimated finish, in entries a
+minute. The rate appears once two refreshes have seen a shard complete, and is measured from the first of them in the
+last 15 minutes. In the sample stage it measures the sample and estimates the sample's finish. It stops when there
+is something to do or nothing left to watch, with an exit code that says which:</p>
+<table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>The run finished.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>The run waits on a person: at a gate, to be configured, or to be submitted, including when no workflow is running it.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>The run's workflow failed.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>The sample or the release was rejected.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Five refreshes in a row failed, or the run ID or deployment is wrong.</td>
+</tr>
+</tbody>
+</table>
+<p>With a terminal (<code>kubectl exec -it</code>), it redraws the status in place; without one (<code>kubectl exec</code> without <code>-t</code>,
+or output to a file), it prints one line a refresh. With <code>--json</code>, it prints one JSON object a refresh. Stopping it
+(Ctrl-C) leaves the run going. With <code>--json</code>, a failed refresh is logged to standard error. <code>status</code> without
+<code>--watch</code> has no rate: the rate needs two refreshes.</p>
+<p>If the workflow fails or is deleted, fix the cause (with <code>helm upgrade</code> if it is a value) and submit again:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$C</span><span class="w"> </span>philter-batch<span class="w"> </span>submit<span class="w"> </span>pilot-2026-11
+</code></pre></div>
+<p>A new workflow for the same run resumes it: inventory does nothing once complete, the sample step does nothing once
+its report exists, a gate already decided passes at once, workers resume from the shards' progress, and finalize can
+be repeated. <code>status</code> says when no workflow is running a run that has not ended.</p>
+<h2 id="network-policy">Network policy</h2>
+<p>The chart denies all ingress and egress in the namespace, then lets the run's pods and the console reach DNS, the
+Kubernetes API, the object store, and, with a pseudonymization secret, Secrets Manager. It is enforced only by a CNI that implements NetworkPolicy. Both destinations
+are per-cluster and required:</p>
+<ul>
+<li><code>networkPolicy.kubernetesApi.to</code>: the API server's endpoint addresses, which Argo's wait container in each pod
+  and the console call. NetworkPolicy matches the endpoint, not the <code>kubernetes</code> service IP:
+  <code>kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes</code>. Set
+  <code>networkPolicy.kubernetesApi.ports</code> to their port.</li>
+<li><code>networkPolicy.objectStore.to</code>: on EKS, route S3 through a gateway endpoint and list the CIDRs of the region's
+  S3 prefix list (<code>aws ec2 describe-managed-prefix-lists</code>); for another S3-compatible store, its addresses, or a
+  <code>namespaceSelector</code> and <code>podSelector</code> if it runs in the cluster.</li>
+</ul>
+<p>With a pseudonymization secret (<code>pseudonymization.secretArn</code>), <code>networkPolicy.secretsManager.to</code> is required too:
+the addresses of the VPC's <code>secretsmanager</code> interface endpoint, such as the VPC's CIDR. GKE's destinations, the
+metadata server included, are in <a href="gcp.html#network-policy">Google Cloud</a>, and AKS's, Entra ID included, in
+<a href="azure.html#network-policy">Azure</a>. A Kubernetes Secret
+(<code>pseudonymization.kubernetesSecret</code>) is mounted, so it needs no egress.</p>
+<p>With EKS Pod Identity, pods get credentials from the agent on each node at <code>169.254.170.23</code>, port 80: add it to
+<code>networkPolicy.extraEgress</code>. The AWS Terraform sets all of these.</p>
+<p>Standard NetworkPolicy matches addresses, not host names. A rule by host name (<code>s3.us-east-1.amazonaws.com</code>)
+needs a CNI with its own policy type, such as Cilium's <code>CiliumNetworkPolicy</code> with <code>toFQDNs</code>; disable the chart's
+policy (<code>networkPolicy.enabled: false</code>) and write that one instead.</p>
+<h2 id="pods">Pods</h2>
+<p>Every pod runs as user 10001 with a read-only root file system, no capabilities, and the <code>RuntimeDefault</code>
+seccomp profile. <code>/tmp</code> is a memory-backed <code>emptyDir</code>, where ONNX Runtime and the tokenizer extract native
+libraries; Kubernetes mounts it without <code>noexec</code>. It counts against the pod's memory limit.</p>
+<p>Worker pods and the sample pod request whole CPUs equal to their limit. The chart passes each its threads
+(<code>workers.threads</code>), ONNX Runtime's threads (<code>workers.cpu / workers.threads</code>), and its shutdown grace
+(<code>workers.shutdownGraceSeconds</code>), which replace the run configuration's. On SIGTERM a worker finishes or abandons
+the file in hand within the grace, saves its progress, and exits 3; <code>workers.terminationGracePeriodSeconds</code> must be
+longer. On spot nodes, use a node termination handler (or Karpenter's interruption handling) so pods get SIGTERM
+before the node goes.</p>
+<p>The console runs the same image idle (<code>sleep infinity</code>) with the <code>philter-batch</code> command on its PATH. It has no
+volume and keeps no state.</p>
+<p>The image is referenced by digest only. The chart repeats the image's entrypoint as the container command,
+because Argo's executor does not read it from the image.</p>
+<h2 id="values">Values</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image.registry</code></td>
+<td>none, required</td>
+<td>The registry the images were copied to, such as <code>111122223333.dkr.ecr.us-east-1.amazonaws.com</code>, or <code>docker.io</code> (with <code>image.repository: philterd/philter-batch</code>) to pull the published image directly.</td>
+</tr>
+<tr>
+<td><code>image.repository</code></td>
+<td>from <code>images.yaml</code></td>
+<td>The repository in the registry, without a tag.</td>
+</tr>
+<tr>
+<td><code>image.digest</code></td>
+<td>from <code>images.yaml</code></td>
+<td><code>sha256:...</code>. Recorded in <code>_SUCCESS</code>. Required while <code>images.yaml</code> has none.</td>
+</tr>
+<tr>
+<td><code>image.pullPolicy</code></td>
+<td><code>IfNotPresent</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>imagePullSecrets</code></td>
+<td><code>[]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>store.type</code>, <code>region</code>, <code>endpoint</code>, <code>path_style</code></td>
+<td><code>s3</code>, the SDK's region, AWS, <code>false</code></td>
+<td>The store, as in a run's configuration: <code>s3</code>, <code>gcs</code> (<a href="gcp.html">Google Cloud</a>), or <code>azure</code> (<a href="azure.html">Azure</a>, which requires <code>endpoint</code>). <code>region</code> and <code>path_style</code> are for <code>s3</code> only.</td>
+</tr>
+<tr>
+<td><code>output.bucket</code></td>
+<td>none, required</td>
+<td>The bucket runs write to.</td>
+</tr>
+<tr>
+<td><code>output.prefix</code></td>
+<td><code>philter-batch/</code></td>
+<td>Each run writes under <code>&lt;prefix&gt;runs/&lt;run_id&gt;/</code>.</td>
+</tr>
+<tr>
+<td><code>serviceAccount.create</code>, <code>name</code>, <code>annotations</code></td>
+<td><code>true</code>, the release's full name, <code>{}</code></td>
+<td>The workflow's pods. On GKE, <code>iam.gke.io/gcp-service-account</code> names their Google service account; on AKS, <code>azure.workload.identity/client-id</code> names their managed identity, and the chart labels the pods for Workload Identity.</td>
+</tr>
+<tr>
+<td><code>credentialsSecret</code></td>
+<td>none</td>
+<td>A Secret with <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>, when workload identity is not used. Refused with a <code>gcs</code> or <code>azure</code> store.</td>
+</tr>
+<tr>
+<td><code>pseudonymization.secretArn</code></td>
+<td>none</td>
+<td>The Secrets Manager secret that keys <code>FPE_ENCRYPT_REPLACE</code>, <code>CRYPTO_REPLACE</code>, <code>HMAC_SHA256_REPLACE</code>, and a date filter's <code>shiftKey</code>, by full ARN (<a href="configuration.html#pseudonymization-secret">configuration</a>). The chart holds only the ARN; the workflow's service account needs <code>secretsmanager:GetSecretValue</code> on it.</td>
+</tr>
+<tr>
+<td><code>pseudonymization.gcpSecret</code></td>
+<td>none</td>
+<td>The Secret Manager secret that keys those strategies on Google Cloud, by resource name (<code>projects/PROJECT/secrets/NAME</code>). The chart holds only the name; the workflow's Google service account needs <code>roles/secretmanager.secretAccessor</code> on it (<a href="gcp.html#the-pseudonymization-secret">Google Cloud</a>).</td>
+</tr>
+<tr>
+<td><code>pseudonymization.azureSecret</code></td>
+<td>none</td>
+<td>The Key Vault secret that keys those strategies on Azure, by its identifier without a version (<code>https://VAULT.vault.azure.net/secrets/NAME</code>). The chart holds only the identifier; the workflow's managed identity needs Key Vault Secrets User on it (<a href="azure.html#the-pseudonymization-secret">Azure</a>).</td>
+</tr>
+<tr>
+<td><code>pseudonymization.endpoint</code></td>
+<td>the cloud's</td>
+<td>The secrets service's endpoint instead of the cloud's, for testing.</td>
+</tr>
+<tr>
+<td><code>pseudonymization.kubernetesSecret</code></td>
+<td>none</td>
+<td>Outside AWS, Google Cloud, and Azure only (an <code>s3</code> store with <code>store.endpoint</code>): an existing Secret in the release namespace that keys those strategies instead, mounted read-only into the pods (<a href="#a-kubernetes-secret-for-the-keys">a Kubernetes Secret for the keys</a>).</td>
+</tr>
+<tr>
+<td><code>console.enabled</code></td>
+<td><code>true</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>console.serviceAccount.create</code>, <code>name</code>, <code>annotations</code></td>
+<td><code>true</code>, <code>&lt;full name&gt;-console</code>, <code>{}</code></td>
+<td>The console.</td>
+</tr>
+<tr>
+<td><code>console.cpu</code>, <code>memory</code></td>
+<td><code>1</code>, <code>1Gi</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>console.javaOptions</code>, <code>tmpSizeLimit</code></td>
+<td><code>-XX:MaxRAMPercentage=50</code>, <code>256Mi</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>console.nodeSelector</code>, <code>tolerations</code>, <code>affinity</code></td>
+<td>none</td>
+<td></td>
+</tr>
+<tr>
+<td><code>workers.count</code></td>
+<td><code>4</code></td>
+<td>Worker pods. Also the pod count of the sample report's estimate.</td>
+</tr>
+<tr>
+<td><code>workers.threads</code></td>
+<td><code>1</code></td>
+<td>Shards processed at once in a pod.</td>
+</tr>
+<tr>
+<td><code>workers.cpu</code></td>
+<td><code>4</code></td>
+<td>Whole CPUs per pod, request and limit. A multiple of <code>workers.threads</code>.</td>
+</tr>
+<tr>
+<td><code>workers.memory</code></td>
+<td><code>6Gi</code></td>
+<td>Memory per pod, request and limit.</td>
+</tr>
+<tr>
+<td><code>workers.javaOptions</code></td>
+<td><code>-XX:MaxRAMPercentage=50</code></td>
+<td>The model's memory is outside the heap.</td>
+</tr>
+<tr>
+<td><code>workers.tmpSizeLimit</code></td>
+<td><code>512Mi</code></td>
+<td>Size of <code>/tmp</code>.</td>
+</tr>
+<tr>
+<td><code>workers.shutdownGraceSeconds</code></td>
+<td><code>25</code></td>
+<td>After SIGTERM, how long a worker waits for the file in hand.</td>
+</tr>
+<tr>
+<td><code>workers.terminationGracePeriodSeconds</code></td>
+<td><code>60</code></td>
+<td>Above <code>workers.shutdownGraceSeconds</code>.</td>
+</tr>
+<tr>
+<td><code>workers.nodeSelector</code>, <code>tolerations</code>, <code>affinity</code></td>
+<td>none</td>
+<td>Placement on spot or preemptible nodes. The sample pod uses them too.</td>
+</tr>
+<tr>
+<td><code>workers.retry.limit</code></td>
+<td><code>100</code></td>
+<td>Retries per worker pod.</td>
+</tr>
+<tr>
+<td><code>workers.retry.backoff</code></td>
+<td><code>30s</code>, factor <code>2</code>, cap <code>5m</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>gates.pollSeconds</code></td>
+<td><code>30</code></td>
+<td>How often a gate step checks the bucket.</td>
+</tr>
+<tr>
+<td><code>gates.cpu</code>, <code>memory</code>, <code>javaOptions</code></td>
+<td><code>250m</code>, <code>512Mi</code>, <code>-XX:MaxRAMPercentage=50</code></td>
+<td>The gate steps' pods. They use <code>steps</code> placement.</td>
+</tr>
+<tr>
+<td><code>steps.cpu</code>, <code>steps.memory</code></td>
+<td><code>1</code>, <code>4Gi</code></td>
+<td>For check-store, inventory, and finalize. Inventory and finalize need about 0.5 KB per input file.</td>
+</tr>
+<tr>
+<td><code>steps.javaOptions</code>, <code>steps.tmpSizeLimit</code></td>
+<td>as for workers</td>
+<td></td>
+</tr>
+<tr>
+<td><code>steps.nodeSelector</code>, <code>tolerations</code>, <code>affinity</code></td>
+<td>none</td>
+<td>Regular nodes.</td>
+</tr>
+<tr>
+<td><code>steps.retryLimit</code></td>
+<td><code>3</code></td>
+<td>Also for the sample and gate steps.</td>
+</tr>
+<tr>
+<td><code>workflow.podGC</code></td>
+<td><code>OnWorkflowSuccess</code></td>
+<td>When Argo deletes the pods, and their logs (on AWS, copies are kept in CloudWatch Logs: <a href="aws.html#pod-logs">pod logs</a>).</td>
+</tr>
+<tr>
+<td><code>workflow.ttlSecondsAfterCompletion</code></td>
+<td><code>0</code> (kept)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>workflow.podLabels</code>, <code>podAnnotations</code></td>
+<td><code>{}</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>networkPolicy.enabled</code></td>
+<td><code>true</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>networkPolicy.dns</code></td>
+<td><code>kube-dns</code> and <code>node-local-dns</code> in <code>kube-system</code></td>
+<td>The cluster's DNS pods, and NodeLocal DNSCache's.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.kubernetesApi.to</code>, <code>ports</code></td>
+<td>none, <code>443/TCP</code></td>
+<td>Required when enabled.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.objectStore.to</code>, <code>ports</code></td>
+<td>none, <code>443/TCP</code></td>
+<td>Required when enabled.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.secretsManager.to</code>, <code>ports</code></td>
+<td>none, <code>443/TCP</code></td>
+<td>Required when enabled with <code>pseudonymization.secretArn</code>, <code>gcpSecret</code>, or <code>azureSecret</code>.</td>
+</tr>
+<tr>
+<td><code>networkPolicy.metadataServer.to</code>, <code>ports</code></td>
+<td>none</td>
+<td>GKE's metadata server. Required when enabled with a <code>gcs</code> store or <code>pseudonymization.gcpSecret</code> (<a href="gcp.html#network-policy">Google Cloud</a>).</td>
+</tr>
+<tr>
+<td><code>networkPolicy.entraId.to</code>, <code>ports</code></td>
+<td>none, <code>443/TCP</code></td>
+<td>Microsoft Entra ID, for Workload Identity's tokens. Required when enabled with an <code>azure</code> store or <code>pseudonymization.azureSecret</code> (<a href="azure.html#network-policy">Azure</a>).</td>
+</tr>
+<tr>
+<td><code>networkPolicy.extraEgress</code></td>
+<td><code>[]</code></td>
+<td>Further egress rules.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright 2026 Philterd, LLC
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": [], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
